@@ -43,7 +43,10 @@
   const inputType=mimeFor(file);
   if(!inputType)throw Error('Chỉ nhận ảnh JPG, PNG, WebP hoặc HEIC/HEIF được thiết bị hỗ trợ.');
   const progress=options.onStatus||options.onProgress;
-  if(file.size<=LIMIT&&EXT[inputType]){
+  const requested=Number(options.maxUploadBytes);
+  const limit=Number.isFinite(requested)&&requested>0?Math.min(LIMIT,Math.floor(requested)):LIMIT;
+  const target=Math.min(TARGET,Math.floor(limit*.94));
+  if(file.size<=limit&&EXT[inputType]){
    if(file.type===inputType)return file;
    return new File([file],file.name,{type:inputType,lastModified:file.lastModified||Date.now()});
   }
@@ -85,7 +88,7 @@
       }else throw Error('Trình duyệt không hỗ trợ định dạng xuất ảnh.');
      }
      if(blob.size<previousSize)previousSize=blob.size;
-     if(blob.size<=TARGET){
+     if(blob.size<=target){
       const suffix=EXT[outputType]||'jpg';
       const basename=String(file.name||'anh-tu-lieu').replace(/\.[^.]+$/,'')||'anh-tu-lieu';
       const optimized=new File([blob],basename+'.'+suffix,{type:outputType,lastModified:Date.now()});
@@ -96,7 +99,7 @@
      if(outputType==='image/png')break;
     }
     // Prefer a moderate-quality image with more pixels over an overly compressed image.
-    const fit=Math.sqrt(TARGET/Math.max(previousSize,1))*.94;
+    const fit=Math.sqrt(target/Math.max(previousSize,1))*.94;
     const factor=Math.max(.66,Math.min(.86,fit));
     const nextWidth=Math.max(1,Math.floor(width*factor));
     const nextHeight=Math.max(1,Math.floor(height*factor));
@@ -105,7 +108,7 @@
     // Nhường một nhịp cho Safari hiển thị tiến độ, tránh giao diện bị đơ.
     await new Promise(resolve=>setTimeout(resolve,0));
    }
-   throw Error('Ảnh quá phức tạp để đạt dưới 6 MB mà vẫn giữ độ nét phù hợp.');
+   throw Error('Không thể tối ưu ảnh '+file.name+' dưới '+mb(limit)+' mà vẫn giữ độ nét phù hợp. Hãy thử gửi ít ảnh hơn mỗi lần.');
   }finally{
    canvas.width=0;canvas.height=0;
    decoded.cleanup();

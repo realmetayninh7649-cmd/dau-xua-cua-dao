@@ -1311,18 +1311,30 @@ if(type==='lunar-day'||type==='lunar-month')return `<label>${escape(label)}<inpu
     try{
       const outgoing=new FormData(form);
       if(form.elements.profile_id.value)outgoing.set('category','Hồ sơ Chức sắc');
-      let file=form.elements.attachment.files[0]||null;
-      if(file){
-        if(file.type==='application/pdf'){
-          if(file.size>6*1024*1024)throw Error('Tệp PDF tối đa 6 MB.');
+      const files=Array.from(form.elements.attachment.files||[]);
+      const limit=6*1024*1024,totalLimit=24*1024*1024;
+      if(files.length>10)throw Error('Mỗi lượt gửi tối đa 10 tệp. Có thể gửi thêm ở lượt tiếp theo.');
+      const pdfs=files.filter(f=>f.type==='application/pdf'||(!f.type&&/\.pdf$/i.test(f.name)));
+      if(pdfs.some(f=>f.size>limit))throw Error('Mỗi PDF tối đa 6 MB. PDF lớn có thể gửi bằng liên kết.');
+      const imageCount=files.length-pdfs.length,pdfTotal=pdfs.reduce((sum,f)=>sum+f.size,0);
+      const imageBudget=Math.floor(Math.min(limit,(totalLimit-pdfTotal)/Math.max(1,imageCount)));
+      if(pdfTotal>totalLimit||(imageCount&&imageBudget<512*1024))throw Error('Tổng dung lượng PDF quá lớn. Xin chia thành các lượt gửi nhỏ hơn.');
+      outgoing.delete('attachment');
+      let total=0;
+      for(const [i,original] of files.entries()){
+        let file=original;
+        notice.textContent='Đang chuẩn bị tệp '+(i+1)+'/'+files.length+'…';
+        if(pdfs.includes(original)){
+          if(file.type!=='application/pdf')file=new File([file],file.name,{type:'application/pdf'});
         }else{
           if(!window.GDDImageOptimizer)throw Error('Chưa tải được bộ xử lý ảnh. Xin tải lại trang.');
-          file=await window.GDDImageOptimizer.prepare(file,{onStatus:msg=>{notice.textContent=msg;}});
+          file=await window.GDDImageOptimizer.prepare(file,{maxUploadBytes:imageBudget,onStatus:msg=>{notice.textContent='Ảnh '+(i+1)+'/'+files.length+' · '+msg;}});
         }
         if(!fileTypes[file.type])throw Error('Chỉ nhận ảnh JPEG, PNG, WebP hoặc PDF.');
-        if(file.size>6*1024*1024)throw Error('Tệp quá 6 MB; xin gửi liên kết lưu trữ thay thế.');
-        outgoing.set('attachment',file,'tu-lieu-dong-gop.'+fileTypes[file.type]);
-      }else outgoing.delete('attachment');
+        total+=file.size;
+        if(file.size>limit||total>totalLimit)throw Error('Tổng dung lượng sau tối ưu vượt giới hạn an toàn. Xin gửi ít tệp hơn mỗi lần.');
+        outgoing.append('attachment',file,'tu-lieu-dong-gop-'+(i+1)+'.'+fileTypes[file.type]);
+      }
       notice.textContent='Đang chuyển tư liệu vào hộp thư riêng của Ban Biên Tập…';
       const response=await fetch('https://gdd-d1-api-staging.realmetayninh7649.workers.dev/api/v1/contributions',{
         method:'POST',body:outgoing,credentials:'omit',cache:'no-store'
@@ -1332,7 +1344,8 @@ if(type==='lunar-day'||type==='lunar-month')return `<label>${escape(label)}<inpu
         const messages={
           too_many_requests:'Quí vị vừa gửi một tư liệu. Vui lòng thử lại sau ít phút.',
           inbox_capacity_reached:'Hộp thư đang cần được Ban Biên Tập xử lý. Xin quay lại sau.',
-          attachment_too_large:'Tệp vượt 6 MB; vui lòng sử dụng liên kết tư liệu.',
+          attachment_too_large:'Dung lượng sau tối ưu vượt giới hạn an toàn; xin chia thành nhiều lượt gửi.',
+          too_many_attachments:'Mỗi lượt gửi tối đa 10 tệp.',
           invalid_attachment_signature:'Tệp đính kèm không hợp lệ. Xin chọn ảnh JPEG/PNG/WebP hoặc PDF.',
           inbox_temporarily_unavailable:'Hộp thư tạm thời chưa kết nối. Vui lòng thử lại sau.',
           invalid_phone:'Số điện thoại chưa hợp lệ.',
@@ -1341,7 +1354,8 @@ if(type==='lunar-day'||type==='lunar-month')return `<label>${escape(label)}<inpu
         };
         throw Error(messages[result.error]||'Tư liệu chưa được tiếp nhận, vui lòng thử lại.');
       }
-      form.reset();resetContributionTarget();
+      if(files.length&&Number(result.attachment_count??(result.attachment_saved?1:0))!==files.length)throw Error('Máy chủ chưa xác nhận đủ số tệp. Xin liên hệ Ban Biên Tập trước khi gửi lại.');
+      form.reset();resetContributionTarget();$('#contribution-file-count').textContent='';
       notice.textContent='Đã tiếp nhận tư liệu riêng tư. Mã tiếp nhận: '+String(result.reference||'').slice(0,8).toUpperCase()+
         '. Ban Biên Tập sẽ xem xét trước khi công bố. Xin cảm ơn quí Huynh Tỷ Đệ Muội!';
     }catch(err){notice.textContent='Chưa gửi được: '+(err.message||'Xin thử lại sau.');}
@@ -1427,6 +1441,9 @@ if(type==='lunar-day'||type==='lunar-month')return `<label>${escape(label)}<inpu
       const deep=$('#nav-chuc-sac');if(deep)deep.open=false;
     }));
     $('#contribute-form').addEventListener('submit',submitContribution);
+    $('#contribute-form').elements.attachment.addEventListener('change',e=>{
+      const count=e.target.files.length;$('#contribution-file-count').textContent=count?'Đã chọn '+count+' tệp. '+(count>10?'Xin chọn tối đa 10 tệp mỗi lượt.':'Ảnh sẽ được tối ưu tự động khi gửi.'):'';
+    });
     $('#contribution-profile-clear').addEventListener('click',()=>{const f=$('#contribute-form');resetContributionTarget();f.elements.title.value='';});
     $('#admin-open').addEventListener('click',openAdmin);
     $('#login-form').addEventListener('submit',async e=>{

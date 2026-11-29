@@ -69,3 +69,14 @@ test('professor contribution invitation uses current record and routes to existi
  assert.match(source,/outgoing\.set\('category','Hồ sơ Chức sắc'\)/);
  new Script(source);
 });
+
+test('contribution form accepts multiple files and prepares each image before posting',()=>{
+ const source=readFileSync('app.js','utf8'),html=readFileSync('index.html','utf8'),optimizer=readFileSync('gdd-image-optimizer.js','utf8');
+ assert.match(html,/name="attachment" type="file" multiple/);
+ assert.match(source,/outgoing\.append\('attachment',file,/);
+ assert.match(source,/maxUploadBytes:imageBudget/);
+ assert.match(source,/attachment_count/);
+ assert.match(optimizer,/file\.size<=limit/);
+ assert.match(optimizer,/blob\.size<=target/);
+ new Script(source);new Script(optimizer);
+});

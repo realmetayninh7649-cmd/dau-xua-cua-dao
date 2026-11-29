@@ -92,14 +92,14 @@
 <script defer src="gdd-r2-admin.js?v=20261118-batch-01"></script>
 <script defer src="gdd-private-publishing.js?v=20261119-privacy-cutover-01"></script>
   
-<script defer src="gdd-image-optimizer.js?v=20261118-fast-01"></script>
+<script defer src="gdd-image-optimizer.js?v=20261129-multi1"></script>
 <script defer src="vendor/qrcode.min.js?v=20261113-local"></script>
 <script defer src="gdd-document-router.js?v=20261127-protected-screen-03"></script>
 <script defer src="gdd-legacy-r2-images.js?v=20261119-privacy-cutover-01"></script>
 <script defer src="gdd-public-readonly.js?v=20261127-soft-refresh-11"></script>
 <script defer src="gdd-public-attachments.js?v=20261127-inline-viewer-03"></script>
 <script defer src="/gdd-text-links.js?v=20261125-01"></script>
-<script defer src="app.js?v=20261129-professor11"></script>
+<script defer src="app.js?v=20261129-multi1"></script>
 <script defer src="gdd-section-mastheads.js?v=20261118-01"></script>
 <script defer src="gdd-content-metrics.js?v=20261124-d1-covers-stats-02"></script>
 <script defer src="gdd-archive-qr.js?v=20261118-compact-01"></script>
@@ -514,7 +514,7 @@ body.gdd-p1-ready #gdd-p1-aside #am-thanh-dai-dao .gdd-radio-status:empty{displa
         <label>Thông tin chi tiết <span aria-hidden="true">*</span><textarea name="description" maxlength="8000" rows="5" required placeholder="Mô tả nhân vật, thời gian, địa điểm, nội dung, nguồn gốc..."></textarea></label>
         <label>Xuất xứ / người lưu giữ<input name="source" maxlength="800" placeholder="Nguồn tư liệu hoặc tên người cung cấp"></label>
         <label>Liên kết tư liệu (nếu có)<input name="source_url" type="url" maxlength="1200" placeholder="https://..."></label>
-        <label>Đính kèm một ảnh hoặc PDF (không bắt buộc)<input name="attachment" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf"><small>Ảnh gốc lớn tự tối ưu dưới 6 MB; PDF tối đa 6 MB. Có thể gửi liên kết nếu có nhiều tệp hoặc tài liệu Word.</small></label>
+        <label>Đính kèm ảnh hoặc PDF (không bắt buộc)<input name="attachment" type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf"><small>Chọn tối đa 10 tệp mỗi lượt. Không cần thu nhỏ ảnh trước: hệ thống tự tối ưu trên thiết bị, không sửa ảnh gốc. PDF tối đa 6 MB/tệp. Có thể gửi thêm ở lượt sau hoặc gửi liên kết tài liệu Word.</small><small id="contribution-file-count" role="status" aria-live="polite"></small></label>
         <label class="privacy-consent"><input name="consent" type="checkbox" required><span>Tôi có quyền chia sẻ tư liệu này và đồng ý để Ban Biên Tập liên hệ, xem xét nội dung.</span></label>
         <div class="hidden-trap" aria-hidden="true"><label>Trang web<input name="website" tabindex="-1" autocomplete="off"></label></div>
         <button type="submit" class="btn btn-primary">Gửi đến Ban Biên Tập <span aria-hidden="true">↗</span></button>
