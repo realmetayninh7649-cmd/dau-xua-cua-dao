@@ -302,3 +302,13 @@ test('actual roster browser payload loads and renders data rather than hanging',
  assert.equal(nodes.get('word').disabled,false);
  assert.match(nodes.get('status').textContent,/1\/1/);
 });
+
+test('roster sorts by each agency and sex, canonical ranks and unknown values last',async()=>{
+ const {filterPeople,compareHierarchy}=await import('../workers/gdd-d1-admin/src/people-export.mjs');
+ const row=(id,branch,gender,rank,full_name=id)=>({id,branch,gender,rank,full_name,secular_name:'',archive_code:''});
+ const rows=[row('ls','Cửu Trùng Đài','Nam','Lễ Sanh'),row('cps','Cửu Trùng Đài','Nam','Thừa Quyền Thái Chánh Phối Sư'),row('gt','Cửu Trùng Đài','Nam','Quyền Giáo Tông'),row('ps','Cửu Trùng Đài','Nam','Phối Sư'),row('nu','Cửu Trùng Đài','Nữ','Nữ Đầu Sư'),row('td','Hiệp Thiên Đài','Nam','Tiếp Dẫn Đạo Nhơn'),row('tq','Hiệp Thiên Đài','Nam','Bảo Đạo Chơn Quân'),row('hp','Hiệp Thiên Đài','Nam','Hộ Pháp'),row('hn','Phước Thiện','Nam','Hiền Nhơn'),row('cn','Phước Thiện','Nam','Chơn Nhơn'),row('ct','Phước Thiện','Nam','Chí Thiện'),row('gth','Phước Thiện','Nam','Giáo Thiện'),row('unknown','Cửu Trùng Đài','Nam','Phẩm chưa rõ')];
+ assert.deepEqual(filterPeople(rows,{sort:'hierarchy'}).map(x=>x.id),['gt','cps','ps','ls','unknown','nu','hp','tq','td','hn','cn','ct','gth']);
+ assert.equal(compareHierarchy(row('a','Cửu Trùng Đài','Nam','Giáo Sư','A'),row('b','Cửu Trùng Đài','Nam','Giáo Sư','B'))<0,true);
+ assert.equal(filterPeople(rows,{sort:'name'})[0].id,'cn');
+ assert.equal(filterPeople(rows,{sort:'hierarchy',gender:'Nữ'})[0].id,'nu');
+});
