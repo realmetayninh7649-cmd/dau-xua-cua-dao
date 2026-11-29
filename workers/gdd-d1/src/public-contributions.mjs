@@ -72,7 +72,18 @@ export async function handleContribution(request,env){
   const category=textField(form,'category',90,true);
   if(!CATEGORIES.has(category))return respond(origin,{error:'invalid_category'},400);
   const title=textField(form,'title',200,true);
-  const description=textField(form,'description',8000,true);
+  let description=textField(form,'description',8000,true);
+  const profileId=form.get('profile_id'),relation=form.get('profile_relation');
+  if(profileId!==null&&profileId!==''){
+   if(typeof profileId!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(profileId)||category!=='Hồ sơ Chức sắc')
+    return respond(origin,{error:'invalid_profile'},400);
+   if(relation!==null&&(typeof relation!=='string'||!['','Thân nhơn','Đồng đạo','Người sưu tầm tư liệu','Khác'].includes(relation)))return respond(origin,{error:'invalid_profile_relation'},400);
+   const person=await env.DB.prepare("SELECT id,full_name,archive_code,slug FROM people WHERE id=? AND published=1 AND (summary='HỒ SƠ GIÁO SƯ RÚT GỌN' OR instr(summary,'HỒ SƠ GIÁO SƯ RÚT GỌN'||char(10))=1) LIMIT 1").bind(profileId).first();
+   if(!person?.id||!person.slug||!person.full_name)return respond(origin,{error:'profile_not_available'},404);
+   const line=value=>String(value||'').replace(/[\r\n]+/g,' ').trim();
+   const header=['HỒ SƠ ĐƯỢC BỔ SUNG: '+line(person.full_name),'Mã định danh: '+line(person.archive_code),'Mã hồ sơ: '+person.id,'Liên kết hồ sơ: https://dauxuacuadao.info.vn/#nhan-vat/'+encodeURIComponent(person.slug),'Mối liên hệ: '+(relation||'Chưa ghi')].join('\n');
+   description=header+'\n\n'+description;
+  }
   const source=textField(form,'source',800);
   const sourceURL=textField(form,'source_url',1200);
   if(sourceURL){

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import worker from '../workers/gdd-d1/src/worker.mjs';
 const BASE='https://gdd-d1-api-staging.realmetayninh7649.workers.dev';
 const ORIGIN='https://dauxuacuadao.info.vn';
-const saved=[],queries=[];
+const saved=[],queries=[],inserted=[];
+const profile={id:'12345678-1234-4123-8123-123456789012',full_name:'THÁI ĐỐI THANH',archive_code:'CS-CTD.GS-00028',slug:'thai-doi-thanh'};
 let rateOK=true,pending=0,recent=0,failDB=false;
 const bucket={put:async(key,body,options)=>{
  assert.match(key,/^contributions\/pending\/[a-f\d-]{36}\/attachment\.(jpg|png|webp|pdf)$/);
@@ -16,8 +17,8 @@ const db={prepare(sql){
  return {
   first:async()=>({n:sql.includes("status='pending'")?pending:recent}),
   bind(...args){return {
-   first:async()=>({n:recent}),
-   run:async()=>{if(failDB)throw Error('synthetic database error');return {success:true,meta:{changes:1}}}
+   first:async()=>sql.includes('FROM people WHERE id=')?(args[0]===profile.id?profile:null):({n:recent}),
+   run:async()=>{if(failDB)throw Error('synthetic database error');if(sql.startsWith('INSERT INTO submissions'))inserted.push(args);return {success:true,meta:{changes:1}}}
   }}
  };
 }};
@@ -96,4 +97,12 @@ test('malformed input has no R2 write, and GET cannot expose inbox',async()=>{
  assert.equal((await call(form({consent:'no'}))).status,400);
  assert.equal((await call(undefined,{method:'GET'})).status,405);
  assert.equal(saved.length,before);
+});
+
+test('targeted professor contribution validates published profile and stores private canonical context',async()=>{
+ const f=form({category:'Hồ sơ Chức sắc'});f.set('profile_id',profile.id);f.set('profile_relation','Thân nhơn');
+ assert.equal((await call(f)).status,201);
+ const desc=inserted.at(-1)[5];assert.match(desc,/HỒ SƠ ĐƯỢC BỔ SUNG: THÁI ĐỐI THANH/);assert.match(desc,/Mã định danh: CS-CTD.GS-00028/);assert.ok(desc.includes(profile.id));assert.match(desc,/Mối liên hệ: Thân nhơn/);
+ f.set('profile_id','12345678-1234-4123-8123-123456789013');assert.equal((await call(f)).status,404);
+ f.set('profile_id','invalid');assert.equal((await call(f)).status,400);
 });
