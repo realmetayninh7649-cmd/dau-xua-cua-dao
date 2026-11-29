@@ -106,3 +106,10 @@ test('targeted professor contribution validates published profile and stores pri
  f.set('profile_id','12345678-1234-4123-8123-123456789013');assert.equal((await call(f)).status,404);
  f.set('profile_id','invalid');assert.equal((await call(f)).status,400);
 });
+
+test('targeted contribution may use phone only, general inbox still requires email',async()=>{
+ const f=form({category:'Hồ sơ Chức sắc'});f.set('profile_id',profile.id);f.set('sender_email','');f.set('profile_phone','0901234567');
+ assert.equal((await call(f)).status,201);assert.match(inserted.at(-1)[5],/Điện thoại liên hệ: 0901234567/);
+ f.set('profile_phone','abc');assert.equal((await call(f)).status,400);
+ f.delete('profile_id');f.set('profile_phone','0901234567');assert.equal((await call(f)).status,400);
+});

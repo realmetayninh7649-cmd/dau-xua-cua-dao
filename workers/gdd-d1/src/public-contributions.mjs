@@ -66,8 +66,12 @@ export async function handleContribution(request,env){
   if(form.get('website'))return respond(origin,{accepted:true},202);
   if(form.get('consent')!=='on')return respond(origin,{error:'consent_required'},400);
   const senderName=textField(form,'sender_name',120,true);
-  const senderEmail=textField(form,'sender_email',240,true);
-  if(!/^[^\s@]{1,120}@[^\s@]{1,115}\.[^\s@]{2,30}$/.test(senderEmail))
+  const senderEmail=textField(form,'sender_email',240);
+  const targeted=Boolean(form.get('profile_id'));
+  const rawPhone=form.get('profile_phone');
+  const phone=typeof rawPhone==='string'?rawPhone.trim():'';
+  if(targeted&&phone&&(!/^[+\d().\s-]{7,30}$/.test(phone)||phone.replace(/\D/g,'').length<7))return respond(origin,{error:'invalid_phone'},400);
+  if((!senderEmail&&(!targeted||!phone))||(senderEmail&&!/^[^\s@]{1,120}@[^\s@]{1,115}\.[^\s@]{2,30}$/.test(senderEmail)))
    return respond(origin,{error:'invalid_email'},400);
   const category=textField(form,'category',90,true);
   if(!CATEGORIES.has(category))return respond(origin,{error:'invalid_category'},400);
@@ -81,7 +85,7 @@ export async function handleContribution(request,env){
    const person=await env.DB.prepare("SELECT id,full_name,archive_code,slug FROM people WHERE id=? AND published=1 AND (summary='HỒ SƠ GIÁO SƯ RÚT GỌN' OR instr(summary,'HỒ SƠ GIÁO SƯ RÚT GỌN'||char(10))=1) LIMIT 1").bind(profileId).first();
    if(!person?.id||!person.slug||!person.full_name)return respond(origin,{error:'profile_not_available'},404);
    const line=value=>String(value||'').replace(/[\r\n]+/g,' ').trim();
-   const header=['HỒ SƠ ĐƯỢC BỔ SUNG: '+line(person.full_name),'Mã định danh: '+line(person.archive_code),'Mã hồ sơ: '+person.id,'Liên kết hồ sơ: https://dauxuacuadao.info.vn/#nhan-vat/'+encodeURIComponent(person.slug),'Mối liên hệ: '+(relation||'Chưa ghi')].join('\n');
+   const header=['HỒ SƠ ĐƯỢC BỔ SUNG: '+line(person.full_name),'Mã định danh: '+line(person.archive_code),'Mã hồ sơ: '+person.id,'Liên kết hồ sơ: https://dauxuacuadao.info.vn/#nhan-vat/'+encodeURIComponent(person.slug),'Mối liên hệ: '+(relation||'Chưa ghi'),...(phone?['Điện thoại liên hệ: '+phone.replace(/[\r\n]+/g,' ')]:[])].join('\n');
    description=header+'\n\n'+description;
   }
   const source=textField(form,'source',800);

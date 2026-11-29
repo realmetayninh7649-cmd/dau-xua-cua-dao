@@ -723,10 +723,11 @@ async function loadContributions(){
    appendText(detail,'p',[record.category,record.status,record.created_at?.slice(0,10)].filter(Boolean).join(' · '));
    const description=String(record.description||'');
    // Metadata is stored with the existing private submission; open only an exact UUID through the authenticated editor.
-   const target=/^HỒ SƠ ĐƯỢC BỔ SUNG: ([^\\n]+)\\nMã định danh: ([^\\n]*)\\nMã hồ sơ: ([a-f0-9-]{36})\\nLiên kết hồ sơ: https:\\/\\/dauxuacuadao\\.info\\.vn\\/#nhan-vat\\/([^\\n]+)\\nMối liên hệ: ([^\\n]*)\\n\\n/i.exec(description);
+   const target=/^HỒ SƠ ĐƯỢC BỔ SUNG: ([^\\n]+)\\nMã định danh: ([^\\n]*)\\nMã hồ sơ: ([a-f0-9-]{36})\\nLiên kết hồ sơ: https:\\/\\/dauxuacuadao\\.info\\.vn\\/#nhan-vat\\/([^\\n]+)\\nMối liên hệ: ([^\\n]*)(?:\\nĐiện thoại liên hệ: ([^\\n]*))?\\n\\n/i.exec(description);
    if(target&&/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(target[3])){
     appendText(detail,'p','Hồ sơ bổ sung: '+target[1]+' · '+(target[2]||'Chưa có mã'));
     appendText(detail,'p','Mối liên hệ: '+target[5]);
+    if(target[6])appendText(detail,'p','Điện thoại liên hệ: '+target[6]);
     const open=document.createElement('button');open.type='button';open.textContent='Mở hồ sơ Chức Sắc để bổ sung';
     open.addEventListener('click',async()=>{if(workBusy||workTrashBusy)return;if(workHasLocalFiles()){workStatus('Hãy lưu hoặc bỏ tệp đang chọn trước khi mở hồ sơ.');return}$('work-kind').value='people';await workOpen('people',target[3]);});
     detail.append(open);
