@@ -177,7 +177,7 @@
   const phai=document.createElement('select');phai.setAttribute('aria-label','Phái Giáo Sư');for(const [value,label] of [['all','Tất cả phái'],['thai','Thái'],['thuong','Thượng'],['ngoc','Ngọc'],['nu','Nữ'],['unknown','Chưa xác định']])phai.add(new Option(label,value));phai.hidden=true;professorFilter.append(phai);tabs.before(professorFilter);
   const isProfessor=p=>/(^| )giao su( |$)/.test(norm(p.rank))||/^CS-CTD[.]GS-/i.test(p.archive_code||'');
   const isQuick=p=>String(p.summary||'').startsWith('HỒ SƠ GIÁO SƯ RÚT GỌN');
-  const professorPhaiOrder=[['thai','THÁI PHÁI'],['thuong','THƯỢNG PHÁI'],['ngoc','NGỌC PHÁI'],['nu','NỮ PHÁI'],['unknown','CHƯA XÁC ĐỊNH PHÁI']];
+  const professorPhaiOrder=[['thai','THÁI GIÁO SƯ'],['thuong','THƯỢNG GIÁO SƯ'],['ngoc','NGỌC GIÁO SƯ'],['nu','NỮ GIÁO SƯ'],['unknown','CHƯA XÁC ĐỊNH PHÁI']];
   function professorPhai(p){
     const explicit=String(p.summary||'').split('\n').find(x=>/^Phái:\s*/i.test(x));
     const value=norm(explicit?.replace(/^Phái:\s*/i,'')||'').replace(/\s+phai$/,'');
