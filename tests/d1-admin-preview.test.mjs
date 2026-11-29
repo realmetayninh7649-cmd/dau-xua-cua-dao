@@ -307,8 +307,16 @@ test('roster sorts by each agency and sex, canonical ranks and unknown values la
  const {filterPeople,compareHierarchy}=await import('../workers/gdd-d1-admin/src/people-export.mjs');
  const row=(id,branch,gender,rank,full_name=id)=>({id,branch,gender,rank,full_name,secular_name:'',archive_code:''});
  const rows=[row('ls','Cửu Trùng Đài','Nam','Lễ Sanh'),row('cps','Cửu Trùng Đài','Nam','Thừa Quyền Thái Chánh Phối Sư'),row('gt','Cửu Trùng Đài','Nam','Quyền Giáo Tông'),row('ps','Cửu Trùng Đài','Nam','Phối Sư'),row('nu','Cửu Trùng Đài','Nữ','Nữ Đầu Sư'),row('td','Hiệp Thiên Đài','Nam','Tiếp Dẫn Đạo Nhơn'),row('tq','Hiệp Thiên Đài','Nam','Bảo Đạo Chơn Quân'),row('hp','Hiệp Thiên Đài','Nam','Hộ Pháp'),row('hn','Phước Thiện','Nam','Hiền Nhơn'),row('cn','Phước Thiện','Nam','Chơn Nhơn'),row('ct','Phước Thiện','Nam','Chí Thiện'),row('gth','Phước Thiện','Nam','Giáo Thiện'),row('unknown','Cửu Trùng Đài','Nam','Phẩm chưa rõ')];
- assert.deepEqual(filterPeople(rows,{sort:'hierarchy'}).map(x=>x.id),['gt','cps','ps','ls','unknown','nu','hp','tq','td','hn','cn','ct','gth']);
+ assert.deepEqual(filterPeople(rows,{sort:'hierarchy'}).map(x=>x.id),['gt','nu','cps','ps','ls','unknown','hp','tq','td','hn','cn','ct','gth']);
  assert.equal(compareHierarchy(row('a','Cửu Trùng Đài','Nam','Giáo Sư','A'),row('b','Cửu Trùng Đài','Nam','Giáo Sư','B'))<0,true);
  assert.equal(filterPeople(rows,{sort:'name'})[0].id,'cn');
  assert.equal(filterPeople(rows,{sort:'hierarchy',gender:'Nữ'})[0].id,'nu');
+});
+
+test('Chưởng Pháp precede Đầu Sư and all lower ranks regardless of missing gender',async()=>{
+ const {filterPeople}=await import('../workers/gdd-d1-admin/src/people-export.mjs');
+ const row=(id,full_name,rank,gender,branch='Cửu Trùng Đài',archive_code='')=>({id,full_name,rank,gender,branch,archive_code,secular_name:''});
+ const people=[row('gs','GIÁO SƯ','Giáo Sư','Nam'),row('ds','THÁI THƠ THANH','Đầu Sư','Nam'),row('thuong','THƯỢNG CHƯỞNG PHÁP','Thượng Chưởng Pháp',''),row('ngoc','NGỌC CHƯỞNG PHÁP','','','', 'CS-CTD.CP-00021'),row('thai','THÁI CHƯỞNG PHÁP','Chức Sắc',''),row('gt','GIÁO TÔNG','Giáo Tông','Nam')];
+ const sorted=filterPeople(people,{sort:'hierarchy'}).map(x=>x.id);
+ assert.equal(sorted[0],'gt');assert.deepEqual(new Set(sorted.slice(1,4)),new Set(['thuong','ngoc','thai']));assert.deepEqual(sorted.slice(4),['ds','gs']);
 });

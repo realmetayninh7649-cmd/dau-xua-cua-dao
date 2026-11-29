@@ -1,0 +1,33 @@
+name: GDD - Audit public Chuc Sac export ordering
+on:
+  push:
+    branches: [cloudflare-d1-migration-20261123]
+    paths: ['.github/workflows/gdd-people-export-order-audit.yml','workers/gdd-d1-admin/src/people-export.mjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Read published public profile metadata and inspect rank ordering
+        run: |
+          node --input-type=module <<'JS'
+          import {filterPeople} from './workers/gdd-d1-admin/src/people-export.mjs';
+          let rows=[];
+          for(let offset=0;offset<5000;offset+=100){
+           const res=await fetch('https://gdd-d1-api-staging.realmetayninh7649.workers.dev/api/v1/public/people?limit=100&offset='+offset);
+           if(!res.ok)throw Error('HTTP '+res.status);
+           const data=(await res.json()).data;if(!Array.isArray(data))throw Error('Invalid data');
+           rows.push(...data.map(r=>Object.fromEntries(['id','full_name','secular_name','rank','gender','branch','archive_code'].map(k=>[k,String(r[k]||'')]))));
+           if(data.length<100)break;
+          }
+          const sorted=filterPeople(rows,{sort:'hierarchy'});
+          const pick=(r,i)=>({position:i+1,name:r.full_name,rank:r.rank,gender:r.gender,branch:r.branch,code:r.archive_code});
+          console.log('ROSTER_FIRST_30',JSON.stringify(sorted.slice(0,30).map(pick)));
+          console.log('ROSTER_CHUONG_PHAP',JSON.stringify(sorted.map(pick).filter(r=>/chưởng.pháp/i.test(r.name+' '+r.rank)||/CS-CTD[.]CP-/.test(r.code))));
+          JS
