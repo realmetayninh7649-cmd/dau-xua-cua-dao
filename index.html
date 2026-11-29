@@ -99,7 +99,7 @@
 <script defer src="gdd-public-readonly.js?v=20261127-soft-refresh-11"></script>
 <script defer src="gdd-public-attachments.js?v=20261127-inline-viewer-03"></script>
 <script defer src="/gdd-text-links.js?v=20261125-01"></script>
-<script defer src="app.js?v=20261129-professor9"></script>
+<script defer src="app.js?v=20261129-professor10"></script>
 <script defer src="gdd-section-mastheads.js?v=20261118-01"></script>
 <script defer src="gdd-content-metrics.js?v=20261124-d1-covers-stats-02"></script>
 <script defer src="gdd-archive-qr.js?v=20261118-compact-01"></script>
@@ -505,6 +505,8 @@ body.gdd-p1-ready #gdd-p1-aside #am-thanh-dai-dao .gdd-radio-status:empty{displa
         <p class="contribute-policy"><strong>Riêng tư:</strong> Thông tin liên hệ và tệp gửi đến chỉ được Ban Biên Tập xem xét; không tự động xuất hiện công khai. Xin tránh gửi thông tin nhạy cảm hoặc tài liệu không có quyền chia sẻ.</p>
       </div>
       <form class="contribute-form" id="contribute-form">
+        <input type="hidden" name="profile_id" value="">
+        <section id="contribution-profile-context" class="gdd-contribution-profile" hidden><small>HỒ SƠ ĐƯỢC BỔ SUNG</small><strong id="contribution-profile-name"></strong><span id="contribution-profile-code"></span><label>Mối liên hệ với nhân vật<select name="profile_relation"><option value="">Chưa ghi</option><option>Thân nhơn</option><option>Đồng đạo</option><option>Người sưu tầm tư liệu</option><option>Khác</option></select></label><button type="button" id="contribution-profile-clear">Chuyển sang gửi tư liệu chung</button></section>
         <label>Họ tên người gửi <span aria-hidden="true">*</span><input name="sender_name" maxlength="120" autocomplete="name" required placeholder="Nhập họ tên"></label>
         <label>Email liên hệ <span aria-hidden="true">*</span><input name="sender_email" type="email" maxlength="240" autocomplete="email" required placeholder="email@example.com"></label>
         <label>Loại tư liệu <span aria-hidden="true">*</span><select name="category" required><option value="">Chọn chuyên mục</option><option>Hồ sơ Chức sắc</option><option>Video Đạo Sử</option><option>Ai Tín</option><option>Tài Liệu Được Số Hoá</option><option>Biên khảo</option><option>Hình ảnh</option><option>Khác</option></select></label>
@@ -512,7 +514,7 @@ body.gdd-p1-ready #gdd-p1-aside #am-thanh-dai-dao .gdd-radio-status:empty{displa
         <label>Thông tin chi tiết <span aria-hidden="true">*</span><textarea name="description" maxlength="8000" rows="5" required placeholder="Mô tả nhân vật, thời gian, địa điểm, nội dung, nguồn gốc..."></textarea></label>
         <label>Xuất xứ / người lưu giữ<input name="source" maxlength="800" placeholder="Nguồn tư liệu hoặc tên người cung cấp"></label>
         <label>Liên kết tư liệu (nếu có)<input name="source_url" type="url" maxlength="1200" placeholder="https://..."></label>
-        <label>Đính kèm một ảnh hoặc PDF (không bắt buộc)<input name="attachment" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf"><small>Ảnh gốc lớn tự tối ưu dưới 6 MB; PDF tối đa 6 MB. Có thể gửi liên kết nếu có nhiều tệp.</small></label>
+        <label>Đính kèm một ảnh hoặc PDF (không bắt buộc)<input name="attachment" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf"><small>Ảnh gốc lớn tự tối ưu dưới 6 MB; PDF tối đa 6 MB. Có thể gửi liên kết nếu có nhiều tệp hoặc tài liệu Word.</small></label>
         <label class="privacy-consent"><input name="consent" type="checkbox" required><span>Tôi có quyền chia sẻ tư liệu này và đồng ý để Ban Biên Tập liên hệ, xem xét nội dung.</span></label>
         <div class="hidden-trap" aria-hidden="true"><label>Trang web<input name="website" tabindex="-1" autocomplete="off"></label></div>
         <button type="submit" class="btn btn-primary">Gửi đến Ban Biên Tập <span aria-hidden="true">↗</span></button>
@@ -1664,7 +1666,7 @@ body #trang-chu .hero-foot .gdd-temple-symbol {
 <script defer src="gdd-calendar-festivals.js?v=20261109-nam-am-01"></script>
 <script defer src="gdd-memorial.js?v=20261127-unified-photo-02"></script>
 <script defer src="gdd-people-form-simple.js?v=20261114-simple-people-01"></script>
-<script defer src="gdd-people-organizer.js?v=20261129-professor8"></script>
+<script defer src="gdd-people-organizer.js?v=20261129-professor10"></script>
 <!-- CHỈNH HIỂN THỊ PHÂN LOẠI CHỨC SẮC -->
 
 <style>

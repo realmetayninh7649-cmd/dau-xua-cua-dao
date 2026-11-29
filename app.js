@@ -459,7 +459,7 @@ function videoSource(raw){
     const death=record.date_notes||info['Qui vị']||(record.death_solar_date?record.death_solar_date.split('-').reverse().join('/'):'');
     const values=[['Thánh danh',record.full_name],['Thế danh',record.secular_name],['Năm sanh',record.years],['Quê quán',record.birthplace],['Qui vị',death],['Hưởng thọ',String(info['Hưởng thọ']||'').trim()?String(info['Hưởng thọ']).trim()+(/^\d+$/.test(String(info['Hưởng thọ']).trim())?' tuổi':''):''],['An táng tại',info['An táng tại']],['Phái',info['Phái']],['Ghi chú',info['Ghi chú']]];
     const photo=record.image_url?visual:'<div class="detail-cover"><div class="gdd-professor-placeholder">Ảnh chơn dung hoặc bia mộ</div></div>';
-    return '<section class="gdd-professor-sheet" aria-label="Tiểu sử tóm tắt Giáo Sư"><header><span>HỒ SƠ ĐẠO SỬ</span><h3>TIỂU SỬ TÓM TẮT GIÁO SƯ</h3><h4>'+escape(record.full_name)+'</h4></header><div class="gdd-professor-sheet-grid"><div class="gdd-professor-photo-column">'+photo+'</div><dl>'+values.filter(([k,v])=>!['Ghi chú','Hưởng thọ'].includes(k)||String(v||'').trim()).map(([k,v])=>'<div><dt>'+escape(k)+': </dt><dd>'+escape(v||'Chưa cập nhật')+'</dd></div>').join('')+'</dl></div><footer><small>Hồ sơ sơ khởi – Đang tiếp tục sưu tầm và bổ sung tư liệu.</small><button type="button" data-close="detail" class="gdd-professor-close">Đóng hồ sơ</button></footer></section>';
+    return '<section class="gdd-professor-sheet" aria-label="Tiểu sử tóm tắt Giáo Sư"><header><span>HỒ SƠ ĐẠO SỬ</span><h3>TIỂU SỬ TÓM TẮT GIÁO SƯ</h3><h4>'+escape(record.full_name)+'</h4></header><div class="gdd-professor-sheet-grid"><div class="gdd-professor-photo-column">'+photo+'</div><dl>'+values.filter(([k,v])=>!['Ghi chú','Hưởng thọ'].includes(k)||String(v||'').trim()).map(([k,v])=>'<div><dt>'+escape(k)+': </dt><dd>'+escape(v||'Chưa cập nhật')+'</dd></div>').join('')+'</dl></div><footer><small>Hồ sơ sơ khởi – Đang tiếp tục sưu tầm và bổ sung tư liệu.</small><section class="gdd-professor-contribute"><h5>✉ GÓP THÊM TƯ LIỆU ĐẠO SỬ</h5><p>Kính mong Quí Huynh Tỷ Đệ Muội, thân nhơn cùng những ai còn lưu giữ hình ảnh, văn kiện, tiểu sử hoặc biết thêm sự tích hành Đạo của vị Giáo Sư <strong>'+escape(record.full_name)+'</strong>, hoan hỷ gửi tư liệu về Ban Biên Tập, hầu bổ túc hồ sơ và lưu truyền công nghiệp của bậc tiền bối cho hậu thế.</p><button type="button" class="gdd-professor-contribute-btn" data-professor-contribute="'+escape(record.id)+'">GỬI TƯ LIỆU BỔ SUNG ↗</button><small>Trân trọng tri ân mọi sự đóng góp.</small></section><button type="button" data-close="detail" class="gdd-professor-close">Đóng hồ sơ</button></footer></section>';
   }
   function openDetail(kind,record,updateHash=true){
     if(!record)return;
@@ -1279,6 +1279,28 @@ if(type==='lunar-day'||type==='lunar-month')return `<label>${escape(label)}<inpu
     select.disabled=labels.length===0;
   }
   const fileTypes={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'};
+  function resetContributionTarget(){
+    const form=$('#contribute-form');if(!form)return;
+    form.elements.profile_id.value='';form.elements.profile_relation.value='';
+    $('#contribution-profile-context').hidden=true;
+    $('#contribution-profile-name').textContent='';$('#contribution-profile-code').textContent='';
+    form.elements.category.disabled=false;
+  }
+  function openProfessorContribution(record){
+    const form=$('#contribute-form');if(!form||!record||!quickProfessor(record))return;
+    const previous=form.elements.profile_id.value;
+    if(previous&&previous!==record.id&&form.elements.description.value.trim()&&!confirm('Nội dung đang soạn thuộc hồ sơ khác. Chuyển sang vị Giáo Sư này?'))return;
+    if(previous!==record.id)form.elements.title.value='Bổ sung tư liệu Giáo Sư '+String(record.full_name||'').slice(0,160);
+    form.elements.profile_id.value=record.id;form.elements.category.value='Hồ sơ Chức sắc';form.elements.category.disabled=true;
+    if(previous!==record.id)form.elements.profile_relation.value='';
+    $('#contribution-profile-name').textContent=record.full_name||'';
+    $('#contribution-profile-code').textContent=record.archive_code?'Mã định danh: '+record.archive_code:'Hồ sơ được liên kết tự động';
+    $('#contribution-profile-context').hidden=false;$('#submission-status').textContent='';
+    dismissDetail();
+    history.replaceState({...history.state,__gddLayer:null},'','#gui-tu-lieu');
+    window.dispatchEvent(new Event('hashchange'));
+    requestAnimationFrame(()=>$('#gui-tu-lieu').scrollIntoView({block:'start',behavior:'smooth'}));
+  }
   async function submitContribution(e){
     e.preventDefault();
     const form=e.currentTarget,notice=$('#submission-status'),btn=form.querySelector('[type="submit"]');
@@ -1287,6 +1309,7 @@ if(type==='lunar-day'||type==='lunar-month')return `<label>${escape(label)}<inpu
     btn.disabled=true;notice.textContent='Đang chuẩn bị tư liệu gửi riêng cho Ban Biên Tập…';
     try{
       const outgoing=new FormData(form);
+      if(form.elements.profile_id.value)outgoing.set('category','Hồ sơ Chức sắc');
       let file=form.elements.attachment.files[0]||null;
       if(file){
         if(file.type==='application/pdf'){
@@ -1310,11 +1333,12 @@ if(type==='lunar-day'||type==='lunar-month')return `<label>${escape(label)}<inpu
           inbox_capacity_reached:'Hộp thư đang cần được Ban Biên Tập xử lý. Xin quay lại sau.',
           attachment_too_large:'Tệp vượt 6 MB; vui lòng sử dụng liên kết tư liệu.',
           invalid_attachment_signature:'Tệp đính kèm không hợp lệ. Xin chọn ảnh JPEG/PNG/WebP hoặc PDF.',
-          inbox_temporarily_unavailable:'Hộp thư tạm thời chưa kết nối. Vui lòng thử lại sau.'
+          inbox_temporarily_unavailable:'Hộp thư tạm thời chưa kết nối. Vui lòng thử lại sau.',
+          profile_not_available:'Hồ sơ này không còn công khai. Xin chọn gửi tư liệu chung hoặc thử lại sau.'
         };
         throw Error(messages[result.error]||'Tư liệu chưa được tiếp nhận, vui lòng thử lại.');
       }
-      form.reset();
+      form.reset();resetContributionTarget();
       notice.textContent='Đã tiếp nhận tư liệu riêng tư. Mã tiếp nhận: '+String(result.reference||'').slice(0,8).toUpperCase()+
         '. Ban Biên Tập sẽ xem xét trước khi công bố. Xin cảm ơn quí Huynh Tỷ Đệ Muội!';
     }catch(err){notice.textContent='Chưa gửi được: '+(err.message||'Xin thử lại sau.');}
@@ -1400,6 +1424,7 @@ if(type==='lunar-day'||type==='lunar-month')return `<label>${escape(label)}<inpu
       const deep=$('#nav-chuc-sac');if(deep)deep.open=false;
     }));
     $('#contribute-form').addEventListener('submit',submitContribution);
+    $('#contribution-profile-clear').addEventListener('click',()=>{const f=$('#contribute-form');resetContributionTarget();f.elements.title.value='';});
     $('#admin-open').addEventListener('click',openAdmin);
     $('#login-form').addEventListener('submit',async e=>{
       e.preventDefault();if(!state.supabase)return;
@@ -1445,6 +1470,7 @@ if(type==='lunar-day'||type==='lunar-month')return `<label>${escape(label)}<inpu
     $('#editor-form').addEventListener('input',()=>{refreshPersonCodePreview();refreshDocumentCodePreview();});
     $('#editor-form').addEventListener('change',()=>{refreshPersonCodePreview();refreshDocumentCodePreview();});
     document.addEventListener('click',e=>{
+      const contribute=e.target.closest('[data-professor-contribute]');if(contribute){e.preventDefault();openProfessorContribution(publicRows('people').find(x=>x.id===contribute.dataset.professorContribute));return;}
       const playback=e.target.closest('[data-video-play]');if(playback){playVideo(playback.dataset.videoPlay,playback);return}
       const close=e.target.closest('[data-close]');if(close){if(close.dataset.close==='detail')closeDetail();else closeAdmin();return}
       const open=e.target.closest('[data-open-kind]');if(open){const kind=open.dataset.openKind,record=publicRows(kind).find(x=>x.id===open.dataset.id);openDetail(kind,record);return}

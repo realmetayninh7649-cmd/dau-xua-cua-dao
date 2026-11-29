@@ -58,3 +58,14 @@ test('compact professor sheet displays entered age without inventing missing age
  new Script(source.slice(a,b)+'\nresult=professorSheet(record,"");').runInNewContext(context);
  assert.doesNotMatch(context.result,/Hưởng thọ/);
 });
+
+test('professor contribution invitation uses current record and routes to existing private form',()=>{
+ const source=readFileSync('app.js','utf8'),html=readFileSync('index.html','utf8');
+ const a=source.indexOf('function professorSheet(record,visual)'),b=source.indexOf('function openDetail(',a);
+ const context={escape:x=>String(x??''),result:null,record:{id:'123',full_name:'THÁI ĐỐI THANH',summary:'HỒ SƠ GIÁO SƯ RÚT GỌN'}};
+ new Script(source.slice(a,b)+'\nresult=professorSheet(record,"");').runInNewContext(context);
+ assert.match(context.result,/data-professor-contribute="123"/);assert.match(context.result,/vị Giáo Sư <strong>THÁI ĐỐI THANH/);
+ assert.match(html,/name="profile_id"/);assert.match(html,/name="profile_relation"/);
+ assert.match(source,/outgoing\.set\('category','Hồ sơ Chức sắc'\)/);
+ new Script(source);
+});
