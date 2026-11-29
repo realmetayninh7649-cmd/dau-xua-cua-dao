@@ -287,3 +287,18 @@ test('administrator people export is read-only, private, and preserves stored fi
  const file=await buildPeopleDocx(result.data,'Ngày xuất: 29/11/2026').arrayBuffer();const bytes=Buffer.from(file);
  assert.equal(bytes.readUInt32LE(0),0x04034b50);assert.equal(bytes.readUInt32LE(bytes.length-22),0x06054b50);assert.ok(bytes.includes(Buffer.from('word/document.xml')));assert.ok(bytes.includes(Buffer.from('Lâm Tài Khý')));assert.ok(bytes.includes(Buffer.from('THÁI KHÝ THANH')));assert.ok(bytes.includes(Buffer.from('w:tblHeader')));
 });
+
+test('actual roster browser payload loads and renders data rather than hanging',async()=>{
+ const {PEOPLE_EXPORT_JS}=await import('../workers/gdd-d1-admin/src/people-export.mjs');
+ const nodes=new Map();
+ function node(){return {value:'',textContent:'',disabled:false,options:[],children:[],addEventListener(){},replaceChildren(...items){this.children=items;this.options=items},add(item){this.options.push(item)},append(item){this.children.push(item)}}}
+ const document={getElementById(id){if(!nodes.has(id))nodes.set(id,node());return nodes.get(id)},createElement:node};
+ const data=[{full_name:'THÁI KHÝ THANH',secular_name:'Lâm Tài Khý',rank:'Quyền Thái Chánh Phối Sư',branch:'Cửu Trùng Đài',gender:'Nam'}];
+ new Script(PEOPLE_EXPORT_JS).runInNewContext({document,Option:function(label,value){this.label=label;this.value=value},fetch:async()=>({ok:true,json:async()=>({data,count:1,source:'published-people-only'})}),AbortController,setTimeout,clearTimeout});
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(nodes.get('rows').children.length,1);
+ assert.equal(nodes.get('rows').children[0].children[1].textContent,'Lâm Tài Khý');
+ assert.equal(nodes.get('pdf').disabled,false);
+ assert.equal(nodes.get('word').disabled,false);
+ assert.match(nodes.get('status').textContent,/1\/1/);
+});
