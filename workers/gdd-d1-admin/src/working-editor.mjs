@@ -116,7 +116,13 @@ async function list(db,kind,params){
  if(!Number.isInteger(limit)||limit<1||limit>50||!Number.isInteger(offset)||offset<0||offset>5000)
    return response({error:'invalid_pagination'},400);
  const title=SCHEMAS[kind].title;
- const trash=params.get('trash')==='1',filter=' WHERE '+trashPredicate(kind,trash)+(!trash&&params.get('draft')==='1'?' AND published=0':'');
+ const trash=params.get('trash')==='1',profile=params.get('profile');
+ if(profile!==null&&(kind!=='people'||!['full','quick'].includes(profile)))return response({error:'invalid_profile_filter'},400);
+ let filter=' WHERE '+trashPredicate(kind,trash)+(!trash&&params.get('draft')==='1'?' AND published=0':'');
+ // Exact same discriminator as public compact profile. Filter before LIMIT/OFFSET.
+ const compact="(COALESCE(summary,'')='HỒ SƠ GIÁO SƯ RÚT GỌN' OR instr(COALESCE(summary,''),'HỒ SƠ GIÁO SƯ RÚT GỌN'||char(10))=1)";
+ if(profile==='quick')filter+=' AND '+compact;
+ if(profile==='full')filter+=' AND NOT '+compact;
  const sql=kind==='gdd_calendar_memorials'
    ? 'SELECT id,NULL AS slug,full_name AS title,published,created_at,updated_at,gdd_version '+
        'FROM gdd_calendar_memorials'+filter+' ORDER BY created_at DESC LIMIT ? OFFSET ?'

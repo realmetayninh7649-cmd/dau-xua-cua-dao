@@ -28,7 +28,8 @@ export const ADMIN_HTML=`<!doctype html>
 <div class="heading"><h2 id="work-title">Soạn bài &amp; quản lý tư liệu</h2></div>
 <div class="admin-home" aria-label="Lối tắt quản trị">
  <div class="admin-home-grid" id="admin-home-grid">
-  <button type="button" data-admin-kind="people"><span aria-hidden="true">♙</span>Chức Sắc</button>
+  <button type="button" data-admin-kind="people"><span aria-hidden="true">♙</span>Chức Sắc<br><small>Tiểu sử đầy đủ</small></button>
+  <button id="work-quick-professor" type="button" data-admin-kind="people" data-profile-mode="quick"><span aria-hidden="true">▤</span>Giáo Sư<br><small>Hồ sơ sơ lược</small></button>
   <button type="button" data-admin-kind="posts"><span aria-hidden="true">▤</span>Biên Khảo</button>
   <button type="button" data-admin-kind="media"><span aria-hidden="true">▧</span>Hình Ảnh</button>
   <button type="button" data-admin-kind="documents"><span aria-hidden="true">▱</span>Số Hóa</button>
@@ -54,7 +55,8 @@ export const ADMIN_HTML=`<!doctype html>
 <option value="obituaries">Ai tín</option><option value="documents">Tài liệu số</option>
 <option value="gdd_memorials">Tưởng niệm</option><option value="gdd_audio_programs">Âm thanh Đại Đạo</option>
 <option value="gdd_calendar_memorials">Lịch tưởng niệm</option></select>
-<button id="work-new" class="work-primary" type="button">Soạn bài mới</button><button id="work-quick-professor" type="button">＋ Nhập nhanh Giáo Sư</button></div>
+<button id="work-new" class="work-primary" type="button">Soạn bài mới</button></div>
+<div id="work-profile-section" class="work-profile-section" hidden><strong id="work-profile-heading"></strong><small id="work-profile-description"></small></div>
 <p id="work-status" role="status" aria-live="polite">Đang kết nối D1 làm việc…</p>
 <details id="work-archive-batch" class="work-record-panel" hidden>
 <summary>KIỂM KÊ VĂN KIỆN · Nhập và quản lý hàng loạt</summary>
@@ -109,7 +111,7 @@ export const ADMIN_HTML=`<!doctype html>
 <details class="work-history"><summary>Lịch sử chỉnh sửa và phục hồi</summary><ul class="records" id="work-revisions"></ul></details>
 </div>
 <details id="work-list-details" class="work-record-panel">
-<summary>Danh sách bài viết và hồ sơ <span id="work-list-count" class="work-muted">· Đang tải</span></summary>
+<summary><span id="work-list-heading">Danh sách bài viết và hồ sơ</span> <span id="work-list-count" class="work-muted">· Đang tải</span></summary>
 <div class="work-record-inner">
 <p class="work-list-note">Tìm trong 10 kết quả của trang hiện tại. Mở trang tiếp theo để xem thêm.</p>
 <div class="controls work-list-controls"><label for="work-search">Tìm nhanh</label><input id="work-search" type="search" placeholder="Nhập tên hồ sơ hoặc nhan đề" autocomplete="off" />
@@ -312,7 +314,7 @@ footer{font-size:.83rem;color:var(--muted);text-align:center;padding:8px 0}
 .admin-technical .technical-content{padding:0 12px 15px}
 .admin-technical .technical-content>section{margin:15px 0}
 @media(max-width:500px){.admin-technical .technical-content{padding:0 7px 12px}.quick-links a{width:100%;justify-content:center}}
-.quick-professor-fields{display:grid;gap:9px;background:#f8f5ed;border:1px solid #c9baa0;border-radius:8px;padding:12px}.quick-professor-fields label{display:grid;gap:4px}.quick-professor-fields input,.quick-professor-fields select{width:100%}#work-quick-next[hidden]{display:none!important}.admin-fold{border:1px solid #d8dcd4;border-radius:12px;background:#fff;margin:10px 0;box-shadow:0 2px 8px #1c352508}.admin-fold>summary,.admin-technical>summary{cursor:pointer;padding:13px 15px;font-weight:650;line-height:1.4}.admin-fold>summary small{display:block;margin-left:18px;font-weight:400;font-size:.78rem}.admin-fold-body{padding:0 13px 13px}.admin-help{border:1px solid #d8dcd4;border-radius:8px;padding:8px 10px;margin:5px 0}.admin-help>summary{font-size:.86rem;cursor:pointer;font-weight:600}.admin-help[open]>summary{margin-bottom:8px}.work-extra[open]{display:grid;gap:8px}.work-extra input{max-width:100%}.cover-url-details{margin-top:-4px}.admin-technical{margin:10px 0}.masthead{padding:18px 0 15px}.masthead h1{font-size:clamp(1.7rem,5vw,2.4rem)}.eyebrow{letter-spacing:.07em;margin-bottom:4px}.lead{margin:4px 0 0;font-size:.86rem}.notice{margin:12px 0;padding:9px 11px;font-size:.82rem}.quick-links{margin:0 0 10px}.quick-links a{padding:6px 10px;font-size:.85rem}section:not(.notice){margin:12px 0}.heading{margin-bottom:8px}#work-status{font-size:.82rem;color:var(--muted);margin:6px 0}.sandbox-form{gap:8px}.sandbox-form input[type=text],.sandbox-form textarea,.sandbox-form select{font-size:16px}.work-cover-upload{padding:8px}.work-cover-upload small{font-size:.78rem}.work-photo-explain{font-size:.82rem}.work-submit-actions{margin:14px 0;display:grid;gap:8px}.work-submit-actions .controls{margin:0}.work-submit-actions #work-publish{width:100%;min-height:48px}.work-submit-actions #work-submit-status{margin:0;font-size:.88rem;overflow-wrap:anywhere}.work-submit-actions #work-submit-status:empty{display:none}main{padding-bottom:20px}
+.admin-home-grid button small{font-size:.69rem;font-weight:500;color:#67766c}.work-profile-section{display:grid;gap:4px;padding:12px 14px;margin:8px 0;border:1px solid #c9baa0;border-radius:8px;background:#f8f5ed;color:#214c3d}.work-profile-section[hidden]{display:none!important}.work-profile-section small{font-size:.8rem;color:#71654f}.quick-professor-fields{display:grid;gap:9px;background:#f8f5ed;border:1px solid #c9baa0;border-radius:8px;padding:12px}.quick-professor-fields label{display:grid;gap:4px}.quick-professor-fields input,.quick-professor-fields select{width:100%}#work-quick-next[hidden]{display:none!important}.admin-fold{border:1px solid #d8dcd4;border-radius:12px;background:#fff;margin:10px 0;box-shadow:0 2px 8px #1c352508}.admin-fold>summary,.admin-technical>summary{cursor:pointer;padding:13px 15px;font-weight:650;line-height:1.4}.admin-fold>summary small{display:block;margin-left:18px;font-weight:400;font-size:.78rem}.admin-fold-body{padding:0 13px 13px}.admin-help{border:1px solid #d8dcd4;border-radius:8px;padding:8px 10px;margin:5px 0}.admin-help>summary{font-size:.86rem;cursor:pointer;font-weight:600}.admin-help[open]>summary{margin-bottom:8px}.work-extra[open]{display:grid;gap:8px}.work-extra input{max-width:100%}.cover-url-details{margin-top:-4px}.admin-technical{margin:10px 0}.masthead{padding:18px 0 15px}.masthead h1{font-size:clamp(1.7rem,5vw,2.4rem)}.eyebrow{letter-spacing:.07em;margin-bottom:4px}.lead{margin:4px 0 0;font-size:.86rem}.notice{margin:12px 0;padding:9px 11px;font-size:.82rem}.quick-links{margin:0 0 10px}.quick-links a{padding:6px 10px;font-size:.85rem}section:not(.notice){margin:12px 0}.heading{margin-bottom:8px}#work-status{font-size:.82rem;color:var(--muted);margin:6px 0}.sandbox-form{gap:8px}.sandbox-form input[type=text],.sandbox-form textarea,.sandbox-form select{font-size:16px}.work-cover-upload{padding:8px}.work-cover-upload small{font-size:.78rem}.work-photo-explain{font-size:.82rem}.work-submit-actions{margin:14px 0;display:grid;gap:8px}.work-submit-actions .controls{margin:0}.work-submit-actions #work-publish{width:100%;min-height:48px}.work-submit-actions #work-submit-status{margin:0;font-size:.88rem;overflow-wrap:anywhere}.work-submit-actions #work-submit-status:empty{display:none}main{padding-bottom:20px}
 `;
 export const ADMIN_JS=`
 'use strict';
@@ -876,7 +878,7 @@ async function workRestorePhotoDraft(){
  if(!draft||!Object.hasOwn(workFields,draft.kind)||!draft.fields||typeof draft.fields!=='object'||workCurrent)return;
  if(draft.id&&!/^[a-f0-9-]{36}$/i.test(draft.id))return;
  if(draft.at&&Date.now()-draft.at>86400000){workDraftToken=draft.token||null;workForgetPhotoDraft();return}
- $('work-kind').value=draft.kind;
+ $('work-kind').value=draft.kind;workProfileMode=draft.kind==='people'&&isQuickProfessor(draft.fields)?'quick':'full';adminMarkKind();
  if(draft.id)await workOpen(draft.kind,draft.id);else await workNew({quickProfessor:isQuickProfessor(draft.fields)});
  if(workCurrent?.kind!==draft.kind||(workCurrent.id||null)!==draft.id)return;
  if(draft.id&&workCurrent.record?.gdd_version!==draft.version){workStatus('Bản trên máy chủ đã thay đổi; không tự ghi đè nội dung.');return}
@@ -914,7 +916,8 @@ async function workLoadExtraCovers(){
  }catch{if(workCurrent===active)for(const c of workCoverControls.values())if(c.slot>1&&!workCoverQueue.has(c.key))c.msg.textContent='Chưa đọc được ảnh bìa đã lưu. Có thể thử mở lại bài.'}
 }
 function workHasLocalFiles(){return !!workAudioFile||workCoverQueue.size>0||!!window.GDDPhotoAlbum?.hasPending()}
-let workCachedPage=[],workTrashMode=false,workTrashBusy=false,workDraftMode=false;
+let workCachedPage=[],workTrashMode=false,workTrashBusy=false,workDraftMode=false,workProfileMode="full";
+let workSectionKind="people";
 const workPageSize=10;
 const workRoot='/api/v1/admin/work/';
 function workRenderList(){
@@ -961,15 +964,25 @@ function adminSetListMode(mode){
  $('work-search').value='';$('work-list-details').open=true;
  return workList();
 }
-function adminMarkKind(){for(const button of $('admin-home-grid').querySelectorAll('[data-admin-kind]'))button.setAttribute('aria-pressed',String(button.dataset.adminKind===$('work-kind').value));$('work-archive-batch').hidden=$('work-kind').value!=='documents';}
+function adminMarkKind(){
+ const kind=$('work-kind').value,people=kind==='people',quick=people&&workProfileMode==='quick';
+ workSectionKind=kind;
+ for(const button of $('admin-home-grid').querySelectorAll('[data-admin-kind]'))button.setAttribute('aria-pressed',String(button.dataset.adminKind===kind&&(!people||(button.dataset.profileMode==='quick')===quick)));
+ $('work-archive-batch').hidden=kind!=='documents';
+ $('work-profile-section').hidden=!people;
+ $('work-profile-heading').textContent=quick?'GIÁO SƯ · HỒ SƠ SƠ LƯỢC':'CHỨC SẮC · TIỂU SỬ ĐẦY ĐỦ';
+ $('work-profile-description').textContent=quick?'Nhập nhanh từng vị Giáo Sư. Mã định danh, QR, ảnh và lịch qui vị dùng chung hệ thống Chức Sắc.':'Soạn và quản lý tiểu sử, công nghiệp hành Đạo như trước đây.';
+ $('work-new').textContent=quick?'＋ Thêm hồ sơ Giáo Sư':'Soạn bài mới';
+ $('work-list-heading').textContent=quick?'Danh sách Giáo Sư sơ lược':people?'Danh sách Chức Sắc – hồ sơ đầy đủ':'Danh sách bài viết và hồ sơ';
+}
 function workStatus(message){$('work-status').textContent=message;$('work-submit-status').textContent=message;}
 function workClose(){if(workCurrent)workForgetPhotoDraft();workClearCovers();window.GDDPhotoAlbum?.reset();workCurrent=null;workFieldInputs.clear();$('work-edit-area').hidden=true;$('work-fields').replaceChildren();$('work-revisions').replaceChildren();$('work-code-area').hidden=true;}
 async function workList(){
- const kind=$('work-kind').value,trash=workTrashMode,draft=workDraftMode,offset=workOffset;
+ const kind=$('work-kind').value,trash=workTrashMode,draft=workDraftMode,offset=workOffset,profile=workProfileMode;
  try{
-  const data=await api(workRoot+kind+'?limit='+workPageSize+'&offset='+offset+(trash?'&trash=1':draft?'&draft=1':''));
+  const data=await api(workRoot+kind+'?limit='+workPageSize+'&offset='+offset+(trash?'&trash=1':draft?'&draft=1':'')+(kind==='people'?'&profile='+profile:''));
   // Discard delayed responses when the category is changed while loading.
-  if(kind!==$('work-kind').value||trash!==workTrashMode||draft!==workDraftMode||offset!==workOffset)return;
+  if(kind!==$('work-kind').value||trash!==workTrashMode||draft!==workDraftMode||offset!==workOffset||profile!==workProfileMode)return;
   workCachedPage=Array.isArray(data.data)?data.data:[];
   workRenderList();
   $('work-prev').disabled=workOffset===0;
@@ -1443,8 +1456,9 @@ async function workOpen(kind,id,{scroll=true}={}){
   const record=response.data;
   if(!record||record.id!==id)throw Error('Không đúng mã hồ sơ');
   workCurrent={kind,id,record};
+  if(kind==='people'){workProfileMode=isQuickProfessor(record)?'quick':'full';adminMarkKind();}
   workBuild(kind,record);
-  $('work-edit-heading').textContent='Đang sửa '+(record.full_name||record.title||id);
+  $('work-edit-heading').textContent=(kind==='people'&&isQuickProfessor(record)?'Sửa phiếu Giáo Sư: ':'Đang sửa ')+(record.full_name||record.title||id);
   $('work-identity').textContent='Mã định danh: '+(record.archive_code||'Chưa có mã')+
    ' · phiên bản '+record.gdd_version+' · trạng thái '+(record.published?'Công bố':'Nháp');
   $('work-edit-area').hidden=false;
@@ -1460,7 +1474,8 @@ async function workOpen(kind,id,{scroll=true}={}){
 async function workNew(options={}){
  if(workBusy)return;if(workHasLocalFiles()&&!confirm('Tệp đang chọn chưa được lưu. Mở bài mới?'))return;
  workClose();const kind=$('work-kind').value;
- workCurrent={kind,id:null,record:null,quickProfessor:options.quickProfessor===true};
+ workCurrent={kind,id:null,record:null,quickProfessor:kind==='people'&&(options.quickProfessor??(workProfileMode==='quick'))===true};
+ if(kind==='people'){workProfileMode=workCurrent.quickProfessor?'quick':'full';adminMarkKind();}
  workBuild(kind,null);
  $('work-edit-heading').textContent=workCurrent.quickProfessor?'Nhập nhanh hồ sơ Giáo Sư':'Tạo bản nháp '+(names[kind]||kind);
  $('work-code-area').hidden=true;workCodeCandidate=null;
@@ -1642,18 +1657,23 @@ async function workSave(mode='draft',nextQuick=false){
   if(completed){workForgetPhotoDraft();const id=active.id;await workOpen(kind,id,{scroll:false});await workList();if(nextQuick&&publish){await workNew({quickProfessor:true});workStatus('Đã đăng hồ sơ Giáo Sư. Nhập tiếp vị kế tiếp.');}else workStatus(mode==='withdraw'?'Đã chuyển về bản nháp.':'Đã đăng bài thành công lên website.');}
  }
 }
-$('work-kind').addEventListener('change',()=>{
- if(workBusy)return;
- if(workHasLocalFiles()&&!confirm('Tệp đang chọn chưa được lưu. Chuyển chuyên mục?')){$('work-kind').value=workCurrent.kind;return}
- workOffset=0;$('work-search').value='';workCachedPage=[];
- workClose();adminMarkKind();adminSetListMode('all')
-});
+async function selectWorkSection(kind,profile='full',{openNew=false}={}){
+ if(workBusy||workTrashBusy){$('work-kind').value=workSectionKind;return}
+ const mode=kind==='people'&&profile==='quick'?'quick':'full';
+ const changed=kind!==workSectionKind||mode!==workProfileMode;
+ if(changed&&workHasLocalFiles()&&!confirm('Tệp đang chọn chưa được lưu. Chuyển chuyên mục?')){$('work-kind').value=workSectionKind;return}
+ if(changed){
+  workClose();$('work-kind').value=kind;workProfileMode=mode;
+  workOffset=0;$('work-search').value='';workCachedPage=[];adminMarkKind();
+  await adminSetListMode('all');
+ }else if(!workCurrent){await adminSetListMode('all')}
+ if(openNew&&!workCurrent)await workNew();
+}
+$('work-kind').addEventListener('change',()=>{void selectWorkSection($('work-kind').value,'full')});
 $('admin-home-grid').addEventListener('click',event=>{
- const button=event.target.closest('[data-admin-kind]');if(!button||workBusy||workTrashBusy)return;
- if($('work-kind').value!==button.dataset.adminKind){
-  $('work-kind').value=button.dataset.adminKind;$('work-kind').dispatchEvent(new Event('change'));
- }else if(!workCurrent)adminSetListMode('all');
- adminMarkKind();
+ const button=event.target.closest('[data-admin-kind]');if(!button)return;
+ const quick=button.dataset.profileMode==='quick';
+ void selectWorkSection(button.dataset.adminKind,quick?'quick':'full',{openNew:quick});
 });
 $('admin-home-drafts').addEventListener('click',()=>{if(!workBusy&&!workTrashBusy)adminSetListMode(workDraftMode?'all':'draft')});
 $('admin-home-trash').addEventListener('click',()=>{if(!workBusy&&!workTrashBusy)adminSetListMode(workTrashMode?'all':'trash')});
@@ -1927,7 +1947,6 @@ $('work-trash-toggle').addEventListener('click',()=>{
  adminSetListMode(workTrashMode?'all':'trash');
 });
 $('work-new').addEventListener('click',()=>workNew());
-$('work-quick-professor').addEventListener('click',async()=>{if(workBusy||workTrashBusy)return;if(workHasLocalFiles()&&!confirm('Còn tệp chưa lưu. Mở phiếu mới?'))return;$('work-kind').value='people';workOffset=0;workCachedPage=[];adminMarkKind();await workNew({quickProfessor:true});});
 $('work-quick-next').addEventListener('click',()=>workSave('publish',true));
 $('work-save').addEventListener('click',()=>workSave('draft'));
 $('work-publish').addEventListener('click',()=>workSave('publish'));

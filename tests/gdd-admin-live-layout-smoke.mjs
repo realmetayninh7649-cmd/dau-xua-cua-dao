@@ -280,7 +280,15 @@ try{
   await page.locator('.quick-professor-fields label').filter({hasText:'An táng tại'}).locator('input').fill('Tây Ninh');
   assert.match(await page.locator('#work-field-summary').inputValue(),/An táng tại: Tây Ninh/);
   assert.equal(await page.locator('#work-quick-next').isVisible(),true);
+  assert.equal(await page.locator('#work-quick-professor').getAttribute('aria-pressed'),'true');
+  assert.match(await page.locator('#work-list-heading').textContent(),/Giáo Sư sơ lược/);
+  assert.equal(await page.locator('#work-new').textContent(),'＋ Thêm hồ sơ Giáo Sư');
   assert.equal(await page.locator('#work-cover-file-image_url').isVisible(),true);
+  await page.locator('#admin-home-grid [data-admin-kind="people"]:not([data-profile-mode])').click();
+  await page.waitForFunction(()=>document.querySelector('#work-list-heading')?.textContent.includes('hồ sơ đầy đủ'));
+  await page.locator('#work-new').click();
+  assert.equal(await page.locator('.quick-professor-fields').count(),0);
+  assert.equal(await page.locator('#work-quick-next').isVisible(),false);
   console.log('QUICK_PROFESSOR_FORM_'+label.toUpperCase()+'=PASS');
   assert.equal(errors.length,0,errors.join('; '));
   console.log('ADMIN_MULTIPHOTO_IPHONE_DESKTOP_'+label.toUpperCase()+'=PASS',
