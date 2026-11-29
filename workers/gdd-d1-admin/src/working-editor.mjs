@@ -136,6 +136,14 @@ export async function handleWorkingEditor(request,db,path){
      if(request.method==='GET')return list(db,kind,new URL(request.url).searchParams);
      if(request.method!=='POST')return response({error:'method_not_allowed'},405);
      const payload=await body(request),entry=normalizeInput(kind,payload,{creation:true});
+     if(kind==='people'&&String(entry.summary||'').startsWith('HỒ SƠ GIÁO SƯ RÚT GỌN')){
+       const normalized=x=>String(x||'').normalize('NFC').toLocaleLowerCase('vi').replace(/\s+/g,' ').trim();
+       const name=normalized(entry.full_name),secular=normalized(entry.secular_name);
+       if(entry.rank!=='Giáo Sư'||entry.branch!=='Cửu Trùng Đài')return response({error:'Phiếu rút gọn chỉ dùng cho Giáo Sư Cửu Trùng Đài'},400);
+       const {results=[]}=await db.prepare('SELECT id,full_name,secular_name FROM people WHERE '+trashPredicate('people')).all();
+       const title=x=>normalized(x).replace(/^giáo sư /,'').replace(/\s*\([^)]*\)\s*$/,'').trim();
+       if(results.some(r=>title(r.full_name)===title(name)||(secular&&normalized(r.secular_name)===secular)))return response({error:'Hồ sơ có thánh danh hoặc thế danh trùng. Hãy tìm và bổ sung hồ sơ đã có.'},409);
+     }
      const id=crypto.randomUUID(),now=new Date().toISOString();
      const cols=['id','created_at','updated_at','published','gdd_version'];
      const values=[id,now,now,0,1];

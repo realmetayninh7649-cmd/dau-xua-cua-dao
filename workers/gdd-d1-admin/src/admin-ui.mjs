@@ -54,7 +54,7 @@ export const ADMIN_HTML=`<!doctype html>
 <option value="obituaries">Ai tín</option><option value="documents">Tài liệu số</option>
 <option value="gdd_memorials">Tưởng niệm</option><option value="gdd_audio_programs">Âm thanh Đại Đạo</option>
 <option value="gdd_calendar_memorials">Lịch tưởng niệm</option></select>
-<button id="work-new" class="work-primary" type="button">Soạn bài mới</button></div>
+<button id="work-new" class="work-primary" type="button">Soạn bài mới</button><button id="work-quick-professor" type="button">＋ Nhập nhanh Giáo Sư</button></div>
 <p id="work-status" role="status" aria-live="polite">Đang kết nối D1 làm việc…</p>
 <details id="work-archive-batch" class="work-record-panel" hidden>
 <summary>KIỂM KÊ VĂN KIỆN · Nhập và quản lý hàng loạt</summary>
@@ -105,7 +105,7 @@ export const ADMIN_HTML=`<!doctype html>
 <p id="work-attachment-status" role="status" aria-live="polite"></p>
 <details><summary>Tài liệu đã gắn vào bài <span id="work-attachment-count">· 0 tệp</span></summary><ul id="work-attachment-existing" class="records"></ul></details>
 </div>
-<div class="work-submit-actions"><p id="work-submit-status" role="status" aria-live="polite"></p><button id="work-publish" class="work-primary" type="button">Đăng bài lên website</button><div class="controls"><button id="work-save" type="button">Lưu bản nháp</button><button id="work-cancel" type="button">Đóng biểu mẫu</button></div><small>Ảnh và tài liệu tự xử lý trong một lần đăng bài. Tệp gốc chỉ tải công khai khi được cho phép.</small></div>
+<div class="work-submit-actions"><p id="work-submit-status" role="status" aria-live="polite"></p><button id="work-publish" class="work-primary" type="button">Đăng bài lên website</button><button id="work-quick-next" class="work-primary" type="button" hidden>Đăng hồ sơ &amp; nhập tiếp</button><div class="controls"><button id="work-save" type="button">Lưu bản nháp</button><button id="work-cancel" type="button">Đóng biểu mẫu</button></div><small>Ảnh và tài liệu tự xử lý trong một lần đăng bài. Tệp gốc chỉ tải công khai khi được cho phép.</small></div>
 <details class="work-history"><summary>Lịch sử chỉnh sửa và phục hồi</summary><ul class="records" id="work-revisions"></ul></details>
 </div>
 <details id="work-list-details" class="work-record-panel">
@@ -312,7 +312,7 @@ footer{font-size:.83rem;color:var(--muted);text-align:center;padding:8px 0}
 .admin-technical .technical-content{padding:0 12px 15px}
 .admin-technical .technical-content>section{margin:15px 0}
 @media(max-width:500px){.admin-technical .technical-content{padding:0 7px 12px}.quick-links a{width:100%;justify-content:center}}
-.admin-fold{border:1px solid #d8dcd4;border-radius:12px;background:#fff;margin:10px 0;box-shadow:0 2px 8px #1c352508}.admin-fold>summary,.admin-technical>summary{cursor:pointer;padding:13px 15px;font-weight:650;line-height:1.4}.admin-fold>summary small{display:block;margin-left:18px;font-weight:400;font-size:.78rem}.admin-fold-body{padding:0 13px 13px}.admin-help{border:1px solid #d8dcd4;border-radius:8px;padding:8px 10px;margin:5px 0}.admin-help>summary{font-size:.86rem;cursor:pointer;font-weight:600}.admin-help[open]>summary{margin-bottom:8px}.work-extra[open]{display:grid;gap:8px}.work-extra input{max-width:100%}.cover-url-details{margin-top:-4px}.admin-technical{margin:10px 0}.masthead{padding:18px 0 15px}.masthead h1{font-size:clamp(1.7rem,5vw,2.4rem)}.eyebrow{letter-spacing:.07em;margin-bottom:4px}.lead{margin:4px 0 0;font-size:.86rem}.notice{margin:12px 0;padding:9px 11px;font-size:.82rem}.quick-links{margin:0 0 10px}.quick-links a{padding:6px 10px;font-size:.85rem}section:not(.notice){margin:12px 0}.heading{margin-bottom:8px}#work-status{font-size:.82rem;color:var(--muted);margin:6px 0}.sandbox-form{gap:8px}.sandbox-form input[type=text],.sandbox-form textarea,.sandbox-form select{font-size:16px}.work-cover-upload{padding:8px}.work-cover-upload small{font-size:.78rem}.work-photo-explain{font-size:.82rem}.work-submit-actions{margin:14px 0;display:grid;gap:8px}.work-submit-actions .controls{margin:0}.work-submit-actions #work-publish{width:100%;min-height:48px}.work-submit-actions #work-submit-status{margin:0;font-size:.88rem;overflow-wrap:anywhere}.work-submit-actions #work-submit-status:empty{display:none}main{padding-bottom:20px}
+.quick-professor-fields{display:grid;gap:9px;background:#f8f5ed;border:1px solid #c9baa0;border-radius:8px;padding:12px}.quick-professor-fields label{display:grid;gap:4px}.quick-professor-fields input,.quick-professor-fields select{width:100%}#work-quick-next[hidden]{display:none!important}.admin-fold{border:1px solid #d8dcd4;border-radius:12px;background:#fff;margin:10px 0;box-shadow:0 2px 8px #1c352508}.admin-fold>summary,.admin-technical>summary{cursor:pointer;padding:13px 15px;font-weight:650;line-height:1.4}.admin-fold>summary small{display:block;margin-left:18px;font-weight:400;font-size:.78rem}.admin-fold-body{padding:0 13px 13px}.admin-help{border:1px solid #d8dcd4;border-radius:8px;padding:8px 10px;margin:5px 0}.admin-help>summary{font-size:.86rem;cursor:pointer;font-weight:600}.admin-help[open]>summary{margin-bottom:8px}.work-extra[open]{display:grid;gap:8px}.work-extra input{max-width:100%}.cover-url-details{margin-top:-4px}.admin-technical{margin:10px 0}.masthead{padding:18px 0 15px}.masthead h1{font-size:clamp(1.7rem,5vw,2.4rem)}.eyebrow{letter-spacing:.07em;margin-bottom:4px}.lead{margin:4px 0 0;font-size:.86rem}.notice{margin:12px 0;padding:9px 11px;font-size:.82rem}.quick-links{margin:0 0 10px}.quick-links a{padding:6px 10px;font-size:.85rem}section:not(.notice){margin:12px 0}.heading{margin-bottom:8px}#work-status{font-size:.82rem;color:var(--muted);margin:6px 0}.sandbox-form{gap:8px}.sandbox-form input[type=text],.sandbox-form textarea,.sandbox-form select{font-size:16px}.work-cover-upload{padding:8px}.work-cover-upload small{font-size:.78rem}.work-photo-explain{font-size:.82rem}.work-submit-actions{margin:14px 0;display:grid;gap:8px}.work-submit-actions .controls{margin:0}.work-submit-actions #work-publish{width:100%;min-height:48px}.work-submit-actions #work-submit-status{margin:0;font-size:.88rem;overflow-wrap:anywhere}.work-submit-actions #work-submit-status:empty{display:none}main{padding-bottom:20px}
 `;
 export const ADMIN_JS=`
 'use strict';
@@ -783,7 +783,7 @@ async function workWrite(path,method,payload){
 }
 // D1 WORKING EDITOR. All fields use DOM textContent/value; no unsafe HTML insertion.
 const workFields={
- people:['full_name','secular_name','branch','rank','subgroup','gender','date_notes','death_lunar_day','death_lunar_month','death_lunar_leap','death_solar_date','summary','biography','sources','image_url','verified','published','sort_order'],
+ people:['full_name','secular_name','branch','rank','subgroup','gender','years','birthplace','date_notes','death_lunar_day','death_lunar_month','death_lunar_leap','death_solar_date','summary','biography','sources','image_url','verified','published','sort_order'],
  posts:['title','category','summary','body','sources','person_id','cover_url','verified','published'],
  media:['title','category','caption','sources','image_url','person_id','published'],
  videos:['title','summary','body','video_url','cover_url','sources','person_id','published'],
@@ -877,7 +877,7 @@ async function workRestorePhotoDraft(){
  if(draft.id&&!/^[a-f0-9-]{36}$/i.test(draft.id))return;
  if(draft.at&&Date.now()-draft.at>86400000){workDraftToken=draft.token||null;workForgetPhotoDraft();return}
  $('work-kind').value=draft.kind;
- if(draft.id)await workOpen(draft.kind,draft.id);else await workNew();
+ if(draft.id)await workOpen(draft.kind,draft.id);else await workNew({quickProfessor:isQuickProfessor(draft.fields)});
  if(workCurrent?.kind!==draft.kind||(workCurrent.id||null)!==draft.id)return;
  if(draft.id&&workCurrent.record?.gdd_version!==draft.version){workStatus('Bản trên máy chủ đã thay đổi; không tự ghi đè nội dung.');return}
  // Rebuild classification/date controls from the saved field values, retaining the server version for edits.
@@ -1133,11 +1133,19 @@ function workParseDeath(value,fullName){
  throw Error('Ngày Âm lịch không tồn tại; kiểm tra ngày 29/30 và tháng nhuận.');
 }
 let workDeathValidate=null;
+const quickProfessorMarker='HỒ SƠ GIÁO SƯ RÚT GỌN';
+const isQuickProfessor=r=>String(r?.summary||'').startsWith(quickProfessorMarker+'\\n')||r?.summary===quickProfessorMarker;
+function quickProfessorData(summary){const out={};for(const line of String(summary||'').split('\\n').slice(1)){const i=line.indexOf(': ');if(i>=0)out[line.slice(0,i)]=line.slice(i+2)}return out;}
+
 
 function workBuild(kind,record){
  workDeathValidate=null;
  workClearCovers();workFieldInputs.clear();
  const fields=$('work-fields');fields.replaceChildren();
+ const quick=kind==='people'&&(isQuickProfessor(record)||(!record&&workCurrent?.quickProfessor===true));
+ $('work-quick-next').hidden=!quick;
+ if(quick&&workCurrent)workCurrent.quickProfessor=true;
+ if(quick&&!record)record={branch:'Cửu Trùng Đài',rank:'Giáo Sư',subgroup:'Chức Sắc Thiên Phong Nam/Nữ',summary:quickProfessorMarker};
  if(['people','documents'].includes(kind)){
   const label=document.createElement('label');label.textContent='Quyền sử dụng tư liệu';const select=document.createElement('select');select.id='work-record-access';
   for(const [value,name] of [['download','Cho phép xem và tải về'],['view','Chỉ cho phép xem'],['protected','Chỉ xem – Bảo vệ tăng cường (watermark)']]){const opt=document.createElement('option');opt.value=value;opt.textContent=name;select.append(opt)}
@@ -1325,7 +1333,36 @@ function workBuild(kind,record){
   workDeathValidate=recalc;recalc();
  }
  if(kind==='documents')workFieldInputs.get('subfolder_code').addEventListener('change',workInvalidateCode);
- const optional=['verified','sort_order','person_id','linked_person_id'].filter(k=>workFieldInputs.has(k));
+ if(quick){
+  const info=quickProfessorData(workFieldInputs.get('summary').value),summary=workFieldInputs.get('summary');
+  const form=document.createElement('div');form.className='quick-professor-fields';const title=document.createElement('strong');title.textContent='PHIẾU GIÁO SƯ RÚT GỌN';form.append(title);
+  const desc=document.createElement('small');desc.textContent='Chỉ bắt buộc Thánh danh. Những mục chưa biết cứ để trống. Ngày qui vị đủ ngày tháng năm nhập ở ô lịch để tự liên kết Lịch Đạo.';form.append(desc);
+  const inputs=new Map();
+  for(const [key,caption] of [['Phái','Phái (không bắt buộc)'],['Qui vị','Qui vị (ghi chú nếu chưa đủ ngày tháng)'],['An táng tại','An táng tại'],['Ghi chú','Ghi chú (nếu có)']]){
+   const l=document.createElement('label'),input=document.createElement(key==='Phái'?'select':'input');l.textContent=caption;
+   if(key==='Phái')workSelectFill(input,['Thái','Thượng','Ngọc','Nữ'],info[key]||'','Chưa xác định');
+   else{input.type='text';input.value=info[key]||'';input.maxLength=key==='Ghi chú'?1000:220}
+   inputs.set(key,input);l.append(input);form.append(l);
+  }
+  const sync=()=>{summary.value=quickProfessorMarker+'\\n'+[...inputs].map(([key,input])=>key+': '+input.value.trim().replace(/[\\r\\n]+/g,' ')).join('\\n');workKeepPhotoDraft()};
+  for(const input of inputs.values())input.addEventListener('input',sync);
+  inputs.get('Phái').addEventListener('change',()=>{const val=inputs.get('Phái').value;if(val)workFieldInputs.get('gender').value=val==='Nữ'?'Nữ':'Nam';sync()});
+  const labelFor=k=>fields.querySelector('label[for="work-field-'+k+'"]');
+  labelFor('full_name').textContent='Thánh danh *';labelFor('years').textContent='Năm sanh';labelFor('birthplace').textContent='Quê quán';
+  labelFor('image_url').textContent='Ảnh chơn dung hoặc bia mộ (tối đa 3 ảnh)';
+  const hide=['branch','rank','subgroup','summary','biography'];
+  const picker=$('work-branch-rank-picker');picker.hidden=true;fields.querySelector('label[for="work-branch-rank-picker"]').hidden=true;
+  for(const key of hide){const el=workFieldInputs.get(key);if(el){el.hidden=true;const l=labelFor(key);if(l)l.hidden=true}}
+  labelFor('image_url').before(form);
+  const upgrade=document.createElement('button');upgrade.type='button';upgrade.textContent='Chuyển sang hồ sơ tiểu sử đầy đủ';upgrade.addEventListener('click',()=>{
+   if(workHasLocalFiles()){workStatus('Hãy lưu ảnh đang chọn trước khi chuyển hồ sơ.');return}
+   summary.value=[...inputs].map(([key,input])=>input.value.trim()?key+': '+input.value.trim():'').filter(Boolean).join('\\n');
+   form.remove();upgrade.remove();workCurrent.quickProfessor=false;$('work-quick-next').hidden=true;picker.hidden=false;fields.querySelector('label[for="work-branch-rank-picker"]').hidden=false;
+   for(const key of ['summary','biography','subgroup']){workFieldInputs.get(key).hidden=false;labelFor(key).hidden=false}
+   picker.dispatchEvent(new Event('change'));workKeepPhotoDraft();workStatus('Đã chuyển biểu mẫu. Nhấn cập nhật để lưu, mã hồ sơ được giữ nguyên.');
+  });form.after(upgrade);sync();
+ }
+ const optional=['verified','sort_order','person_id','linked_person_id',...(!quick&&kind==='people'?['years','birthplace']:[])].filter(k=>workFieldInputs.has(k));
  if(optional.length){
   const extra=document.createElement('details');extra.className='admin-help work-extra';const summary=document.createElement('summary');summary.textContent='Thông tin bổ sung';extra.append(summary);
   for(const key of optional){const input=workFieldInputs.get(key);const label=fields.querySelector('label[for="'+input.id+'"]');if(workBool.has(key))extra.append(input.parentElement);else if(label)extra.append(label,input);}
@@ -1420,12 +1457,12 @@ async function workOpen(kind,id,{scroll=true}={}){
   window.GDDPhotoAlbum?.show(workCurrent);
  }catch(e){workStatus('Không đọc được chi tiết: '+e.message)}
 }
-async function workNew(){
+async function workNew(options={}){
  if(workBusy)return;if(workHasLocalFiles()&&!confirm('Tệp đang chọn chưa được lưu. Mở bài mới?'))return;
  workClose();const kind=$('work-kind').value;
- workCurrent={kind,id:null,record:null};
+ workCurrent={kind,id:null,record:null,quickProfessor:options.quickProfessor===true};
  workBuild(kind,null);
- $('work-edit-heading').textContent='Tạo bản nháp '+(names[kind]||kind);
+ $('work-edit-heading').textContent=workCurrent.quickProfessor?'Nhập nhanh hồ sơ Giáo Sư':'Tạo bản nháp '+(names[kind]||kind);
  $('work-code-area').hidden=true;workCodeCandidate=null;
  $('work-identity').textContent='Bản nháp mới chưa được cấp mã hồ sơ. Chỉ người quản trị xem được.';
  $('work-edit-area').hidden=false;
@@ -1492,7 +1529,7 @@ async function workApplyRecordAccess(active,plans,progress){
  }
  const saved=await workWrite(base,'POST',payload);if(saved.mode!==mode)throw Error('Chưa xác nhận quyền sử dụng tư liệu');
 }
-async function workSave(mode='draft'){
+async function workSave(mode='draft',nextQuick=false){
  if(!workCurrent||workBusy)return;
  const active=workCurrent,kind=active.kind,publish=mode==='publish';
  if(mode!=='publish'&&active.record?.published&&mode!=='withdraw')return;
@@ -1602,7 +1639,7 @@ async function workSave(mode='draft'){
   window.GDDPhotoAlbum?.refresh();
   workUpdateIdentity();
   if(!completed)workKeepPhotoDraft();
-  if(completed){workForgetPhotoDraft();const id=active.id;await workOpen(kind,id,{scroll:false});await workList();workStatus(mode==='withdraw'?'Đã chuyển về bản nháp.':'Đã đăng bài thành công lên website.');}
+  if(completed){workForgetPhotoDraft();const id=active.id;await workOpen(kind,id,{scroll:false});await workList();if(nextQuick&&publish){await workNew({quickProfessor:true});workStatus('Đã đăng hồ sơ Giáo Sư. Nhập tiếp vị kế tiếp.');}else workStatus(mode==='withdraw'?'Đã chuyển về bản nháp.':'Đã đăng bài thành công lên website.');}
  }
 }
 $('work-kind').addEventListener('change',()=>{
@@ -1889,7 +1926,9 @@ $('work-trash-toggle').addEventListener('click',()=>{
  if(workBusy||workTrashBusy)return;
  adminSetListMode(workTrashMode?'all':'trash');
 });
-$('work-new').addEventListener('click',workNew);
+$('work-new').addEventListener('click',()=>workNew());
+$('work-quick-professor').addEventListener('click',async()=>{if(workBusy||workTrashBusy)return;if(workHasLocalFiles()&&!confirm('Còn tệp chưa lưu. Mở phiếu mới?'))return;$('work-kind').value='people';workOffset=0;workCachedPage=[];adminMarkKind();await workNew({quickProfessor:true});});
+$('work-quick-next').addEventListener('click',()=>workSave('publish',true));
 $('work-save').addEventListener('click',()=>workSave('draft'));
 $('work-publish').addEventListener('click',()=>workSave('publish'));
 $('work-cancel').addEventListener('click',()=>{if(workBusy)return;if(workHasLocalFiles()&&!confirm('Tệp đang chọn chưa được lưu. Đóng biểu mẫu?'))return;workClose()});
