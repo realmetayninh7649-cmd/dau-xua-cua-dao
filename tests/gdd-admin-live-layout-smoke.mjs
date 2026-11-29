@@ -140,6 +140,17 @@ try{
   assert.ok(!info.text.includes('Website chính vẫn đang bảo trì.'));
   assert.ok(!info.text.includes('Chế độ thử nghiệm chỉ đọc'));
   assert.ok(info.docWidth<=info.viewport+4,JSON.stringify({width:info.docWidth,viewport:info.viewport}));
+  await page.locator('#work-quick-professor').click();
+  await page.waitForFunction(()=>document.querySelector('#work-edit-heading')?.textContent.includes('Nhập nhanh hồ sơ Giáo Sư'));
+  assert.equal(await page.locator('#work-field-rank').inputValue(),'Giáo Sư');
+  assert.equal(await page.locator('#work-field-branch').inputValue(),'Cửu Trùng Đài');
+  assert.equal(await page.locator('#work-record-access').getAttribute('data-ready'),'yes');
+  await page.locator('#work-field-full_name').fill('NGỌC KIỂM THANH');
+  await page.locator('.quick-professor-fields label').filter({hasText:'An táng tại'}).locator('input').fill('Tây Ninh');
+  assert.match(await page.locator('#work-field-summary').inputValue(),/An táng tại: Tây Ninh/);
+  assert.equal(await page.locator('#work-quick-next').isVisible(),true);
+  assert.equal(await page.locator('#work-cover-file-image_url').isVisible(),true);
+  console.log('QUICK_PROFESSOR_FORM_'+label.toUpperCase()+'=PASS');
   assert.equal(errors.length,0,errors.join('; '));
   console.log('ADMIN_D1_REOPENED_UI_'+label.toUpperCase()+'=PASS',
     JSON.stringify({width,editorVisible:info.editorVisible,R2Visible:info.r2Visible,

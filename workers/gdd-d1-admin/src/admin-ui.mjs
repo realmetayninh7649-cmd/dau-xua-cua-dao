@@ -1151,7 +1151,7 @@ function workBuild(kind,record){
   for(const [value,name] of [['download','Cho phép xem và tải về'],['view','Chỉ cho phép xem'],['protected','Chỉ xem – Bảo vệ tăng cường (watermark)']]){const opt=document.createElement('option');opt.value=value;opt.textContent=name;select.append(opt)}
   const note=document.createElement('small');note.textContent='Chỉ xem: khóa PDF/Word và bản in. Tăng cường: chữ chìm trực tiếp trên bản xem. Không thể thu hồi ảnh đã tải hoặc ngăn chụp màn hình.';
   fields.append(label,select,note);select.value='download';
-  if(record){select.disabled=true;select.dataset.ready='no';api(workRoot+kind+'/'+record.id+'/record-access').then(x=>{if(!select.isConnected)return;select.value=x.mode;select.dataset.ready='yes';select.disabled=false}).catch(()=>{note.textContent='Chưa đọc được quyền tư liệu; không cập nhật bài khi chưa xác minh.'})}else select.dataset.ready='yes';
+  if(record?.id){select.disabled=true;select.dataset.ready='no';api(workRoot+kind+'/'+record.id+'/record-access').then(x=>{if(!select.isConnected)return;select.value=x.mode;select.dataset.ready='yes';select.disabled=false}).catch(()=>{note.textContent='Chưa đọc được quyền tư liệu; không cập nhật bài khi chưa xác minh.'})}else select.dataset.ready='yes';
  }
  for(const field of workFields[kind]||[]){
   const label=document.createElement('label');
