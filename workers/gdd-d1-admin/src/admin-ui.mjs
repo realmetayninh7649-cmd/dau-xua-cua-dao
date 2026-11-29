@@ -744,14 +744,16 @@ async function loadContributions(){
        }
      }catch{}
    }
-   const filePath=String(record.file_path||'');
-   const prefix='contributions/pending/'+String(record.id||'')+'/attachment.';
-   const ext=filePath.startsWith(prefix)?filePath.slice(prefix.length):'';
-   if(['jpg','png','webp','pdf'].includes(ext)){
+   const attachments=Array.isArray(record.attachments)?record.attachments:[];
+   if(attachments.length){
+    appendText(detail,'p','Tệp đính kèm: '+attachments.length);
+    for(const file of attachments){
+     if(!Number.isInteger(file.index)||file.index<1||file.index>10||!['jpg','png','webp','pdf'].includes(file.extension))continue;
      const download=document.createElement('a');
-     download.href='/api/v1/admin/contributions/'+encodeURIComponent(record.id)+'/attachment';
-     download.textContent='Tải tệp đính kèm riêng tư';
-     download.rel='nofollow';detail.append(download);
+     download.href='/api/v1/admin/contributions/'+encodeURIComponent(record.id)+'/attachment/'+file.index;
+     download.textContent='Tải tệp '+file.index+' ('+file.extension.toUpperCase()+')';
+     download.rel='nofollow';download.style.display='block';detail.append(download);
+    }
    }
    const choices=document.createElement('div');choices.className='controls';
    for(const [status,label] of [

@@ -7,7 +7,7 @@ const saved=[],queries=[],inserted=[];
 const profile={id:'12345678-1234-4123-8123-123456789012',full_name:'THÁI ĐỐI THANH',archive_code:'CS-CTD.GS-00028',slug:'thai-doi-thanh'};
 let rateOK=true,pending=0,recent=0,failDB=false;
 const bucket={put:async(key,body,options)=>{
- assert.match(key,/^contributions\/pending\/[a-f\d-]{36}\/attachment\.(jpg|png|webp|pdf)$/);
+ assert.match(key,/^contributions\/pending\/[a-f\d-]{36}\/attachment(?:-(?:[2-9]|10))?\.(jpg|png|webp|pdf)$/);
  assert.equal(options.customMetadata.published,'false');
  assert.match(options.httpMetadata.cacheControl,/private/);
  saved.push({key,body,options});return {etag:'fake'};
@@ -112,4 +112,14 @@ test('targeted contribution may use phone only, general inbox still requires ema
  assert.equal((await call(f)).status,201);assert.match(inserted.at(-1)[5],/Điện thoại liên hệ: 0901234567/);
  f.set('profile_phone','abc');assert.equal((await call(f)).status,400);
  f.delete('profile_id');f.set('profile_phone','0901234567');assert.equal((await call(f)).status,400);
+});
+
+test('multiple private attachments are validated before writing and indexed in one submission',async()=>{
+ const f=form({withFile:true});f.append('attachment',new Blob([Uint8Array.from([255,216,255,1])],{type:'image/jpeg'}),'a.jpg');f.append('attachment',new Blob([Uint8Array.from([255,216,255,2])],{type:'image/jpeg'}),'b.jpg');
+ const before=saved.length,r=await call(f);assert.equal(r.status,201);assert.equal(r.body.attachment_count,3);assert.equal(saved.length,before+3);
+ const paths=JSON.parse(inserted.at(-1)[8]);assert.deepEqual(paths,saved.slice(before).map(x=>x.key));assert.match(paths[1],/attachment-2.jpg$/);
+ const invalid=form({withFile:true});invalid.append('attachment',new Blob(['bad'],{type:'image/jpeg'}),'bad.jpg');
+ assert.equal((await call(invalid)).status,422);assert.equal(saved.length,before+3);
+ const excess=form();for(let i=0;i<11;i++)excess.append('attachment',new Blob([Uint8Array.from([255,216,255])],{type:'image/jpeg'}),'a.jpg');
+ assert.equal((await call(excess)).status,400);assert.equal(saved.length,before+3);
 });

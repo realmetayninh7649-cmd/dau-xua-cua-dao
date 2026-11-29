@@ -48,3 +48,16 @@ test('staff page shows inbox link without synthetic sandbox UI',()=>{
  assert.ok(ADMIN_JS.includes("api('/api/v1/admin/contributions')"));
  assert.ok(!ADMIN_HTML.includes('id="sandbox-title"'));
 });
+
+test('multiple attachment links remain private, ordered and scoped to the submission',async()=>{
+ const prefix='contributions/pending/'+uuid+'/';
+ const old=row.file_path;row.file_path=JSON.stringify([prefix+'attachment.pdf',prefix+'attachment-2.jpg']);
+ try{
+  const r=await call('/api/v1/admin/contributions');assert.deepEqual((await r.json()).data[0].attachments,[{index:1,extension:'pdf'},{index:2,extension:'jpg'}]);
+  const env={...vars,DB:db,GDD_BUCKET:{get:async key=>{assert.equal(key,prefix+'attachment-2.jpg');return {body:new Blob(['image'])}}}};
+  const path='/api/v1/admin/contributions/'+uuid+'/attachment/2';
+  assert.equal((await call(path,denied,env)).status,403);
+  assert.equal((await call(path,authorized,env)).headers.get('Content-Type'),'image/jpeg');
+  assert.equal((await call('/api/v1/admin/contributions/'+uuid+'/attachment/3',authorized,env)).status,404);
+ }finally{row.file_path=old}
+});

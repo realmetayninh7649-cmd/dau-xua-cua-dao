@@ -64,6 +64,23 @@ function reply(body,status=200,type='application/json; charset=utf-8',extra={}){
    {status,headers:{...HEADERS,'Content-Type':type,...extra}});
 }
 function json(data,status=200){return reply(data,status)}
+
+function contributionAttachments(row){
+ const id=String(row?.id||'');
+ if(!/^[a-f\d-]{36}$/i.test(id))return [];
+ let paths=[];const raw=String(row?.file_path||'');
+ if(raw.startsWith('[')){try{paths=JSON.parse(raw)}catch{return []}}else if(raw)paths=[raw];
+ if(!Array.isArray(paths)||paths.length>10)return [];
+ const prefix='contributions/pending/'+id+'/';
+ return paths.map((path,i)=>{
+  if(typeof path!=='string'||!path.startsWith(prefix))return null;
+  const name=path.slice(prefix.length);
+  const match=/^attachment(?:-([2-9]|10))?\.(jpg|png|webp|pdf)$/.exec(name);
+  if(!match||Number(match[1]||1)!==i+1)return null;
+  return {index:i+1,extension:match[2],path};
+ }).filter(Boolean);
+}
+
 async function matchesEditorEmail(email,expectedDigest){
  if(typeof email!=='string'||!email.trim()
     ||typeof expectedDigest!=='string'
@@ -295,27 +312,25 @@ export default {
        const {results}=await env.DB.prepare(
          'SELECT id,sender_name,sender_email,category,title,description,source,source_url,file_path,status,created_at FROM submissions ORDER BY created_at DESC LIMIT 50'
        ).all();
-       return json({data:results||[],private:true});
+       return json({data:(results||[]).map(row=>({...row,attachments:contributionAttachments(row).map(({index,extension})=>({index,extension}))})),private:true});
      }catch(e){console.error('Contribution inbox unavailable',String(e?.name||'unknown'));
        return json({error:'inbox_unavailable'},503)}
    }
-   const attachment=/^\/api\/v1\/admin\/contributions\/([a-f\d-]{36})\/attachment$/i.exec(path);
+   const attachment=/^\/api\/v1\/admin\/contributions\/([a-f\d-]{36})\/attachment(?:\/([1-9]|10))?$/i.exec(path);
    if(attachment){
      if(!env.DB||!env.GDD_BUCKET)return json({error:'inbox_unavailable'},503);
      try{
        const id=attachment[1];
        const row=await env.DB.prepare('SELECT file_path FROM submissions WHERE id=? LIMIT 1')
          .bind(id).first();
-       const prefix='contributions/pending/'+id+'/';
-       if(!row?.file_path||!String(row.file_path).startsWith(prefix)||
-           !/^contributions\/pending\/[a-f\d-]{36}\/attachment\.(?:jpg|png|webp|pdf)$/.test(row.file_path))
-         return json({error:'attachment_not_found'},404);
-       const object=await env.GDD_BUCKET.get(row.file_path);
+       const selected=contributionAttachments(row?{...row,id}:null).find(x=>x.index===Number(attachment[2]||1));
+       if(!selected)return json({error:'attachment_not_found'},404);
+       const object=await env.GDD_BUCKET.get(selected.path);
        if(!object)return json({error:'attachment_not_found'},404);
-       const extension=row.file_path.split('.').pop();
+       const extension=selected.extension;
        const mime={jpg:'image/jpeg',png:'image/png',webp:'image/webp',pdf:'application/pdf'}[extension];
        return new Response(object.body,{status:200,headers:{
-         'Content-Type':mime,'Content-Disposition':'attachment; filename="tu-lieu-tiep-nhan.'+extension+'"',
+         'Content-Type':mime,'Content-Disposition':'attachment; filename="tu-lieu-tiep-nhan-'+selected.index+'.'+extension+'"',
          'Cache-Control':'private,no-store','X-Content-Type-Options':'nosniff',
          'X-Robots-Tag':'noindex,nofollow','Referrer-Policy':'no-referrer'
        }});

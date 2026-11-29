@@ -13,7 +13,7 @@ const CATEGORIES=new Set(['Hồ sơ Chức sắc','Video Đạo Sử','Ai Tín',
 const FILES=Object.freeze({
  'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'
 });
-const MAX_FILE=6*1024*1024, MAX_REQUEST=7*1024*1024;
+const MAX_FILE=6*1024*1024, MAX_TOTAL=24*1024*1024, MAX_REQUEST=25*1024*1024, MAX_FILES=10;
 function respond(origin,data,status=200){
  const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',
   'X-Content-Type-Options':'nosniff','Vary':'Origin','Referrer-Policy':'no-referrer'};
@@ -62,7 +62,13 @@ export async function handleContribution(request,env){
   const ip=request.headers.get('CF-Connecting-IP')||'unknown';
   const {success}=await env.CONTRIBUTION_RATE.limit({key:'gdd-inbox:'+ip});
   if(!success)return respond(origin,{error:'too_many_requests'},429);
-  const form=await request.formData();
+  let received=0,tooLarge=false,form;
+  try{
+   const bounded=request.body.pipeThrough(new TransformStream({transform(chunk,controller){
+    received+=chunk.byteLength;if(received>MAX_REQUEST){tooLarge=true;throw Error('attachment_too_large')}controller.enqueue(chunk);
+   }}));
+   form=await new Response(bounded,{headers:{'Content-Type':contentType}}).formData();
+  }catch{return respond(origin,{error:tooLarge?'attachment_too_large':'invalid_content_type'},tooLarge?413:400)}
   if(form.get('website'))return respond(origin,{accepted:true},202);
   if(form.get('consent')!=='on')return respond(origin,{error:'consent_required'},400);
   const senderName=textField(form,'sender_name',120,true);
@@ -95,19 +101,18 @@ export async function handleContribution(request,env){
    if(u.protocol!=='https:'||u.username||u.password)
     return respond(origin,{error:'invalid_source_url'},400);
   }
-  const uploaded=form.get('attachment');
-  if(uploaded && typeof uploaded==='string'&&uploaded.trim())
-   return respond(origin,{error:'invalid_attachment'},400);
-  let blob=null,fileBytes=null,mime=null,ext=null;
-  if(uploaded && typeof uploaded!=='string' && uploaded.size>0){
-   blob=uploaded;
-   mime=String(uploaded.type||'').toLowerCase();
-   ext=FILES[mime];
+  const uploads=form.getAll('attachment').filter(f=>typeof f==='string'?f.trim():f.size>0);
+  if(uploads.length>MAX_FILES)return respond(origin,{error:'too_many_attachments'},400);
+  let total=0;const files=[];
+  for(const file of uploads){
+   if(typeof file==='string')return respond(origin,{error:'invalid_attachment'},400);
+   const mime=String(file.type||'').toLowerCase(),ext=FILES[mime];
    if(!ext)return respond(origin,{error:'unsupported_attachment'},415);
-   if(uploaded.size>MAX_FILE)return respond(origin,{error:'attachment_too_large'},413);
-   fileBytes=await uploaded.arrayBuffer();
-   if(fileBytes.byteLength!==uploaded.size||!fileMagic(uploaded,new Uint8Array(fileBytes.slice(0,12))))
-    return respond(origin,{error:'invalid_attachment_signature'},422);
+   total+=file.size;
+   if(file.size>MAX_FILE||total>MAX_TOTAL)return respond(origin,{error:'attachment_too_large'},413);
+   const signature=new Uint8Array(await file.slice(0,12).arrayBuffer());
+   if(!fileMagic(file,signature))return respond(origin,{error:'invalid_attachment_signature'},422);
+   files.push({file,mime,ext});
   }
   const day=new Date().toISOString().slice(0,10)+'T00:00:00.000Z';
   const [pending,recent]=await Promise.all([
@@ -117,14 +122,17 @@ export async function handleContribution(request,env){
   if(Number(pending?.n)>99||Number(recent?.n)>19)
    return respond(origin,{error:'inbox_capacity_reached'},429);
   const id=crypto.randomUUID(),createdAt=new Date().toISOString();
-  const filePath=blob?'contributions/pending/'+id+'/attachment.'+ext:null;
-  if(filePath){
-   // Never create a public preview or a share URL for unreviewed submissions.
-   await env.SUBMISSIONS_BUCKET.put(filePath,fileBytes,{
-    httpMetadata:{contentType:mime,cacheControl:'private,no-store'},
+  const paths=[];
+  for(const [i,item] of files.entries()){
+   const path='contributions/pending/'+id+'/attachment'+(i?'-'+(i+1):'')+'.'+item.ext;
+   // Only optimized submissions are stored; all objects remain private.
+   await env.SUBMISSIONS_BUCKET.put(path,await item.file.arrayBuffer(),{
+    httpMetadata:{contentType:item.mime,cacheControl:'private,no-store'},
     customMetadata:{recordId:id,scope:'private-contribution',published:'false'}
    });
+   paths.push(path);
   }
+  const filePath=paths.length>1?JSON.stringify(paths):paths[0]||null;
   try{
    await env.DB.prepare(
     'INSERT INTO submissions(id,sender_name,sender_email,category,title,description,source,source_url,file_path,status,created_at) '+
@@ -138,7 +146,7 @@ export async function handleContribution(request,env){
    return respond(origin,{error:'contribution_not_confirmed',original_kept_private:!!filePath},503);
   }
   return respond(origin,{accepted:true,reference:id,private:true,
-   attachment_saved:Boolean(filePath),message:'Tư liệu đã chuyển đến hộp thư riêng của Ban Biên Tập.'},201);
+   attachment_saved:Boolean(filePath),attachment_count:paths.length,message:'Tư liệu đã chuyển đến hộp thư riêng của Ban Biên Tập.'},201);
  }catch(e){
   console.error('Private contribution submission failed',String(e?.name||'unknown'));
   return respond(origin,{error:'inbox_temporarily_unavailable'},503);
