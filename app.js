@@ -1281,7 +1281,7 @@ if(type==='lunar-day'||type==='lunar-month')return `<label>${escape(label)}<inpu
   const fileTypes={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'};
   function resetContributionTarget(){
     const form=$('#contribute-form');if(!form)return;
-    form.elements.profile_id.value='';form.elements.profile_relation.value='';
+    form.elements.profile_id.value='';form.elements.profile_relation.value='';form.elements.profile_phone.value='';form.elements.sender_email.required=true;$('#contribution-email-label').textContent='Email liên hệ *';
     $('#contribution-profile-context').hidden=true;
     $('#contribution-profile-name').textContent='';$('#contribution-profile-code').textContent='';
     form.elements.category.disabled=false;
@@ -1289,9 +1289,9 @@ if(type==='lunar-day'||type==='lunar-month')return `<label>${escape(label)}<inpu
   function openProfessorContribution(record){
     const form=$('#contribute-form');if(!form||!record||!quickProfessor(record))return;
     const previous=form.elements.profile_id.value;
-    if(previous&&previous!==record.id&&form.elements.description.value.trim()&&!confirm('Nội dung đang soạn thuộc hồ sơ khác. Chuyển sang vị Giáo Sư này?'))return;
+    if(previous!==record.id&&(form.elements.description.value.trim()||form.elements.attachment.files.length||form.elements.source.value.trim()||form.elements.source_url.value.trim())){if(!confirm('Đang có tư liệu chưa gửi. Bỏ nội dung và tệp đang soạn để mở phiếu của vị Giáo Sư này?'))return;for(const key of ['description','attachment','source','source_url'])form.elements[key].value='';}
     if(previous!==record.id)form.elements.title.value='Bổ sung tư liệu Giáo Sư '+String(record.full_name||'').slice(0,160);
-    form.elements.profile_id.value=record.id;form.elements.category.value='Hồ sơ Chức sắc';form.elements.category.disabled=true;
+    form.elements.profile_id.value=record.id;form.elements.category.value='Hồ sơ Chức sắc';form.elements.category.disabled=true;form.elements.sender_email.required=false;$('#contribution-email-label').textContent='Email liên hệ (hoặc điện thoại)';
     if(previous!==record.id)form.elements.profile_relation.value='';
     $('#contribution-profile-name').textContent=record.full_name||'';
     $('#contribution-profile-code').textContent=record.archive_code?'Mã định danh: '+record.archive_code:'Hồ sơ được liên kết tự động';
@@ -1306,6 +1306,7 @@ if(type==='lunar-day'||type==='lunar-month')return `<label>${escape(label)}<inpu
     const form=e.currentTarget,notice=$('#submission-status'),btn=form.querySelector('[type="submit"]');
     if(form.elements.website.value)return; // honeypot: never contact the server
     if(!form.reportValidity())return;
+    if(form.elements.profile_id.value&&!form.elements.sender_email.value.trim()&&!form.elements.profile_phone.value.trim()){notice.textContent='Xin nhập Email hoặc số điện thoại liên hệ.';return;}
     btn.disabled=true;notice.textContent='Đang chuẩn bị tư liệu gửi riêng cho Ban Biên Tập…';
     try{
       const outgoing=new FormData(form);
@@ -1334,6 +1335,8 @@ if(type==='lunar-day'||type==='lunar-month')return `<label>${escape(label)}<inpu
           attachment_too_large:'Tệp vượt 6 MB; vui lòng sử dụng liên kết tư liệu.',
           invalid_attachment_signature:'Tệp đính kèm không hợp lệ. Xin chọn ảnh JPEG/PNG/WebP hoặc PDF.',
           inbox_temporarily_unavailable:'Hộp thư tạm thời chưa kết nối. Vui lòng thử lại sau.',
+          invalid_phone:'Số điện thoại chưa hợp lệ.',
+          invalid_email:'Xin nhập Email hợp lệ hoặc số điện thoại liên hệ.',
           profile_not_available:'Hồ sơ này không còn công khai. Xin chọn gửi tư liệu chung hoặc thử lại sau.'
         };
         throw Error(messages[result.error]||'Tư liệu chưa được tiếp nhận, vui lòng thử lại.');
