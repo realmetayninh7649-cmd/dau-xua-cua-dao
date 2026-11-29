@@ -1126,7 +1126,7 @@ const workChi=['Tý','Sửu','Dần','Mão','Thìn','Tỵ','Ngọ','Mùi','Thân
 const workYearName=y=>workCan[(y+6)%10]+' '+workChi[(y+8)%12];
 const workDateNorm=s=>String(s||'').normalize('NFD').replace(/\\p{M}/gu,'').replace(/đ/gi,'d').toLowerCase().replace(/\\s+/g,' ').trim();
 const workISO=(y,m,d)=>String(y)+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
-function workParseDeath(value,fullName){
+function workParseDeath(value,fullName,allowPartial=false){
  let raw=value.trim(),mode='lunar';
  if(!raw)return {clear:true};
  if(/^(?:DL|Dương lịch)\\s*[: ]\\s*/i.test(raw)){mode='solar';raw=raw.replace(/^(?:DL|Dương lịch)\\s*[: ]\\s*/i,'')}
@@ -1135,6 +1135,15 @@ function workParseDeath(value,fullName){
  const iso=/^(\\d{4})-(\\d{1,2})-(\\d{1,2})$/.exec(raw);
  const numeric=/^(\\d{1,2})[\\/.-](\\d{1,2})\\s*(nhuận)?[\\/ .-]\\s*(\\d{4})$/i.exec(raw);
  const traditional=/^(\\d{1,2})[\\/.-](\\d{1,2})\\s*(nhuận\\s*)?(Giáp|Ất|Bính|Đinh|Mậu|Kỷ|Canh|Tân|Nhâm|Quý)\\s+(Tý|Sửu|Dần|Mão|Thìn|Tỵ|Ngọ|Mùi|Thân|Dậu|Tuất|Hợi)(?:\\s*\\(\\s*(\\d{4})\\s*\\))?$/i.exec(raw);
+ if(allowPartial&&mode==='lunar'){
+  // An annual lunar memorial needs only the recorded day and month; never infer a 60-year cycle.
+  const partial=/^(\\d{1,2})\\s*[\\/.-]\\s*(\\d{1,2})(?:\\s+(nhuan))?(?:\\s+(?:nam\\s+)?(giap|at|binh|dinh|mau|ky|canh|tan|nham|quy)\\s+(ty|suu|dan|mao|thin|ti|ngo|mui|than|dau|tuat|hoi))?$/.exec(workDateNorm(raw));
+  if(partial){
+   const day=+partial[1],month=+partial[2];
+   if(day<1||day>30||month<1||month>12)throw Error('Ngày Âm lịch phải từ 1–30, tháng từ 1–12.');
+   return {day,month,leap:!!partial[3],year:null,solar:'',partial:true};
+  }
+ }
  if(iso){mode='solar';y=+iso[1];m=+iso[2];d=+iso[3]}
  else if(numeric){d=+numeric[1];m=+numeric[2];leap=!!numeric[3];y=+numeric[4]}
  else if(traditional&&mode==='lunar'){
@@ -1341,16 +1350,16 @@ function workBuild(kind,record){
   const initial=notes.value|| (solar.value?'DL: '+solar.value:'');
   dateInput.value=initial;
   const oldValues={notes:notes.value,day:day.value,month:month.value,leap:leap.checked,solar:solar.value};
-  const guide='Nhập AL: ngày/tháng năm Can Chi (năm số) hoặc DL: ngày/tháng/năm. Lịch Việt Nam UTC+7.';
+  const guide=quick?'Nhập ngày/tháng Âm lịch, có thể kèm Can Chi. Nếu chưa rõ năm, vẫn đăng được; không tự suy đoán năm Dương lịch.':'Nhập AL: ngày/tháng năm Can Chi (năm số) hoặc DL: ngày/tháng/năm. Lịch Việt Nam UTC+7.';
   function restoreDate(){notes.value=oldValues.notes;day.value=oldValues.day;month.value=oldValues.month;leap.checked=oldValues.leap;solar.value=oldValues.solar}
   function savedDateText(){return [oldValues.day&&oldValues.month?'Âm lịch: '+oldValues.day+'/'+oldValues.month+(oldValues.leap?' nhuận':''):'',oldValues.solar?'Dương lịch: '+oldValues.solar.split('-').reverse().join('/'):''].filter(Boolean).join(' · ')}
   function recalc(){
    if(dateInput.value===initial){restoreDate();help.textContent=savedDateText()||guide;return true}
    try{
-    const p=workParseDeath(dateInput.value,workFieldInputs.get('full_name').value);
+    const p=workParseDeath(dateInput.value,workFieldInputs.get('full_name').value,quick);
     if(p.clear){notes.value='';day.value='';month.value='';leap.checked=false;solar.value='';help.textContent='Đã bỏ ngày qui vị; lưu thay đổi để xác nhận.';return true}
     notes.value=dateInput.value.trim();day.value=String(p.day);month.value=String(p.month);leap.checked=p.leap;solar.value=p.solar;
-    help.textContent='Âm lịch: '+p.day+'/'+p.month+(p.leap?' nhuận':'')+' '+workYearName(p.year)+' ('+p.year+') · Dương lịch: '+p.solar.split('-').reverse().join('/');
+    help.textContent=p.partial?'Âm lịch: '+p.day+'/'+p.month+(p.leap?' nhuận':'')+' · Chưa rõ năm Dương lịch. Vẫn đăng được và liên kết Lịch Đạo theo ngày Âm lịch.':'Âm lịch: '+p.day+'/'+p.month+(p.leap?' nhuận':'')+' '+workYearName(p.year)+' ('+p.year+') · Dương lịch: '+p.solar.split('-').reverse().join('/');
     return true;
    }catch(e){restoreDate();help.textContent='Chưa đổi được: '+e.message;return false}
   }
@@ -1362,7 +1371,7 @@ function workBuild(kind,record){
  if(quick){
   const info=quickProfessorData(workFieldInputs.get('summary').value),summary=workFieldInputs.get('summary');
   const form=document.createElement('div');form.className='quick-professor-fields';const title=document.createElement('strong');title.textContent='PHIẾU GIÁO SƯ RÚT GỌN';form.append(title);
-  const desc=document.createElement('small');desc.textContent='Chỉ bắt buộc Thánh danh. Những mục chưa biết cứ để trống. Ngày qui vị đủ ngày tháng năm nhập ở ô lịch để tự liên kết Lịch Đạo.';form.append(desc);
+  const desc=document.createElement('small');desc.textContent='Chỉ bắt buộc Thánh danh. Những mục chưa biết cứ để trống. Ngày qui vị chỉ cần ngày/tháng Âm lịch để liên kết Lịch Đạo; chưa rõ năm vẫn lưu được.';form.append(desc);
   const inputs=new Map();
   for(const [key,caption] of [['Phái','Phái (không bắt buộc)'],['Qui vị','Qui vị (ghi chú nếu chưa đủ ngày tháng)'],['Hưởng thọ','Hưởng thọ (tuổi)'],['An táng tại','An táng tại'],['Ghi chú','Ghi chú (nếu có)']]){
    const l=document.createElement('label'),input=document.createElement(key==='Phái'?'select':key==='Ghi chú'?'textarea':'input');l.textContent=caption;

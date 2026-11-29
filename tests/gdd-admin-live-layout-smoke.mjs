@@ -277,6 +277,22 @@ try{
   assert.equal(await page.locator('#work-field-branch').inputValue(),'Cửu Trùng Đài');
   assert.equal(await page.locator('#work-record-access').getAttribute('data-ready'),'yes');
   await page.locator('#work-field-full_name').fill('NGỌC KIỂM THANH');
+  const partialDate=page.locator('#work-death-date');
+  await partialDate.fill('15/04 Mậu Dần');
+  assert.equal(await page.locator('#work-field-date_notes').inputValue(),'15/04 Mậu Dần');
+  assert.equal(await page.locator('#work-field-death_lunar_day').inputValue(),'15');
+  assert.equal(await page.locator('#work-field-death_lunar_month').inputValue(),'4');
+  assert.equal(await page.locator('#work-field-death_solar_date').inputValue(),'');
+  assert.equal(await page.evaluate(()=>workDeathValidate()),true);
+  assert.match(await page.locator('.work-date-help').textContent(),/Vẫn đăng được/);
+  await partialDate.fill('31/04 Mậu Dần');
+  assert.equal(await page.evaluate(()=>workDeathValidate()),false);
+  await partialDate.fill('AL: 15/04');
+  assert.equal(await page.evaluate(()=>workDeathValidate()),true);
+  await partialDate.fill('AL: 1/1/2024');
+  assert.equal(await page.locator('#work-field-death_solar_date').inputValue(),'2024-02-10');
+  await partialDate.fill('15/04 Mậu Dần');
+  assert.equal(await page.locator('#work-field-death_solar_date').inputValue(),'');
   assert.deepEqual(await page.locator('#work-burial-preset option').evaluateAll(options=>options.map(o=>o.value).filter(Boolean)),['Cực Lạc Thái Bình','Cực Lạc Thổ Phận Đạo Đệ Tứ','Cực Lạc Long Hoa','Nghĩa Trang Cây Chò']);
   for(const place of ['Cực Lạc Thái Bình','Cực Lạc Thổ Phận Đạo Đệ Tứ','Cực Lạc Long Hoa','Nghĩa Trang Cây Chò']){
    await page.locator('#work-burial-preset').selectOption(place);
