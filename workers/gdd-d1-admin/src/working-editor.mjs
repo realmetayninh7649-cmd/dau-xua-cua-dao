@@ -131,6 +131,32 @@ async function list(db,kind,params){
  const {results}=await db.prepare(sql).bind(limit,offset).all();
  return response({kind,data:results||[],limit,offset,write_enabled:true});
 }
+
+const compactProfessor=row=>String(row?.summary||'').startsWith('HỒ SƠ GIÁO SƯ RÚT GỌN');
+const identityText=x=>String(x||'').normalize('NFC').toLocaleLowerCase('vi').replace(/\s+/g,' ').trim();
+const holyName=x=>identityText(x).replace(/^giáo sư /,'').replace(/\s*\(\s*\d{4}\s*[–—-]\s*\d{4}\s*\)\s*$/,'').trim();
+function knownName(x){const v=identityText(x);return v&&!/^(?:chưa rõ|chưa biết|chưa cập nhật|không rõ|không biết|khuyết danh|—|-|n\/a)$/.test(v)?v:''}
+function recordedDeath(row){
+ const solar=String(row.death_solar_date||'');
+ if(/^\d{4}-\d{2}-\d{2}$/.test(solar))return 'solar:'+solar;
+ // No calendar-year guess: only an explicitly recorded Can Chi (or numeric year)
+ // qualifies; bare annual day/month, age, or unknown text never confirms a duplicate.
+ let text=identityText(row.date_notes);
+ if(!text&&compactProfessor(row))text=identityText(String(row.summary||'').split('\n').find(x=>x.startsWith('Qui vị: '))?.slice(8));
+ text=text.replace(/^(?:qui vị|quy vị)\s*:?\s*/,'').replace(/^(?:al|âm lịch)\s*:\s*/,'');
+ const m=/^(\d{1,2})\s*[\/.-]\s*(\d{1,2})(?:\s+(nhuận))?\s+(?:năm\s+)?(giáp|ất|bính|đinh|mậu|kỷ|canh|tân|nhâm|quý)\s+(tý|sửu|dần|mão|thìn|tỵ|ngọ|mùi|thân|dậu|tuất|hợi)(?:\s*\(\s*(\d{4})\s*\))?$/.exec(text);
+ if(!m||+m[1]<1||+m[1]>30||+m[2]<1||+m[2]>12)return '';
+ return ['recorded-lunar',+m[1],+m[2],m[3]||'',m[4],m[5],m[6]||''].join(':');
+}
+function personIdentity(row){return [holyName(row.full_name),knownName(row.secular_name),recordedDeath(row)]}
+async function duplicateProfessor(db,entry,excludeId=''){
+ const keys=personIdentity(entry);
+ if(!keys.every(Boolean))return null;
+ const {results=[]}=await db.prepare('SELECT id,full_name,secular_name,date_notes,death_solar_date,summary,archive_code FROM people WHERE '+trashPredicate('people')).all();
+ return results.find(row=>row.id!==excludeId&&personIdentity(row).every((value,i)=>value===keys[i]))||null;
+}
+const duplicateMessage=row=>({error:'Trùng cả Thánh danh, Thế danh và Ngày qui vị với hồ sơ đã có'+(row.archive_code?' ('+row.archive_code+')':'')+'. Hãy bổ sung hồ sơ đó.',duplicate_id:row.id});
+
 export async function handleWorkingEditor(request,db,path){
  if(!db)return response({error:'working_database_unconfigured'},503);
  const parts=path.slice(ROOT.length).split('/').filter(Boolean);
@@ -142,13 +168,10 @@ export async function handleWorkingEditor(request,db,path){
      if(request.method==='GET')return list(db,kind,new URL(request.url).searchParams);
      if(request.method!=='POST')return response({error:'method_not_allowed'},405);
      const payload=await body(request),entry=normalizeInput(kind,payload,{creation:true});
-     if(kind==='people'&&String(entry.summary||'').startsWith('HỒ SƠ GIÁO SƯ RÚT GỌN')){
-       const normalized=x=>String(x||'').normalize('NFC').toLocaleLowerCase('vi').replace(/\s+/g,' ').trim();
-       const name=normalized(entry.full_name),secular=normalized(entry.secular_name);
+     if(kind==='people'&&compactProfessor(entry)){
        if(entry.rank!=='Giáo Sư'||entry.branch!=='Cửu Trùng Đài')return response({error:'Phiếu rút gọn chỉ dùng cho Giáo Sư Cửu Trùng Đài'},400);
-       const {results=[]}=await db.prepare('SELECT id,full_name,secular_name FROM people WHERE '+trashPredicate('people')).all();
-       const title=x=>normalized(x).replace(/^giáo sư /,'').replace(/\s*\([^)]*\)\s*$/,'').trim();
-       if(results.some(r=>title(r.full_name)===title(name)||(secular&&normalized(r.secular_name)===secular)))return response({error:'Hồ sơ có thánh danh hoặc thế danh trùng. Hãy tìm và bổ sung hồ sơ đã có.'},409);
+       const duplicate=await duplicateProfessor(db,entry);
+       if(duplicate)return response(duplicateMessage(duplicate),409);
      }
      const id=crypto.randomUUID(),now=new Date().toISOString();
      const cols=['id','created_at','updated_at','published','gdd_version'];
@@ -215,6 +238,14 @@ export async function handleWorkingEditor(request,db,path){
      }
      fields=normalizeInput(kind,{fields:values});
    }else fields=normalizeInput(kind,payload);
+   if(kind==='people'&&!isRestore&&compactProfessor({...before,...fields})){
+     const next={...before,...fields};
+     const identityChanged=JSON.stringify(personIdentity(before))!==JSON.stringify(personIdentity(next));
+     if(identityChanged||(!before.published&&fields.published===1)){
+       const duplicate=await duplicateProfessor(db,next,id);
+       if(duplicate)return response(duplicateMessage(duplicate),409);
+     }
+   }
    if(Object.hasOwn(fields,'published')&&fields.published===1){
      // IDs/codes are allocated by the separate canonical registry; never mint or alter archival codes.
      const canonical=['people','posts','media','videos','obituaries','documents'].includes(kind);

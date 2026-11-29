@@ -204,3 +204,20 @@ test('saved album actions preserve photo IDs, caption, position and archived ass
  }
 });
 process.on('exit',()=>{try{database.close()}catch{}try{rmSync(temp,{recursive:true,force:true})}catch{}});
+
+test('compact professor duplicates require all three nonempty identity facts',async()=>{
+ const fields={full_name:'NGỌC KIỂM TRA THANH',secular_name:'Ngô Văn Kiểm',rank:'Giáo Sư',branch:'Cửu Trùng Đài',summary:'HỒ SƠ GIÁO SƯ RÚT GỌN\nPhái: Ngọc',date_notes:'15/04 Mậu Dần',death_lunar_day:15,death_lunar_month:4};
+ const create=changes=>call('POST','people',{fields:{...fields,...changes}});
+ const first=await create({});assert.equal(first.status,201);
+ const same=await create({full_name:'  Ngọc Kiểm Tra Thanh ',date_notes:'15/4 Mậu Dần'});assert.equal(same.status,409);assert.equal(same.body.duplicate_id,first.body.data.id);
+ for(const changes of [{secular_name:'Ngô Văn Khác'},{date_notes:'16/04 Mậu Dần',death_lunar_day:16},{date_notes:'15/04 Canh Dần'},{secular_name:''},{date_notes:'',death_lunar_day:null,death_lunar_month:null},{date_notes:'15/04'},{full_name:'NGỌC KIỂM KHÁC THANH'}]){
+  assert.equal((await create(changes)).status,201,JSON.stringify(changes));
+ }
+ const second=await create({secular_name:'Ngô Văn Khác Hai'});assert.equal(second.status,201);
+ assert.equal((await call('PATCH','people/'+second.body.data.id,{version:1,fields:{secular_name:'Ngô Văn Kiểm'}})).status,409);
+ assert.equal((await call('PATCH','people/'+first.body.data.id,{version:1,fields:{birthplace:'Tây Ninh'}})).status,200);
+ const solar={full_name:'THÁI KIỂM TRA THANH',secular_name:'Trần Văn Kiểm',death_solar_date:'1962-09-15'};
+ assert.equal((await create(solar)).status,201);
+ assert.equal((await create({...solar,date_notes:'DL: 15/09/1962'})).status,409);
+ assert.equal((await create({...solar,death_solar_date:'2022-09-15'})).status,201);
+});
