@@ -1,0 +1,17 @@
+name: GDD - Homepage professor directory
+on:
+  push:
+    branches: [main]
+    paths: ['gdd-people-organizer.js','tests/gdd-home-professor-directory.test.cjs','.github/workflows/gdd-home-professor-directory.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/gdd-home-professor-directory.test.cjs
