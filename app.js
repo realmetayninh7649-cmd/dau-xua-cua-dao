@@ -453,6 +453,13 @@ function videoSource(raw){
     const base=location.origin+location.pathname.replace(/index\.html$/,'');
     return base+'#'+prefixNames[kind]+'/'+encodeURIComponent(record.slug);
   }
+  function quickProfessor(record){return String(record?.summary||'').startsWith('HỒ SƠ GIÁO SƯ RÚT GỌN\n')||record?.summary==='HỒ SƠ GIÁO SƯ RÚT GỌN';}
+  function professorSheet(record,visual){
+    const info={};for(const line of String(record.summary||'').split('\n').slice(1)){const at=line.indexOf(': ');if(at>=0)info[line.slice(0,at)]=line.slice(at+2)}
+    const death=record.date_notes||info['Qui vị']||(record.death_solar_date?record.death_solar_date.split('-').reverse().join('/'):'');
+    const values=[['Thánh danh',record.full_name],['Thế danh',record.secular_name],['Năm sanh',record.years],['Quê quán',record.birthplace],['Qui vị',death],['An táng tại',info['An táng tại']],['Phái',info['Phái']],['Ghi chú',info['Ghi chú']]];
+    return '<section class="gdd-professor-sheet" aria-label="Tiểu sử tóm tắt Giáo Sư"><h3>TIỂU SỬ TÓM TẮT GIÁO SƯ</h3><div class="gdd-professor-sheet-grid">'+visual+'<dl>'+values.map(([k,v])=>'<div><dt>'+escape(k)+'</dt><dd>'+escape(v||'—')+'</dd></div>').join('')+'</dl></div><small>Hồ sơ sơ khởi · Đang tiếp tục sưu tầm và bổ sung tư liệu.</small></section>';
+  }
   function openDetail(kind,record,updateHash=true){
     if(!record)return;
     state.detail={kind,id:record.id};
@@ -484,7 +491,8 @@ function videoSource(raw){
             '<figcaption>'+linkedText(note)+'</figcaption></figure>';
         }).join('')+'</div></section>'
       :'';
-    const summary=record.summary||'';
+    const compact=kind==='people'&&quickProfessor(record);
+    const summary=compact?'':record.summary||'';
     const person=kind!=='people'&&record.person_id?linkedPerson(record.person_id):null;
     const dateNotes=kind==='people'&&record.date_notes?`<p class="detail-meta">Ngày tháng: ${escape(record.date_notes)}</p>`:'';
     const url=safeUrl(kind==='videos'?record.video_url:kind==='documents'?record.file_url:'');
@@ -511,7 +519,7 @@ function videoSource(raw){
       <button class="btn btn-primary" type="button" data-gdd-qr-download>Tải mã QR PNG</button>
       <button class="btn btn-outline" type="button" data-gdd-qr-copy>Sao chép liên kết</button>
       <small class="gdd-archive-qr-status" data-gdd-qr-status></small></div></div></section>`:'';
-    $('#detail-content').innerHTML=`<div class="eyebrow">${escape(sectionNames[kind])}</div><h2 class="detail-title">${escape(title)}</h2><p class="detail-meta">${escape(subtitle)}</p>${dateNotes}${archivePanel}${visual}${['people','posts'].includes(kind)?statusTag(record):''}${summary?`<p class="detail-summary">${linkedText(summary)}</p>`:''}${person?`<p class="detail-meta">Hồ sơ liên quan: ${escape(person.full_name)}</p>`:''}<div class="detail-body">${linkedText(body||'Nội dung đang được bổ sung.')}</div>${galleryMarkup}${pdfFileLink}${seoLink}<div class="detail-source"><strong>NGUỒN TƯ LIỆU & GHI CHÚ</strong>${linkedText(record.sources||'Chưa cập nhật nguồn tư liệu.')}</div>${state.admin?`<p><button class="btn btn-outline" type="button" data-edit-kind="${escape(kind)}" data-edit-id="${escape(record.id)}">Chỉnh sửa tư liệu</button></p>`:''}`;
+    $('#detail-content').innerHTML=`<div class="eyebrow">${escape(sectionNames[kind])}</div><h2 class="detail-title">${escape(title)}</h2><p class="detail-meta">${escape(subtitle)}</p>${compact?'':dateNotes}${archivePanel}${compact?professorSheet(record,visual):visual}${['people','posts'].includes(kind)?statusTag(record):''}${summary?`<p class="detail-summary">${linkedText(summary)}</p>`:''}${person?`<p class="detail-meta">Hồ sơ liên quan: ${escape(person.full_name)}</p>`:''}<div class="detail-body">${compact&&!body?'':linkedText(body||'Nội dung đang được bổ sung.')}</div>${galleryMarkup}${pdfFileLink}${seoLink}<div class="detail-source"><strong>NGUỒN TƯ LIỆU & GHI CHÚ</strong>${linkedText(record.sources||'Chưa cập nhật nguồn tư liệu.')}</div>${state.admin?`<p><button class="btn btn-outline" type="button" data-edit-kind="${escape(kind)}" data-edit-id="${escape(record.id)}">Chỉnh sửa tư liệu</button></p>`:''}`;
     // Chỉ tải ảnh có dấu đối với hồ sơ Chức sắc; không đổi dữ liệu hoặc file gốc.
     if(seoHref){
       const seoRow=$('.detail-seo-link',$('#detail-content'));
@@ -559,7 +567,7 @@ function videoSource(raw){
         code.append(prefix,number);
         card.append(top,frame,name,code);
         panel.replaceChildren(card,actions);
-        portrait.before(panel);
+        if(compact)content.querySelector('.gdd-professor-sheet')?.after(panel);else portrait.before(panel);
       }
     }
     const coverTarget=$('#detail-content');
