@@ -285,6 +285,12 @@ try{
   }
   await page.locator('#work-burial-place').fill('Tây Ninh');
   assert.equal(await page.locator('#work-burial-preset').inputValue(),'');
+  const age=page.locator('#work-professor-age');
+  assert.equal(await age.isVisible(),true);
+  assert.equal(await age.getAttribute('inputmode'),'numeric');
+  await age.fill('75');
+  assert.ok((await page.locator('#work-field-summary').inputValue()).includes('Hưởng thọ: 75'));
+  assert.equal(await page.evaluate(()=>quickProfessorData(document.getElementById('work-field-summary').value)['Hưởng thọ']),'75');
   const notes=page.locator('#work-professor-notes');
   assert.equal(await notes.evaluate(el=>el.tagName),'TEXTAREA');
   assert.ok((await notes.boundingBox()).height>=120);

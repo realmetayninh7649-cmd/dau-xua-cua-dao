@@ -1351,11 +1351,16 @@ function workBuild(kind,record){
   const form=document.createElement('div');form.className='quick-professor-fields';const title=document.createElement('strong');title.textContent='PHIẾU GIÁO SƯ RÚT GỌN';form.append(title);
   const desc=document.createElement('small');desc.textContent='Chỉ bắt buộc Thánh danh. Những mục chưa biết cứ để trống. Ngày qui vị đủ ngày tháng năm nhập ở ô lịch để tự liên kết Lịch Đạo.';form.append(desc);
   const inputs=new Map();
-  for(const [key,caption] of [['Phái','Phái (không bắt buộc)'],['Qui vị','Qui vị (ghi chú nếu chưa đủ ngày tháng)'],['An táng tại','An táng tại'],['Ghi chú','Ghi chú (nếu có)']]){
+  for(const [key,caption] of [['Phái','Phái (không bắt buộc)'],['Qui vị','Qui vị (ghi chú nếu chưa đủ ngày tháng)'],['Hưởng thọ','Hưởng thọ (tuổi)'],['An táng tại','An táng tại'],['Ghi chú','Ghi chú (nếu có)']]){
    const l=document.createElement('label'),input=document.createElement(key==='Phái'?'select':key==='Ghi chú'?'textarea':'input');l.textContent=caption;
    if(key==='Phái')workSelectFill(input,['Thái','Thượng','Ngọc','Nữ'],info[key]||'','Chưa xác định');
    else{if(key==='Ghi chú'){input.id='work-professor-notes';input.rows=5;input.placeholder='Nhập ghi chú, thông tin bổ sung…';input.maxLength=1000}else{input.type='text';input.maxLength=220}input.value=info[key]||''}
    inputs.set(key,input);
+   if(key==='Hưởng thọ'){
+    input.id='work-professor-age';input.inputMode='numeric';input.maxLength=12;input.placeholder='Ví dụ: 75';
+    l.htmlFor=input.id;const dateHelp=fields.querySelector('.work-date-help');
+    l.append(input);if(dateHelp)dateHelp.after(l);else form.append(l);continue;
+   }
    if(key==='An táng tại'){
     const choices=['Cực Lạc Thái Bình','Cực Lạc Thổ Phận Đạo Đệ Tứ','Cực Lạc Long Hoa','Nghĩa Trang Cây Chò'];
     const select=document.createElement('select');select.id='work-burial-preset';select.setAttribute('aria-label','Chọn nơi an táng có sẵn');
@@ -1380,7 +1385,7 @@ function workBuild(kind,record){
   const upgrade=document.createElement('button');upgrade.type='button';upgrade.textContent='Chuyển sang hồ sơ tiểu sử đầy đủ';upgrade.addEventListener('click',()=>{
    if(workHasLocalFiles()){workStatus('Hãy lưu ảnh đang chọn trước khi chuyển hồ sơ.');return}
    summary.value=[...inputs].map(([key,input])=>input.value.trim()?key+': '+input.value.trim():'').filter(Boolean).join('\\n');
-   form.remove();upgrade.remove();workCurrent.quickProfessor=false;$('work-quick-next').hidden=true;picker.hidden=false;fields.querySelector('label[for="work-branch-rank-picker"]').hidden=false;
+   inputs.get('Hưởng thọ')?.closest('label')?.remove();form.remove();upgrade.remove();workCurrent.quickProfessor=false;$('work-quick-next').hidden=true;picker.hidden=false;fields.querySelector('label[for="work-branch-rank-picker"]').hidden=false;
    for(const key of ['summary','biography','subgroup']){workFieldInputs.get(key).hidden=false;labelFor(key).hidden=false}
    picker.dispatchEvent(new Event('change'));workKeepPhotoDraft();workStatus('Đã chuyển biểu mẫu. Nhấn cập nhật để lưu, mã hồ sơ được giữ nguyên.');
   });form.after(upgrade);sync();
