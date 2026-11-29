@@ -5,6 +5,8 @@ const {Script}=require('node:vm');
 test('homepage short professor directory is independent of rotating full-profile cards',()=>{
  const source=readFileSync('gdd-people-organizer.js','utf8');
  new Script(source);
+ const helperStart=source.indexOf('const professorPhaiOrder=');
+ const helperEnd=source.indexOf('  function setRank(value)',helperStart);
  const start=source.indexOf('function renderHomepagePreview(){');
  const end=source.indexOf('  // Bỏ bảng phân loại',start);
  assert.ok(start>=0&&end>start);
@@ -16,10 +18,19 @@ test('homepage short professor directory is independent of rotating full-profile
  ];
  const box={dataset:{},innerHTML:'',querySelector(){return null}};
  const context={document:{querySelector:()=>box},s:{ready:true},sorted:()=>rows,homeBranches:['Cửu Trùng Đài'],homeRotationTick:0,homeProfessorExpanded:false,norm:x=>String(x||'').toLowerCase(),isProfessor:x=>x.rank==='Giáo Sư',isQuick:x=>String(x.summary||'').startsWith('HỒ SƠ GIÁO SƯ RÚT GỌN'),safeURL:x=>x||'',esc:x=>String(x??'')};
- new Script(source.slice(start,end)+'\nrenderHomepagePreview();').runInNewContext(context);
+ new Script(source.slice(helperStart,helperEnd)+'\n'+source.slice(start,end)+'\nrenderHomepagePreview();').runInNewContext(context);
  const [large,names]=box.innerHTML.split('class="gdd-home-professor-directory"');
  assert.match(large,/data-id="full"/);assert.match(large,/data-id="other"/);
  assert.doesNotMatch(large,/data-id="short"|grave\.jpg/);
  assert.match(names,/data-id="short"/);assert.match(names,/THƯỢNG LƯU THANH/);
  assert.doesNotMatch(names,/<img|BẢN NHÁP|HỒ SƠ GIÁO SƯ RÚT GỌN/);
+});
+
+test('professor grouping honors explicitly entered phái and orders Thái, Thượng, Ngọc, Nữ, unknown',()=>{
+ const source=readFileSync('gdd-people-organizer.js','utf8');
+ const start=source.indexOf('const professorPhaiOrder='),end=source.indexOf('  function setRank(value)',start);
+ const rows=[{id:'female',gender:'Nữ',full_name:'VÕ HƯƠNG HUÊ'},{id:'ngoc',full_name:'NGỌC KÊ THANH'},{id:'unknown',full_name:'CHƯA RÕ'},{id:'thuong',full_name:'THƯỢNG LƯU THANH'},{id:'thai',full_name:'TRẦN VĂN A',summary:'HỒ SƠ GIÁO SƯ RÚT GỌN\nPhái: Thái'},{id:'explicit',full_name:'NGỌC A',summary:'HỒ SƠ GIÁO SƯ RÚT GỌN\nPhái: Thượng'}];
+ const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().trim();
+ const result=new Script(source.slice(start,end)+'\nJSON.stringify(professorGroups(rows).map(g=>[g.key,g.rows.map(p=>p.id)]))').runInNewContext({rows,norm});
+ assert.deepEqual(JSON.parse(result),[['thai',['thai']],['thuong',['explicit','thuong']],['ngoc',['ngoc']],['nu',['female']],['unknown',['unknown']]]);
 });

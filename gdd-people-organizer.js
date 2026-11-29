@@ -22,6 +22,7 @@
   const css=document.createElement('style');css.id='gdd-people-organizer-styles';css.textContent=`
   .gdd-professor-filters{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.gdd-professor-filters button,.gdd-professor-filters select{border:1px solid #c9bea3;background:#fffdf7;color:#234d3e;padding:9px 13px;border-radius:5px;min-height:42px;font:600 12px system-ui}.gdd-professor-filters button[aria-pressed=true]{background:#234d3e;color:white}.gdd-professor-name{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:8px;background:#fffdf7;border:1px solid #c9bea3;border-radius:6px;color:#234d3e;padding:12px 15px;width:100%;font:600 14px 'Noto Serif',Georgia,serif}.gdd-professor-name small{display:block;color:#857859;font:12px system-ui;margin-top:5px}.gdd-compact-professor-detail>.eyebrow,.gdd-compact-professor-detail>.detail-title,.gdd-compact-professor-detail>.detail-meta{display:none}.gdd-professor-sheet{border:1px solid #b9a47b;background:#fffdf7;padding:clamp(12px,3vw,22px);margin:12px 0;color:#234d3e;border-radius:7px}.gdd-professor-sheet header{text-align:center;margin:0 0 18px;padding:0}.gdd-professor-sheet header>span{display:block;color:#968361;font:500 12px/1.5 'Be Vietnam Pro',system-ui,sans-serif;letter-spacing:.05em}.gdd-professor-sheet h3,.gdd-professor-sheet h4{margin:7px 0 0;color:#234d3e;font:700 clamp(15px,3.9vw,20px)/1.4 'Be Vietnam Pro',system-ui,sans-serif;overflow-wrap:anywhere}.gdd-professor-sheet h4{font-size:clamp(18px,4.6vw,25px);margin-top:9px}.gdd-professor-sheet-grid{display:grid;grid-template-columns:minmax(0,30%) minmax(0,1fr);align-items:start;gap:clamp(9px,3vw,18px)}.gdd-professor-photo-column{grid-column:1;grid-row:1;min-width:0;display:flex;flex-direction:column;gap:6px}.gdd-professor-sheet .detail-cover{margin:0!important;min-width:0!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;aspect-ratio:auto;overflow:hidden;border:1px solid #c9bea3;border-radius:5px;background:#eae5d8}.gdd-professor-sheet .detail-cover img{display:block;width:100%!important;height:auto!important;max-height:none!important;object-fit:contain}.gdd-professor-placeholder{padding:12px 4px;aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;text-align:center;color:#968361;font:400 12px/1.5 system-ui,sans-serif}.gdd-professor-sheet .gdd-image-actions{margin:0!important;display:flex;justify-content:center;min-width:0}.gdd-professor-sheet .gdd-image-action{width:100%;min-width:0;white-space:normal;padding:6px 3px!important;font-size:10px!important;line-height:1.4}.gdd-professor-sheet dl{grid-column:2;grid-row:1;margin:0!important;min-width:0;width:100%;font:400 clamp(12px,3.6vw,16px)/1.6 'Be Vietnam Pro',system-ui,sans-serif;color:#30463c}.gdd-professor-sheet dl div{display:block;padding:0;margin:0 0 8px;border:0;overflow-wrap:anywhere}.gdd-professor-sheet dt,.gdd-professor-sheet dd{display:inline;margin:0!important;font:inherit;color:inherit}.gdd-professor-sheet dt{font-weight:700}.gdd-professor-sheet footer{margin-top:16px;padding-top:14px;border-top:1px solid #d4c9b2}.gdd-professor-sheet footer small{display:block;color:#81704f;font:400 12px/1.65 'Be Vietnam Pro',system-ui,sans-serif}.gdd-professor-close{display:block;margin:15px auto 0;padding:10px 15px;border:0;background:transparent;color:#234d3e;font:600 15px/1.5 system-ui,sans-serif;min-height:44px;cursor:pointer}
   .gdd-home-professor-directory{margin-top:12px;padding-top:12px;border-top:1px solid #d7cfbb;min-width:0}.gdd-home-professor-directory h5{font:700 12px/1.4 'Be Vietnam Pro',system-ui,sans-serif;color:#967b50;letter-spacing:.045em;margin:0 0 8px}.gdd-home-professor-names{display:grid;gap:5px}.gdd-home-professor-name{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;width:100%;min-height:42px;border:1px solid #ded7c8;border-radius:4px;background:#fffdf8;padding:8px 10px;color:#234d3e;font:600 13px/1.4 'Noto Serif',Georgia,serif;overflow-wrap:anywhere}.gdd-home-professor-name:hover,.gdd-home-professor-name:focus-visible{background:#e8eee5}.gdd-home-professor-more{width:100%;margin-top:8px}.gdd-home-people-branch:has(.gdd-home-professor-directory) .gdd-home-people-cards{flex:0 0 auto}.gdd-home-people-branch:has(.gdd-home-professor-directory) .gdd-home-person-mini{height:auto}
+  .gdd-professor-phai-group{min-width:0;margin:0;padding:0}.gdd-professor-phai-group+.gdd-professor-phai-group{border-top:1px solid #b59a65;margin-top:8px;padding-top:12px}.gdd-professor-phai-heading{margin:0 0 7px;color:#967b50;font:600 12px/1.5 'Be Vietnam Pro',system-ui,sans-serif;letter-spacing:.06em}.gdd-professor-phai-names{display:grid;gap:6px;min-width:0}.gdd-home-professor-names{gap:8px}#gdd-people-list:has(>.gdd-professor-phai-group){gap:8px}
   #gdd-sex-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0 20px;align-items:center}
   #gdd-sex-tabs button{font:600 13px/1.45 'Be Vietnam Pro',sans-serif;background:#fffdf8;color:#29584d;border:1px solid #d4d1c4;border-radius:6px;padding:11px 17px;min-height:43px}
   #gdd-sex-tabs button[aria-pressed="true"]{background:#174d43;color:white;border-color:#174d43}
@@ -176,7 +177,21 @@
   const phai=document.createElement('select');phai.setAttribute('aria-label','Phái Giáo Sư');for(const [value,label] of [['all','Tất cả phái'],['thai','Thái'],['thuong','Thượng'],['ngoc','Ngọc'],['nu','Nữ'],['unknown','Chưa xác định']])phai.add(new Option(label,value));phai.hidden=true;professorFilter.append(phai);tabs.before(professorFilter);
   const isProfessor=p=>/(^| )giao su( |$)/.test(norm(p.rank))||/^CS-CTD[.]GS-/i.test(p.archive_code||'');
   const isQuick=p=>String(p.summary||'').startsWith('HỒ SƠ GIÁO SƯ RÚT GỌN');
-  function professorPhai(p){const explicit=String(p.summary||'').split('\n').find(x=>x.startsWith('Phái: '));if(explicit&&explicit.slice(6).trim())return norm(explicit.slice(6));if(p.gender==='Nữ')return 'nu';const m=/^(?:giao su )?(thai|thuong|ngoc)\b/.exec(norm(p.full_name));return m?m[1]:'unknown'}
+  const professorPhaiOrder=[['thai','THÁI PHÁI'],['thuong','THƯỢNG PHÁI'],['ngoc','NGỌC PHÁI'],['nu','NỮ PHÁI'],['unknown','CHƯA XÁC ĐỊNH PHÁI']];
+  function professorPhai(p){
+    const explicit=String(p.summary||'').split('\n').find(x=>/^Phái:\s*/i.test(x));
+    const value=norm(explicit?.replace(/^Phái:\s*/i,'')||'').replace(/\s+phai$/,'');
+    if(professorPhaiOrder.some(([key])=>key===value&&key!=='unknown'))return value;
+    if(norm(p.gender)==='nu')return 'nu';
+    const m=/^(?:giao su )?(thai|thuong|ngoc)\b/.exec(norm(p.full_name));
+    return m?m[1]:'unknown';
+  }
+  function professorGroups(rows){
+    return professorPhaiOrder.map(([key,label])=>({key,label,rows:rows.filter(p=>professorPhai(p)===key).sort((a,b)=>String(a.full_name||'').localeCompare(String(b.full_name||''),'vi')||String(a.id).localeCompare(String(b.id)))})).filter(group=>group.rows.length);
+  }
+  function professorGroupMarkup(rows,renderRow){
+    return professorGroups(rows).map(group=>'<section class="gdd-professor-phai-group" data-professor-phai="'+group.key+'" aria-label="'+esc(group.label)+'"><h6 class="gdd-professor-phai-heading">'+esc(group.label)+'</h6><div class="gdd-professor-phai-names">'+group.rows.map(renderRow).join('')+'</div></section>').join('');
+  }
   function setRank(value){s.selectedRank=value;s.visible=6;phai.hidden=value!=='professor';phai.value='all';renderList()}
   professorFilter.addEventListener('click',e=>{const b=e.target.closest('[data-professor-rank]');if(b)setRank(b.dataset.professorRank)});phai.addEventListener('change',()=>{s.visible=6;renderList()});
 
@@ -234,9 +249,9 @@
   };
   function renderList(){if(!s.ready)return;
     const isSearch=Boolean(norm(searchInput.value));
-    const arr=matching(),visible=s.selectedRank==='professor'?arr.sort((a,b)=>String(a.full_name||'').localeCompare(String(b.full_name||''),'vi')).slice(0,Math.max(30,s.visible)):arr.slice(0,s.visible);
+    const arr=matching(),grouped=s.selectedRank==='professor'&&!isSearch,visible=grouped?professorGroups(arr).flatMap(g=>g.rows).slice(0,Math.max(30,s.visible)):arr.slice(0,s.selectedRank==='professor'?Math.max(30,s.visible):s.visible);
     professorFilter.querySelectorAll('[data-professor-rank]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.professorRank===s.selectedRank)));
-    area.innerHTML=visible.length?visible.map(sourceMarkup).join(''):
+    area.innerHTML=visible.length?(grouped?professorGroupMarkup(visible,sourceMarkup):visible.map(sourceMarkup).join('')):
       isSearch?'<div class="empty-state"><b>Không tìm thấy hồ sơ phù hợp.</b>Xin thử tên không dấu, Thế danh hoặc mã định danh khác.</div>':
       '<div class="empty-state"><b>Chưa có hồ sơ trong phân mục này.</b>Hãy chọn cơ quan khác hoặc kiểm tra mục Chưa phân loại.</div>';
     totalLabel.textContent=isSearch?
@@ -329,14 +344,16 @@
     const box=document.querySelector('[data-preview-section="chuc-sac"] .gdd-preview-cards');
     if(!box||!s.ready)return;
     const ordered=sorted().filter(p=>p.published);
-    const shortProfessors=ordered.filter(p=>isProfessor(p)&&isQuick(p)).sort((a,b)=>String(a.full_name||'').localeCompare(String(b.full_name||''),'vi')||String(a.id).localeCompare(String(b.id)));
+    const shortProfessors=professorGroups(ordered.filter(p=>isProfessor(p)&&isQuick(p))).flatMap(g=>g.rows);
+    const homeVisible=homeProfessorExpanded?shortProfessors:professorGroups(shortProfessors).flatMap(g=>g.rows.slice(0,2));
+    const canExpand=professorGroups(shortProfessors).some(g=>g.rows.length>2);
     const groups=homeBranches.map(branch=>{
       const candidates=ordered.filter(p=>norm(p.branch)===norm(branch)&&!(isProfessor(p)&&isQuick(p)));
       const rows=candidates.length<=2?candidates:
         Array.from({length:2},(_,i)=>candidates[(homeRotationTick*2+i)%candidates.length]);
       return {branch,rows};
     });
-    const signature=JSON.stringify([groups.map(g=>g.rows.map(p=>[p.id,p.full_name,p.rank,p.archive_code,p.summary,p.image_url,p.sort_order])),shortProfessors.map(p=>[p.id,p.full_name]),homeProfessorExpanded]);
+    const signature=JSON.stringify([groups.map(g=>g.rows.map(p=>[p.id,p.full_name,p.rank,p.archive_code,p.summary,p.image_url,p.sort_order])),shortProfessors.map(p=>[p.id,p.full_name,professorPhai(p)]),homeProfessorExpanded]);
     if(box.dataset.gddHomeBranches===signature && box.querySelector('.gdd-home-people-split'))return;
     const card=p=>{
       const image=safeURL(p.image_url);
@@ -348,7 +365,7 @@
         <span class="gdd-preview-summary">${esc(p.summary||'Hồ sơ Chức sắc tiền bối')}</span>
         <span class="gdd-preview-hint">Xem chi tiết ↗</span></span></button>`;
     };
-    const shortList=shortProfessors.length?`<section class="gdd-home-professor-directory" aria-label="Danh sách Giáo Sư"><h5>DANH SÁCH GIÁO SƯ</h5><div class="gdd-home-professor-names">${(homeProfessorExpanded?shortProfessors:shortProfessors.slice(0,8)).map(p=>`<button type="button" data-open-kind="people" data-id="${esc(p.id)}" class="gdd-home-professor-name"><span>${esc(p.full_name)}</span><span aria-hidden="true">›</span></button>`).join('')}</div>${shortProfessors.length>8?`<button type="button" class="gdd-small-btn gdd-home-professor-more" aria-expanded="${homeProfessorExpanded}">${homeProfessorExpanded?'Thu gọn danh sách ↑':'Xem tất cả '+shortProfessors.length+' Giáo Sư ↗'}</button>`:''}</section>`:'';
+    const shortList=shortProfessors.length?`<section class="gdd-home-professor-directory" aria-label="Danh sách Giáo Sư"><h5>DANH SÁCH GIÁO SƯ</h5><div class="gdd-home-professor-names">${professorGroupMarkup(homeVisible,p=>`<button type="button" data-open-kind="people" data-id="${esc(p.id)}" class="gdd-home-professor-name"><span>${esc(p.full_name)}</span><span aria-hidden="true">›</span></button>`)}</div>${canExpand?`<button type="button" class="gdd-small-btn gdd-home-professor-more" aria-expanded="${homeProfessorExpanded}">${homeProfessorExpanded?'Thu gọn danh sách ↑':'Xem tất cả '+shortProfessors.length+' Giáo Sư ↗'}</button>`:''}</section>`:'';
     const html=groups.map(group=>`
       <section class="gdd-home-people-branch" aria-label="Chức sắc ${esc(group.branch)}">
         <div class="gdd-home-people-branch-head"><h4>${esc(group.branch)}</h4><span>${group.rows.length} / 2 hồ sơ</span></div>
