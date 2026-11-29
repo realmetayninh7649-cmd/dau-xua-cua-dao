@@ -34,3 +34,15 @@ test('professor grouping honors explicitly entered phái and orders Thái, Thư�
  const result=new Script(source.slice(start,end)+'\nJSON.stringify(professorGroups(rows).map(g=>[g.key,g.rows.map(p=>p.id)]))').runInNewContext({rows,norm});
  assert.deepEqual(JSON.parse(result),[['thai',['thai']],['thuong',['explicit','thuong']],['ngoc',['ngoc']],['nu',['female']],['unknown',['unknown']]]);
 });
+
+test('professor crown watermark is local, decorative and scoped to the homepage name list',()=>{
+ const source=readFileSync('gdd-people-organizer.js','utf8');
+ const svg=readFileSync('assets/patterns/giao-su-crown-line.svg','utf8');
+ assert.match(svg,/<svg[\s\S]*viewBox="0 0 520 480"/);
+ assert.match(svg,/stroke="#a48145"/);
+ assert.doesNotMatch(svg,/<(?:script|image|foreignObject)\b/);
+ assert.ok(source.includes('.gdd-home-professor-directory::before'));
+ assert.ok(source.includes('/assets/patterns/giao-su-crown-line.svg'));
+ assert.ok(source.includes('opacity:.20;pointer-events:none;z-index:-1'));
+ assert.ok(source.includes('background:rgba(255,253,248,.57)'));
+});
