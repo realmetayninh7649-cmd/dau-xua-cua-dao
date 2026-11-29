@@ -139,6 +139,22 @@ test('trash and restore all nine kinds without removing content or changing IDs'
   assert.ok((await call('GET',kind+'?limit=50')).body.data.some(r=>r.id===id));
  }
 });
+test('separate compact professor list filters before pagination and shares immutable person identity',async()=>{
+ const compact=await call('POST','people',{fields:{full_name:'THƯỢNG KIỂM THỬ THANH',rank:'Giáo Sư',branch:'Cửu Trùng Đài',summary:'HỒ SƠ GIÁO SƯ RÚT GỌN\nPhái: Thượng'}});
+ assert.equal(compact.status,201,JSON.stringify(compact.body));
+ const id=compact.body.data.id;
+ const preview=await call('GET','people/'+id+'/code-preview');assert.match(preview.body.candidate,/^CS-CTD\.GS-/);
+ const assigned=await call('POST','people/'+id+'/assign-code',{code:preview.body.candidate,version:preview.body.version,confirmed:true});
+ assert.equal(assigned.status,200);
+ const quick=await call('GET','people?profile=quick&limit=1');
+ assert.equal(quick.status,200);assert.equal(quick.body.data[0].id,id);
+ const full=await call('GET','people?profile=full&limit=50');
+ assert.ok(full.body.data.length);assert.ok(full.body.data.every(row=>row.id!==id));
+ const upgraded=await call('PATCH','people/'+id,{version:assigned.body.version,fields:{summary:'Tiểu sử đầy đủ',biography:'Công nghiệp hành Đạo'}});
+ assert.equal(upgraded.status,200);assert.equal(upgraded.body.data.id,id);assert.equal(upgraded.body.data.archive_code,assigned.body.code);
+ assert.ok(!(await call('GET','people?profile=quick&limit=50')).body.data.some(row=>row.id===id));
+ assert.ok((await call('GET','people?profile=full&limit=50')).body.data.some(row=>row.id===id));
+});
 test('document dates preserve historical wording without Gregorian coercion',async()=>{
  const created=await call('POST','documents',{fields:{title:'Văn kiện thử niên đại',document_date:'Rằm tháng 10 năm Bính Dần (1926)'}});
  assert.equal(created.status,201,JSON.stringify(created.body));
