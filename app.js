@@ -455,7 +455,7 @@ function videoSource(raw){
   }
   function quickProfessor(record){return String(record?.summary||'').startsWith('HỒ SƠ GIÁO SƯ RÚT GỌN\n')||record?.summary==='HỒ SƠ GIÁO SƯ RÚT GỌN';}
   function professorSheet(record,visual){
-    const info={};for(const line of String(record.summary||'').split('\n').slice(1)){const at=line.indexOf(': ');if(at>=0)info[line.slice(0,at)]=line.slice(at+2)}
+    const info={};const lines=String(record.summary||'').split('\n').slice(1);for(let n=0;n<lines.length;n++){const line=lines[n],at=line.indexOf(': ');if(at<0)continue;const key=line.slice(0,at);if(key==='Ghi chú'){info[key]=[line.slice(at+2),...lines.slice(n+1)].join('\n');break}info[key]=line.slice(at+2)}
     const death=record.date_notes||info['Qui vị']||(record.death_solar_date?record.death_solar_date.split('-').reverse().join('/'):'');
     const values=[['Thánh danh',record.full_name],['Thế danh',record.secular_name],['Năm sanh',record.years],['Quê quán',record.birthplace],['Qui vị',death],['An táng tại',info['An táng tại']],['Phái',info['Phái']],['Ghi chú',info['Ghi chú']]];
     const photo=record.image_url?visual:'<div class="detail-cover"><div class="gdd-professor-placeholder">Ảnh chơn dung hoặc bia mộ</div></div>';
