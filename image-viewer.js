@@ -147,7 +147,7 @@
   // A single ordered sequence per article: primary cover, extra covers, attachments.
   // Never join separate articles, QR artwork, video posters or PDF/Word tiles.
   const recordScope='#detail-content,#gdd-memorial-dialog-body,#gdd-radio-description,[data-calendar-attachment-id]';
-  const primarySelector=':scope > .detail-cover img,:scope > .gdd-memorial-detail-image,:scope > img,:scope > .gdd-cal-qui-vi-entry > img';
+  const primarySelector=':scope > .gdd-professor-sheet .detail-cover img,:scope > .detail-cover img,:scope > .gdd-memorial-detail-image,:scope > img,:scope > .gdd-cal-qui-vi-entry > img';
   function imageSequence(img) {
     if(!(img instanceof HTMLImageElement))return [];
     const owner=img.closest(recordScope);
@@ -402,7 +402,7 @@
       }
       // Mọi ảnh bìa chỉ có nút xem toàn màn hình; dọn nút tải cũ ở tất cả chuyên mục.
       detail.querySelectorAll('.gdd-image-actions [data-gdd-image-save]').forEach(button=>button.remove());
-      const cover=detail.querySelector(':scope > .detail-cover');
+      const cover=detail.querySelector(':scope > .detail-cover,:scope > .gdd-professor-sheet .detail-cover');
       const img=cover?.querySelector('img');
       if(!img)return;
       let bar=cover.nextElementSibling?.classList.contains('gdd-image-actions')?cover.nextElementSibling:null;
