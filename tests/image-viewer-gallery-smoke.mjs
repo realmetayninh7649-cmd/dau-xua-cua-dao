@@ -117,6 +117,18 @@ try {
       });
       assert.equal(await page.locator('#detail-content .gdd-image-actions [data-gdd-image-save]').count(),0,label+': no person cover download button');
       assert.equal(await page.locator('#detail-content .gdd-image-actions [data-gdd-image-show]').count(),1,label+': full screen view kept');
+      // Professor sheet: action must stay inside photo column, never occupy the information column.
+      await page.evaluate(()=>{
+        const detail=document.getElementById('detail-content');
+        detail.dataset.gddKind='people';
+        detail.innerHTML='<section class="gdd-professor-sheet"><header><h3>TIỂU SỬ TÓM TẮT GIÁO SƯ</h3></header><div class="gdd-professor-sheet-grid"><div class="gdd-professor-photo-column"><div class="detail-cover"><img src="/logo.png" alt="Ảnh bia mộ"></div></div><dl><div><dt>Thánh danh: </dt><dd>THƯỢNG LƯU THANH</dd></div></dl></div></section>';
+      });
+      await page.waitForFunction(()=>!!document.querySelector('.gdd-professor-photo-column [data-gdd-image-show]'));
+      assert.equal(await page.locator('.gdd-professor-sheet-grid > *').count(),2,label+': precisely two columns');
+      assert.equal(await page.locator('.gdd-professor-sheet-grid > .gdd-image-actions').count(),0,label+': no misplaced action');
+      await page.evaluate(()=>document.querySelector('.gdd-professor-photo-column [data-gdd-image-show]').click());
+      await page.locator('#gdd-image-viewer').waitFor({state:'visible'});
+      await page.locator('#gdd-image-close').click();
       // Trình xem ở mục Hình ảnh: nút phóng to được giữ, nút tải dưới ảnh chính biến mất.
       await page.evaluate(()=>{
         const detail=document.getElementById('detail-content');

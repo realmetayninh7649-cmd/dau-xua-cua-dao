@@ -458,7 +458,8 @@ function videoSource(raw){
     const info={};for(const line of String(record.summary||'').split('\n').slice(1)){const at=line.indexOf(': ');if(at>=0)info[line.slice(0,at)]=line.slice(at+2)}
     const death=record.date_notes||info['Qui vị']||(record.death_solar_date?record.death_solar_date.split('-').reverse().join('/'):'');
     const values=[['Thánh danh',record.full_name],['Thế danh',record.secular_name],['Năm sanh',record.years],['Quê quán',record.birthplace],['Qui vị',death],['An táng tại',info['An táng tại']],['Phái',info['Phái']],['Ghi chú',info['Ghi chú']]];
-    return '<section class="gdd-professor-sheet" aria-label="Tiểu sử tóm tắt Giáo Sư"><h3>TIỂU SỬ TÓM TẮT GIÁO SƯ</h3><div class="gdd-professor-sheet-grid">'+visual+'<dl>'+values.map(([k,v])=>'<div><dt>'+escape(k)+'</dt><dd>'+escape(v||'—')+'</dd></div>').join('')+'</dl></div><small>Hồ sơ sơ khởi · Đang tiếp tục sưu tầm và bổ sung tư liệu.</small></section>';
+    const photo=record.image_url?visual:'<div class="detail-cover"><div class="gdd-professor-placeholder">Ảnh chơn dung hoặc bia mộ</div></div>';
+    return '<section class="gdd-professor-sheet" aria-label="Tiểu sử tóm tắt Giáo Sư"><header><span>HỒ SƠ ĐẠO SỬ</span><h3>TIỂU SỬ TÓM TẮT GIÁO SƯ</h3><h4>'+escape(record.full_name)+'</h4></header><div class="gdd-professor-sheet-grid"><div class="gdd-professor-photo-column">'+photo+'</div><dl>'+values.filter(([k,v])=>k!=='Ghi chú'||String(v||'').trim()).map(([k,v])=>'<div><dt>'+escape(k)+': </dt><dd>'+escape(v||'Chưa cập nhật')+'</dd></div>').join('')+'</dl></div><footer><small>Hồ sơ sơ khởi – Đang tiếp tục sưu tầm và bổ sung tư liệu.</small><button type="button" data-close="detail" class="gdd-professor-close">Đóng hồ sơ</button></footer></section>';
   }
   function openDetail(kind,record,updateHash=true){
     if(!record)return;
@@ -519,6 +520,7 @@ function videoSource(raw){
       <button class="btn btn-primary" type="button" data-gdd-qr-download>Tải mã QR PNG</button>
       <button class="btn btn-outline" type="button" data-gdd-qr-copy>Sao chép liên kết</button>
       <small class="gdd-archive-qr-status" data-gdd-qr-status></small></div></div></section>`:'';
+    $('#detail-content').classList.toggle('gdd-compact-professor-detail',compact);
     $('#detail-content').innerHTML=`<div class="eyebrow">${escape(sectionNames[kind])}</div><h2 class="detail-title">${escape(title)}</h2><p class="detail-meta">${escape(subtitle)}</p>${compact?'':dateNotes}${archivePanel}${compact?professorSheet(record,visual):visual}${['people','posts'].includes(kind)?statusTag(record):''}${summary?`<p class="detail-summary">${linkedText(summary)}</p>`:''}${person?`<p class="detail-meta">Hồ sơ liên quan: ${escape(person.full_name)}</p>`:''}<div class="detail-body">${compact&&!body?'':linkedText(body||'Nội dung đang được bổ sung.')}</div>${galleryMarkup}${pdfFileLink}${seoLink}<div class="detail-source"><strong>NGUỒN TƯ LIỆU & GHI CHÚ</strong>${linkedText(record.sources||'Chưa cập nhật nguồn tư liệu.')}</div>${state.admin?`<p><button class="btn btn-outline" type="button" data-edit-kind="${escape(kind)}" data-edit-id="${escape(record.id)}">Chỉnh sửa tư liệu</button></p>`:''}`;
     // Chỉ tải ảnh có dấu đối với hồ sơ Chức sắc; không đổi dữ liệu hoặc file gốc.
     if(seoHref){

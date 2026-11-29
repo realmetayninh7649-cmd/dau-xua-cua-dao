@@ -413,7 +413,7 @@
       if(!bar.querySelector('[data-gdd-image-show]')){
         const show=document.createElement('button');
         show.type='button';show.className='gdd-image-action';
-        show.dataset.gddImageShow='1';show.textContent='⤢ Xem ảnh toàn màn hình';
+        show.dataset.gddImageShow='1';show.textContent=cover.closest('.gdd-professor-photo-column')?'⤢ Xem ảnh':'⤢ Xem ảnh toàn màn hình';show.setAttribute('aria-label','Xem ảnh toàn màn hình');
         show.addEventListener('click',()=>openImage(img.currentSrc||img.src,imgTitle(img),
           detail.dataset.gddKind==='people',img,isMediaDetail()));
         bar.append(show);
