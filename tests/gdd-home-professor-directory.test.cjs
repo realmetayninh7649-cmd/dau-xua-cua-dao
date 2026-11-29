@@ -46,3 +46,15 @@ test('professor crown watermark is local, decorative and scoped to the homepage 
  assert.ok(source.includes('opacity:.20;pointer-events:none;z-index:-1'));
  assert.ok(source.includes('background:rgba(255,253,248,.57)'));
 });
+
+test('compact professor sheet displays entered age without inventing missing ages',()=>{
+ const source=readFileSync('app.js','utf8');
+ const a=source.indexOf('function professorSheet(record,visual)'),b=source.indexOf('function openDetail(',a);
+ assert.ok(a>=0&&b>a);
+ const context={escape:x=>String(x??''),result:null,record:{full_name:'Giáo Sư kiểm thử',summary:'HỒ SƠ GIÁO SƯ RÚT GỌN\nHưởng thọ: 75\nGhi chú: Tư liệu'}};
+ new Script(source.slice(a,b)+'\nresult=professorSheet(record,"");').runInNewContext(context);
+ assert.match(context.result,/Hưởng thọ: <\/dt><dd>75 tuổi<\/dd>/);
+ context.record.summary='HỒ SƠ GIÁO SƯ RÚT GỌN\nGhi chú: Tư liệu';
+ new Script(source.slice(a,b)+'\nresult=professorSheet(record,"");').runInNewContext(context);
+ assert.doesNotMatch(context.result,/Hưởng thọ/);
+});
