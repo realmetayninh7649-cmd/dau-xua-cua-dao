@@ -182,7 +182,9 @@ try{
   assert.equal(await page.locator('#work-fields label').count()>0,true,'draft form must be populated');
   const picker=page.locator('#work-branch-rank-picker');
   assert.equal(await picker.count(),1);
-  assert.equal(await page.locator('#work-field-secular_name,#work-field-years,#work-field-birthplace').count(),0);
+  assert.equal(await page.locator('#work-field-secular_name').count(),1,'Thế danh is available for the roster export');
+  assert.equal(await page.locator('#work-field-years,#work-field-birthplace').count(),0);
+  assert.equal(await page.locator('a[href="/admin/people-export"]').count(),1,'administrator roster shortcut');
   assert.equal(await page.locator('#work-field-branch').isVisible(),false);
   assert.equal(await page.locator('#work-field-rank').isVisible(),false);
   await picker.selectOption({label:'Hiệp Thiên Đài – Hộ Pháp'});
