@@ -1,3 +1,4 @@
+import {PEOPLE_EXPORT_HTML,PEOPLE_EXPORT_CSS,PEOPLE_EXPORT_JS,readPeopleExport} from './people-export.mjs';
 import {publishDailyMemorials,MEMORIAL_CRONS} from './daily-memorial.mjs';
 import {MANIFEST,ICON_SVG,iconPng} from './admin-app.mjs';
 import {handleResearch,collectResearch,collectCategory,RESEARCH_CRONS} from './research.mjs';
@@ -265,6 +266,14 @@ export default {
    // Validate runtime identity on EVERY admin page and data endpoint.
    if(!await isAdministrator(env,ctx))
      return json({authenticated:false,error:'unauthorized'},403);
+   if(path==='/admin/people-export')return reply(PEOPLE_EXPORT_HTML,200,'text/html; charset=utf-8',{'Content-Security-Policy':"default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",'X-Frame-Options':'DENY'});
+   if(path==='/admin/people-export.css')return reply(PEOPLE_EXPORT_CSS,200,'text/css; charset=utf-8');
+   if(path==='/admin/people-export.js')return reply(PEOPLE_EXPORT_JS,200,'application/javascript; charset=utf-8');
+   if(path==='/api/v1/admin/people-export'){
+     if(!env.DB)return json({error:'database_unconfigured'},503);
+     try{return json(await readPeopleExport(env.DB));}
+     catch{return json({error:'people_export_unavailable'},503);}
+   }
    if(path==='/admin/research')return reply(RESEARCH_HTML,200,'text/html; charset=utf-8',{'Content-Security-Policy':"default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",'X-Frame-Options':'DENY'});
    if(path==='/admin/research.css')return reply(RESEARCH_CSS,200,'text/css; charset=utf-8');
    if(path==='/admin/research.js')return reply(RESEARCH_JS,200,'application/javascript; charset=utf-8');

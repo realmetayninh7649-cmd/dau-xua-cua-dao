@@ -42,6 +42,7 @@ export const ADMIN_HTML=`<!doctype html>
   <button id="admin-home-drafts" type="button">Bản nháp</button>
   <button id="admin-home-trash" type="button">Thùng rác</button>
   <button id="admin-home-r2" type="button">Dung lượng R2</button>
+  <a class="gdd-people-export-link" href="/admin/people-export">↓ Xuất danh sách Chức Sắc</a>
  </div>
  <p id="admin-home-storage" role="status" aria-live="polite"></p>
  <details class="admin-install-help"><summary>Ghim ứng dụng trên iPhone</summary><p>Safari → Chia sẻ → Thêm vào màn hình chính. Đặt tên Quản trị Đạo sử. Dùng cùng một biểu tượng cho mọi bản cập nhật. Đăng nhập Cloudflare Access khi được yêu cầu.</p></details>
@@ -194,7 +195,7 @@ export const ADMIN_CSS=`
 .admin-home-grid button span{font-size:1.6rem;line-height:1;color:#997a44}
 .admin-home-grid button[aria-pressed=true],.admin-home-tools button[aria-pressed=true]{border-color:#214c3d;background:#e3eee5;box-shadow:inset 0 0 0 1px #214c3d}
 .admin-home-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:9px}
-.admin-home-tools button{padding:7px 3px;font-size:.78rem;font-weight:600;min-height:44px}
+.admin-home-tools button{padding:7px 3px;font-size:.78rem;font-weight:600;min-height:44px}.admin-home-tools .gdd-people-export-link{grid-column:1/-1;display:flex;justify-content:center;align-items:center;min-height:44px;text-decoration:none;border:1px solid #bca77b;border-radius:8px;background:#f8f5ed;color:#214c3d;font-weight:650;font-size:.88rem;padding:8px}
 #admin-home-storage{font-size:.84rem;margin:6px 0;overflow-wrap:anywhere}#admin-home-storage:empty{display:none}
 .admin-install-help{font-size:.81rem;color:#637168;margin-top:8px}.admin-install-help summary{cursor:pointer}.admin-install-help p{margin:6px 0}
 @media(min-width:700px){.admin-home-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
@@ -782,7 +783,7 @@ async function workWrite(path,method,payload){
 }
 // D1 WORKING EDITOR. All fields use DOM textContent/value; no unsafe HTML insertion.
 const workFields={
- people:['full_name','branch','rank','subgroup','gender','date_notes','death_lunar_day','death_lunar_month','death_lunar_leap','death_solar_date','summary','biography','sources','image_url','verified','published','sort_order'],
+ people:['full_name','secular_name','branch','rank','subgroup','gender','date_notes','death_lunar_day','death_lunar_month','death_lunar_leap','death_solar_date','summary','biography','sources','image_url','verified','published','sort_order'],
  posts:['title','category','summary','body','sources','person_id','cover_url','verified','published'],
  media:['title','category','caption','sources','image_url','person_id','published'],
  videos:['title','summary','body','video_url','cover_url','sources','person_id','published'],

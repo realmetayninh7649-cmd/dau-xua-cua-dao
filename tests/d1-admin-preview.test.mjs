@@ -273,3 +273,17 @@ test('auto memorial accepts approved legacy previews and rejects arbitrary origi
  assert.equal(portraitPreview('https://gwpdgubxoquhrfbolftq.supabase.co/storage/v1/object/public/dao-su-images/'+name),'https://gdd-r2-gateway.realmetayninh7649.workers.dev/v1/legacy-preview/'+name+'.webp');
  assert.equal(portraitPreview('https://example.org/private.jpg'),null);
 });
+
+test('administrator people export is read-only, private, and preserves stored fields',async()=>{
+ const {readPeopleExport,filterPeople,buildPeopleDocx,PEOPLE_EXPORT_JS}=await import('../workers/gdd-d1-admin/src/people-export.mjs');
+ const rows=[{id:'1',full_name:'THÁI KHÝ THANH',secular_name:'Lâm Tài Khý',rank:'Quyền Thái Chánh Phối Sư',branch:'Cửu Trùng Đài',gender:'Nam'},{id:'2',full_name:'HƯƠNG MAI',secular_name:null,rank:'Giáo Hữu',branch:'Cửu Trùng Đài',gender:'Nữ'}];
+ const mock={prepare(sql){assert.match(sql,/^SELECT /);assert.match(sql,/published=1/);assert.match(sql,/gdd_editor_trash/);return {all:async()=>({results:rows})}}};
+ const result=await readPeopleExport(mock);assert.equal(result.count,2);assert.equal(result.data.find(r=>r.id==='2').secular_name,'');
+ assert.equal(filterPeople(result.data,{search:'Lam Tai Khy'}).length,1);assert.equal(filterPeople(result.data,{gender:'Nữ'}).length,1);
+ for(const path of ['/admin/people-export','/admin/people-export.js','/api/v1/admin/people-export'])assert.equal((await call(path,{ctx:{}})).res.status,403);
+ assert.equal((await call('/admin/people-export')).res.status,200);
+ const response=await call('/api/v1/admin/people-export',{env:{...vars,DB:mock}});assert.equal(response.body.count,2);assert.match(response.res.headers.get('Cache-Control'),/no-store/);
+ new Script(PEOPLE_EXPORT_JS);
+ const file=await buildPeopleDocx(result.data,'Ngày xuất: 29/11/2026').arrayBuffer();const bytes=Buffer.from(file);
+ assert.equal(bytes.readUInt32LE(0),0x04034b50);assert.equal(bytes.readUInt32LE(bytes.length-22),0x06054b50);assert.ok(bytes.includes(Buffer.from('word/document.xml')));assert.ok(bytes.includes(Buffer.from('Lâm Tài Khý')));assert.ok(bytes.includes(Buffer.from('THÁI KHÝ THANH')));assert.ok(bytes.includes(Buffer.from('w:tblHeader')));
+});
