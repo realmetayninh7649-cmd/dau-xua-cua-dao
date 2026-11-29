@@ -1,14 +1,14 @@
 {
   "ok": true,
   "source": "public-published-dated-D1-only",
-  "generated_at": "2026-11-28T19:59:55.818Z",
+  "generated_at": "2026-11-29T20:02:17.942Z",
   "years": [
     2026,
     2036
   ],
-  "people_records": 45,
+  "people_records": 58,
   "manual_records": 0,
-  "count": 935,
+  "count": 1078,
   "upcoming": [
     {
       "name": "PHỐI SƯ THƯỢNG TÔNG THANH  (1863-1933)",
@@ -30,6 +30,17 @@
       "lunarCanChi": "Bính Ngọ",
       "type": "person",
       "verified": true,
+      "basis": "lunar"
+    },
+    {
+      "name": "THƯỢNG LƯU THANH",
+      "rank": "Giáo Sư",
+      "solar": "2026-12-07",
+      "lunar": "29/10/2026",
+      "lunarYear": 2026,
+      "lunarCanChi": "Bính Ngọ",
+      "type": "person",
+      "verified": false,
       "basis": "lunar"
     },
     {
@@ -103,17 +114,6 @@
       "lunarYear": 2026,
       "lunarCanChi": "Bính Ngọ",
       "type": "ritual",
-      "basis": "lunar"
-    },
-    {
-      "name": "SƠ LƯỢC TIỂU SỬ ĐẠO NHƠN HUỲNH QUANG CHIÊU (1899 – 1981)",
-      "rank": "Đạo Nhơn",
-      "solar": "2027-01-12",
-      "lunar": "05/12/2026",
-      "lunarYear": 2026,
-      "lunarCanChi": "Bính Ngọ",
-      "type": "person",
-      "verified": false,
       "basis": "lunar"
     }
   ]
