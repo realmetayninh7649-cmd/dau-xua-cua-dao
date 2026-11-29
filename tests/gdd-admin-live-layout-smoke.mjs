@@ -285,6 +285,12 @@ try{
   }
   await page.locator('#work-burial-place').fill('Tây Ninh');
   assert.equal(await page.locator('#work-burial-preset').inputValue(),'');
+  const notes=page.locator('#work-professor-notes');
+  assert.equal(await notes.evaluate(el=>el.tagName),'TEXTAREA');
+  assert.ok((await notes.boundingBox()).height>=120);
+  await notes.fill('Ghi chú dòng 1\nGhi chú dòng 2: tư liệu');
+  assert.ok((await page.locator('#work-field-summary').inputValue()).includes('Ghi chú: Ghi chú dòng 1\nGhi chú dòng 2: tư liệu'));
+  assert.equal(await page.evaluate(()=>quickProfessorData(document.getElementById('work-field-summary').value)['Ghi chú']),'Ghi chú dòng 1\nGhi chú dòng 2: tư liệu');
   assert.match(await page.locator('#work-field-summary').inputValue(),/An táng tại: Tây Ninh/);
   assert.equal(await page.locator('#work-quick-next').isVisible(),true);
   assert.equal(await page.locator('#work-quick-professor').getAttribute('aria-pressed'),'true');
