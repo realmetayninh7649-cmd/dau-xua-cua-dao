@@ -1355,7 +1355,17 @@ function workBuild(kind,record){
    const l=document.createElement('label'),input=document.createElement(key==='Phái'?'select':'input');l.textContent=caption;
    if(key==='Phái')workSelectFill(input,['Thái','Thượng','Ngọc','Nữ'],info[key]||'','Chưa xác định');
    else{input.type='text';input.value=info[key]||'';input.maxLength=key==='Ghi chú'?1000:220}
-   inputs.set(key,input);l.append(input);form.append(l);
+   inputs.set(key,input);
+   if(key==='An táng tại'){
+    const choices=['Cực Lạc Thái Bình','Cực Lạc Thổ Phận Đạo Đệ Tứ','Cực Lạc Long Hoa','Nghĩa Trang Cây Chò'];
+    const select=document.createElement('select');select.id='work-burial-preset';select.setAttribute('aria-label','Chọn nơi an táng có sẵn');
+    workSelectFill(select,choices,choices.includes(input.value)?input.value:'','Chọn nơi an táng hoặc nhập bên dưới');
+    select.addEventListener('change',()=>{if(select.value){input.value=select.value;input.dispatchEvent(new Event('input',{bubbles:true}))}});
+    input.id='work-burial-place';input.placeholder='Nhập nơi an táng khác nếu cần';input.setAttribute('aria-label','An táng tại – nhập tự do');
+    input.addEventListener('input',()=>{select.value=choices.includes(input.value)?input.value:''});
+    l.append(select);
+   }
+   l.append(input);form.append(l);
   }
   const sync=()=>{summary.value=quickProfessorMarker+'\\n'+[...inputs].map(([key,input])=>key+': '+input.value.trim().replace(/[\\r\\n]+/g,' ')).join('\\n');workKeepPhotoDraft()};
   for(const input of inputs.values())input.addEventListener('input',sync);

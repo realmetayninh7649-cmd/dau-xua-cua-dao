@@ -277,7 +277,14 @@ try{
   assert.equal(await page.locator('#work-field-branch').inputValue(),'Cửu Trùng Đài');
   assert.equal(await page.locator('#work-record-access').getAttribute('data-ready'),'yes');
   await page.locator('#work-field-full_name').fill('NGỌC KIỂM THANH');
-  await page.locator('.quick-professor-fields label').filter({hasText:'An táng tại'}).locator('input').fill('Tây Ninh');
+  assert.deepEqual(await page.locator('#work-burial-preset option').evaluateAll(options=>options.map(o=>o.value).filter(Boolean)),['Cực Lạc Thái Bình','Cực Lạc Thổ Phận Đạo Đệ Tứ','Cực Lạc Long Hoa','Nghĩa Trang Cây Chò']);
+  for(const place of ['Cực Lạc Thái Bình','Cực Lạc Thổ Phận Đạo Đệ Tứ','Cực Lạc Long Hoa','Nghĩa Trang Cây Chò']){
+   await page.locator('#work-burial-preset').selectOption(place);
+   assert.equal(await page.locator('#work-burial-place').inputValue(),place);
+   assert.ok((await page.locator('#work-field-summary').inputValue()).includes('An táng tại: '+place));
+  }
+  await page.locator('#work-burial-place').fill('Tây Ninh');
+  assert.equal(await page.locator('#work-burial-preset').inputValue(),'');
   assert.match(await page.locator('#work-field-summary').inputValue(),/An táng tại: Tây Ninh/);
   assert.equal(await page.locator('#work-quick-next').isVisible(),true);
   assert.equal(await page.locator('#work-quick-professor').getAttribute('aria-pressed'),'true');
