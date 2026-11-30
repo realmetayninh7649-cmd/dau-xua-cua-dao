@@ -103,7 +103,9 @@ test('expanded directory supports three agencies, ranked sections and legacy pro
  assert.ok(ctx.result.indexOf('GIÁO SƯ')<ctx.result.indexOf('GIÁO HỮU'));
  assert.match(ctx.result,/THÁI GIÁO HỮU/);assert.match(ctx.result,/NGỌC GIÁO SƯ/);assert.equal((ctx.result.match(/<details /g)||[]).length,2);assert.doesNotMatch(ctx.result,/ open>/);
  ctx.rows=[{id:'3',rank:'Đạo Nhơn',full_name:'A'},{id:'4',rank:'Hiền Nhơn',full_name:'B'}];
- new Script(source.slice(start,end)+'\nresult=directoryMarkup(rows,"Phước Thiện",p=>p.id);').runInNewContext(ctx);
+ const second={rows:ctx.rows,norm,esc:ctx.esc,result:''};
+ new Script(source.slice(start,end)+'\nresult=directoryMarkup(rows,"Phước Thiện",p=>p.id);').runInNewContext(second);
+ ctx.result=second.result;
  assert.ok(ctx.result.indexOf('HIỀN NHƠN')<ctx.result.indexOf('ĐẠO NHƠN'));assert.doesNotMatch(ctx.result,/CHƯA XÁC ĐỊNH PHÁI/);
  const a=app.indexOf('function professorSheet(record,visual)'),b=app.indexOf('function openDetail(',a);
  const page={escape:x=>String(x??''),record:{rank:'Đạo Nhơn',branch:'Phước Thiện',full_name:'A',summary:'HỒ SƠ CHỨC SẮC RÚT GỌN'},result:''};
