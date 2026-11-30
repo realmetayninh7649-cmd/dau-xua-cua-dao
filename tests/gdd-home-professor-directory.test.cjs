@@ -80,3 +80,15 @@ test('contribution form accepts multiple files and prepares each image before po
  assert.match(optimizer,/blob\.size<=target/);
  new Script(source);new Script(optimizer);
 });
+
+test('phái counts represent the entire published directory, not the two visible names per group',()=>{
+ const source=readFileSync('gdd-people-organizer.js','utf8');
+ const a=source.indexOf('const professorPhaiOrder='),b=source.indexOf('  function setRank(value)',a);
+ const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().trim();
+ const all=[...['Thái','Thượng','Ngọc','Nữ'].flatMap((p,j)=>Array.from({length:j+3},(_,i)=>({id:j+'-'+i,full_name:p+' '+i,summary:'HỒ SƠ GIÁO SƯ RÚT GỌN\nPhái: '+p,published:true})))];
+ const ctx={norm,esc:x=>String(x??''),all,result:''};
+ new Script(source.slice(a,b)+'\nresult=professorGroupMarkup(professorGroups(all).flatMap(g=>g.rows.slice(0,2)),p=>"<button>"+p.id+"</button>",all);').runInNewContext(ctx);
+ assert.deepEqual([...ctx.result.matchAll(/class="gdd-professor-phai-count">(\d+) hồ sơ/g)].map(m=>+m[1]),[3,4,5,6]);
+ assert.equal((ctx.result.match(/<button>/g)||[]).length,8);
+ assert.ok(source.includes('professorGroupMarkup(visible,sourceMarkup,arr.filter(p=>p.published))'));
+});
