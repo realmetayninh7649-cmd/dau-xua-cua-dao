@@ -23,6 +23,7 @@
   .gdd-professor-filters{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.gdd-professor-filters button,.gdd-professor-filters select{border:1px solid #c9bea3;background:#fffdf7;color:#234d3e;padding:9px 13px;border-radius:5px;min-height:42px;font:600 12px system-ui}.gdd-professor-filters button[aria-pressed=true]{background:#234d3e;color:white}.gdd-professor-name{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:8px;background:#fffdf7;border:1px solid #c9bea3;border-radius:6px;color:#234d3e;padding:12px 15px;width:100%;font:600 14px 'Noto Serif',Georgia,serif}.gdd-professor-name small{display:block;color:#857859;font:12px system-ui;margin-top:5px}.gdd-compact-professor-detail>.eyebrow,.gdd-compact-professor-detail>.detail-title,.gdd-compact-professor-detail>.detail-meta{display:none}.gdd-professor-sheet{border:1px solid #b9a47b;background:#fffdf7;padding:clamp(12px,3vw,22px);margin:12px 0;color:#234d3e;border-radius:7px}.gdd-professor-sheet header{text-align:center;margin:0 0 18px;padding:0}.gdd-professor-sheet header>span{display:block;color:#968361;font:500 12px/1.5 'Be Vietnam Pro',system-ui,sans-serif;letter-spacing:.05em}.gdd-professor-sheet h3,.gdd-professor-sheet h4{margin:7px 0 0;color:#234d3e;font:700 clamp(15px,3.9vw,20px)/1.4 'Be Vietnam Pro',system-ui,sans-serif;overflow-wrap:anywhere}.gdd-professor-sheet h4{font-size:clamp(18px,4.6vw,25px);margin-top:9px}.gdd-professor-sheet-grid{display:grid;grid-template-columns:minmax(0,30%) minmax(0,1fr);align-items:start;gap:clamp(9px,3vw,18px)}.gdd-professor-photo-column{grid-column:1;grid-row:1;min-width:0;display:flex;flex-direction:column;gap:6px}.gdd-professor-sheet .detail-cover{margin:0!important;min-width:0!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;aspect-ratio:auto;overflow:hidden;border:1px solid #c9bea3;border-radius:5px;background:#eae5d8}.gdd-professor-sheet .detail-cover img{display:block;width:100%!important;height:auto!important;max-height:none!important;object-fit:contain}.gdd-professor-placeholder{padding:12px 4px;aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;text-align:center;color:#968361;font:400 12px/1.5 system-ui,sans-serif}.gdd-professor-sheet .gdd-image-actions{margin:0!important;display:flex;justify-content:center;min-width:0}.gdd-professor-sheet .gdd-image-action{width:100%;min-width:0;white-space:normal;padding:6px 3px!important;font-size:10px!important;line-height:1.4}.gdd-professor-sheet dl{grid-column:2;grid-row:1;margin:0!important;min-width:0;width:100%;font:400 clamp(12px,3.6vw,16px)/1.6 'Be Vietnam Pro',system-ui,sans-serif;color:#30463c}.gdd-professor-sheet dl div{display:block;padding:0;margin:0 0 8px;border:0;overflow-wrap:anywhere}.gdd-professor-sheet dt,.gdd-professor-sheet dd{display:inline;margin:0!important;font:inherit;color:inherit}.gdd-professor-sheet dt{font-weight:700}.gdd-professor-sheet dd{white-space:pre-line}.gdd-professor-sheet footer{margin-top:16px;padding-top:14px;border-top:1px solid #d4c9b2}.gdd-professor-sheet footer small{display:block;color:#81704f;font:400 12px/1.65 'Be Vietnam Pro',system-ui,sans-serif}.gdd-professor-contribute{margin-top:14px;padding:13px 0 12px;border-top:1px solid #b59a65;border-bottom:1px solid #d4c9b2;color:#665d4c}.gdd-professor-contribute h5{font:700 13px/1.5 'Be Vietnam Pro',system-ui,sans-serif;color:#234d3e;text-align:center;margin:0 0 10px}.gdd-professor-contribute p{font:400 12px/1.8 'Be Vietnam Pro',system-ui,sans-serif;margin:0 0 12px}.gdd-professor-contribute-btn{display:block;width:100%;min-height:44px;padding:9px;border:1px solid #b59a65;background:#f1e9d8;color:#234d3e;border-radius:5px;font:650 12px/1.5 system-ui,sans-serif;cursor:pointer}.gdd-professor-contribute small{text-align:center;margin-top:8px}.gdd-contribution-profile{display:grid;gap:8px;padding:12px;border:1px solid #b59a65;background:#f8f4e9;border-radius:6px;color:#234d3e}.gdd-contribution-profile[hidden]{display:none!important}.gdd-contribution-profile small,.gdd-contribution-profile span{font-size:12px;color:#89734e}.gdd-contribution-profile button{min-height:42px;border:1px solid #c9bea3;background:#fffdf8;border-radius:5px;color:#234d3e}.gdd-professor-close{display:block;margin:15px auto 0;padding:10px 15px;border:0;background:transparent;color:#234d3e;font:600 15px/1.5 system-ui,sans-serif;min-height:44px;cursor:pointer}
   .gdd-home-professor-directory{position:relative;isolation:isolate;overflow:hidden;margin-top:12px;padding:14px 8px 8px;border-top:1px solid #d7cfbb;min-width:0;background:#fbf8ef;border-radius:0 0 5px 5px}.gdd-home-professor-directory::before{content:"";position:absolute;inset:0;background:url("/assets/patterns/giao-su-crown-line.svg") center 46% / min(92%,420px) auto no-repeat;opacity:.20;pointer-events:none;z-index:-1}.gdd-home-professor-directory h5::after{content:"";display:block;width:48px;height:1px;margin-top:7px;background:#b59a65}.gdd-home-professor-directory h5{font:700 12px/1.4 'Be Vietnam Pro',system-ui,sans-serif;color:#967b50;letter-spacing:.045em;margin:0 0 8px}.gdd-home-professor-names{display:grid;gap:5px}.gdd-home-professor-name{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;width:100%;min-height:42px;border:1px solid #ded7c8;border-radius:4px;background:rgba(255,253,248,.57);padding:8px 10px;color:#234d3e;font:600 13px/1.4 'Noto Serif',Georgia,serif;overflow-wrap:anywhere}.gdd-home-professor-name:hover,.gdd-home-professor-name:focus-visible{background:#e8eee5}.gdd-home-professor-more{width:100%;margin-top:8px;background:rgba(255,253,248,.84)}.gdd-home-people-branch:has(.gdd-home-professor-directory) .gdd-home-people-cards{flex:0 0 auto}.gdd-home-people-branch:has(.gdd-home-professor-directory) .gdd-home-person-mini{height:auto}
   .gdd-professor-phai-group{min-width:0;margin:0;padding:0}.gdd-professor-phai-group+.gdd-professor-phai-group{border-top:1px solid #b59a65;margin-top:8px;padding-top:12px}.gdd-professor-phai-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 7px;color:#967b50;font:600 12px/1.5 'Be Vietnam Pro',system-ui,sans-serif;letter-spacing:.06em}.gdd-professor-phai-count{font-size:11px;letter-spacing:0;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums;color:#967b50}.gdd-professor-phai-names{display:grid;gap:6px;min-width:0}.gdd-home-professor-names{gap:8px}#gdd-people-list:has(>.gdd-professor-phai-group){gap:8px}
+  .gdd-home-short-directory::before{background:none}.gdd-short-rank{border:1px solid #d8cfba;border-radius:6px;margin:8px 0;background:rgba(255,253,248,.62);min-width:0}.gdd-short-rank>summary{display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer;min-height:45px;padding:9px 11px;color:#234d3e;font:600 13px/1.4 'Be Vietnam Pro',system-ui,sans-serif}.gdd-short-rank>summary::-webkit-details-marker{display:none}.gdd-short-rank>summary strong{flex:1;overflow-wrap:anywhere}.gdd-short-rank>summary span{white-space:nowrap;color:#967b50;font-size:11px;font-weight:500}.gdd-short-rank>summary::after{content:"▾";color:#967b50}.gdd-short-rank[open]>summary::after{content:"▴"}.gdd-short-rank-body{position:relative;isolation:isolate;padding:10px 9px;border-top:1px solid #d8cfba}.gdd-short-rank[data-rank-key="giao su"] .gdd-short-rank-body::before{content:"";position:absolute;inset:0;background:url("/assets/patterns/giao-su-crown-line.svg") center / min(92%,420px) auto no-repeat;opacity:.20;pointer-events:none;z-index:-1}.gdd-short-agency{min-width:0;grid-column:1/-1}.gdd-short-agency h4{color:#234d3e;margin:8px 0}
   #gdd-sex-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0 20px;align-items:center}
   #gdd-sex-tabs button{font:600 13px/1.45 'Be Vietnam Pro',sans-serif;background:#fffdf8;color:#29584d;border:1px solid #d4d1c4;border-radius:6px;padding:11px 17px;min-height:43px}
   #gdd-sex-tabs button[aria-pressed="true"]{background:#174d43;color:white;border-color:#174d43}
@@ -173,17 +174,19 @@
   const totalLabel=document.createElement('span'),more=document.createElement('button');more.type='button';more.className='gdd-small-btn';foot.append(totalLabel,more);area.insertAdjacentElement('afterend',foot);
   const branchFilter=$('#branch-filter'),subgroupFilter=$('#subgroup-filter'),searchInput=$('#people-search');
   const professorFilter=document.createElement('div');professorFilter.className='gdd-professor-filters';professorFilter.setAttribute('role','group');professorFilter.setAttribute('aria-label','Phẩm vị');
-  for(const [value,label] of [['all','Tất cả phẩm vị'],['professor','Giáo Sư']]){const b=document.createElement('button');b.type='button';b.dataset.professorRank=value;b.textContent=label;professorFilter.append(b)}
+  for(const [value,label] of [['all','Tất cả phẩm vị'],['professor','Giáo Sư'],['short','Hồ sơ sơ lược']]){const b=document.createElement('button');b.type='button';b.dataset.professorRank=value;b.textContent=label;professorFilter.append(b)}
   const phai=document.createElement('select');phai.setAttribute('aria-label','Phái Giáo Sư');for(const [value,label] of [['all','Tất cả phái'],['thai','Thái'],['thuong','Thượng'],['ngoc','Ngọc'],['nu','Nữ'],['unknown','Chưa xác định']])phai.add(new Option(label,value));phai.hidden=true;professorFilter.append(phai);tabs.before(professorFilter);
   const isProfessor=p=>/(^| )giao su( |$)/.test(norm(p.rank))||/^CS-CTD[.]GS-/i.test(p.archive_code||'');
-  const isQuick=p=>String(p.summary||'').startsWith('HỒ SƠ GIÁO SƯ RÚT GỌN');
+  const isQuick=p=>['HỒ SƠ GIÁO SƯ RÚT GỌN','HỒ SƠ CHỨC SẮC RÚT GỌN'].includes(String(p.summary||'').split('\n')[0]);
   const professorPhaiOrder=[['thai','THÁI GIÁO SƯ'],['thuong','THƯỢNG GIÁO SƯ'],['ngoc','NGỌC GIÁO SƯ'],['nu','NỮ GIÁO SƯ'],['unknown','CHƯA XÁC ĐỊNH PHÁI']];
   function professorPhai(p){
     const explicit=String(p.summary||'').split('\n').find(x=>/^Phái:\s*/i.test(x));
     const value=norm(explicit?.replace(/^Phái:\s*/i,'')||'').replace(/\s+phai$/,'');
     if(professorPhaiOrder.some(([key])=>key===value&&key!=='unknown'))return value;
     if(norm(p.gender)==='nu')return 'nu';
-    const m=/^(?:giao su )?(thai|thuong|ngoc)\b/.exec(norm(p.full_name));
+    let name=norm(p.full_name),rank=norm(p.rank);
+    if(rank&&name.startsWith(rank+' '))name=name.slice(rank.length+1);
+    const m=/^(?:giao su )?(thai|thuong|ngoc)\b/.exec(name);
     return m?m[1]:'unknown';
   }
   function professorGroups(rows){
@@ -192,6 +195,41 @@
   function professorGroupMarkup(rows,renderRow,allRows=rows){
     const totals=new Map(professorGroups(allRows).map(g=>[g.key,g.rows.length]));
     return professorGroups(rows).map(group=>'<section class="gdd-professor-phai-group" data-professor-phai="'+group.key+'" aria-label="'+esc(group.label)+'"><h6 class="gdd-professor-phai-heading"><span>'+esc(group.label)+'</span><span class="gdd-professor-phai-count">'+(totals.get(group.key)??group.rows.length)+' hồ sơ</span></h6><div class="gdd-professor-phai-names">'+group.rows.map(renderRow).join('')+'</div></section>').join('');
+  }
+
+  const directoryRanks={
+    'Cửu Trùng Đài':['Giáo Tông','Chưởng Pháp','Đầu Sư','Chánh Phối Sư','Phối Sư','Giáo Sư','Giáo Hữu','Lễ Sanh','Chức Việc','Đạo Hữu','Ban Kiến Trúc'],
+    'Hiệp Thiên Đài':['Hộ Pháp','Thượng Phẩm','Thượng Sanh','Thập Nhị Thời Quân','Bộ Pháp Chánh','Bộ Nhạc','Ban Thế Đạo'],
+    'Phước Thiện':['Phật Tử','Tiên Tử','Thánh Nhơn','Hiền Nhơn','Chơn Nhơn','Đạo Nhơn','Chí Thiện','Giáo Thiện','Hành Thiện','Thính Thiện','Tân Dân','Minh Đức','Thừa Sử'],
+    'Hành chánh Đạo':['Chánh Trị Sự','Phó Trị Sự','Thông Sự','Chức Việc','Đạo Hữu']
+  };
+  function directoryRank(p,branch){
+    const r=norm(p.rank),g=norm(p.subgroup),has=x=>(' '+r+' ').includes(' '+norm(x)+' ');
+    if(branch==='Hiệp Thiên Đài'){
+      if(['Bộ Pháp Chánh','Bộ Nhạc','Ban Thế Đạo'].some(x=>g.includes(norm(x))||has(x)))return ['Bộ Pháp Chánh','Bộ Nhạc','Ban Thế Đạo'].find(x=>g.includes(norm(x))||has(x));
+      if(['Thời Quân','Chơn Quân','Bảo Pháp','Bảo Đạo','Bảo Thế','Hiến Pháp','Hiến Đạo','Hiến Thế','Khai Pháp','Khai Đạo','Khai Thế','Tiếp Pháp','Tiếp Đạo','Tiếp Thế'].some(has)&&!has('Bảo Văn Pháp Quân'))return 'Thập Nhị Thời Quân';
+    }
+    const match=(directoryRanks[branch]||[]).find(has);
+    return match||String(p.rank||'Chưa xác định phẩm vị').trim();
+  }
+  function directoryRankGroups(rows,branch){
+    const groups=new Map(),order=directoryRanks[branch]||[];
+    for(const p of rows){const label=directoryRank(p,branch),key=norm(label);if(!groups.has(key))groups.set(key,{key,label,rows:[]});groups.get(key).rows.push(p)}
+    const index=g=>{const i=order.findIndex(x=>norm(x)===g.key);return i<0?999:i};
+    return [...groups.values()].sort((a,b)=>index(a)-index(b)||a.label.localeCompare(b.label,'vi')).map(g=>({...g,rows:g.rows.sort((a,b)=>String(a.full_name||'').localeCompare(String(b.full_name||''),'vi')||String(a.id).localeCompare(String(b.id)))}));
+  }
+  function directoryMarkup(rows,branch,renderRow,opened=new Set()){
+    const groups=directoryRankGroups(rows,branch);
+    if(!groups.length)return '';
+    return '<section class="gdd-home-professor-directory gdd-home-short-directory" aria-label="Danh bộ Chức Sắc"><h5>DANH BỘ CHỨC SẮC</h5>'+groups.map(group=>{
+      const key=branch+':'+group.key;
+      const body=branch==='Cửu Trùng Đài'?professorGroups(group.rows).map(phai=>{
+        const prefix={thai:'THÁI',thuong:'THƯỢNG',ngoc:'NGỌC',nu:'NỮ'}[phai.key];
+        const label=prefix?prefix+' '+group.label.toLocaleUpperCase('vi'):'CHƯA XÁC ĐỊNH PHÁI';
+        return '<section class="gdd-professor-phai-group"><h6 class="gdd-professor-phai-heading"><span>'+esc(label)+'</span><span class="gdd-professor-phai-count">'+phai.rows.length+' hồ sơ</span></h6><div class="gdd-professor-phai-names">'+phai.rows.map(renderRow).join('')+'</div></section>';
+      }).join(''):'<div class="gdd-professor-phai-names">'+group.rows.map(renderRow).join('')+'</div>';
+      return '<details class="gdd-short-rank" data-directory-key="'+esc(key)+'" data-rank-key="'+esc(group.key)+'"'+(opened.has(key)?' open':'')+'><summary><strong>'+esc(group.label.toLocaleUpperCase('vi'))+'</strong><span>'+group.rows.length+' hồ sơ</span></summary><div class="gdd-short-rank-body">'+body+'</div></details>';
+    }).join('')+'</section>';
   }
   function setRank(value){s.selectedRank=value;s.visible=6;phai.hidden=value!=='professor';phai.value='all';renderList()}
   professorFilter.addEventListener('click',e=>{const b=e.target.closest('[data-professor-rank]');if(b)setRank(b.dataset.professorRank)});phai.addEventListener('change',()=>{s.visible=6;renderList()});
@@ -228,6 +266,7 @@
           p.rank,p.branch,p.subgroup,p.birthplace,p.summary,p.biography].join(' '));
         return terms.every(term=>haystack.includes(term));
       }
+      if(s.selectedRank==='short')return isQuick(p)&&p.published&&(branch==='all'||p.branch===branch)&&(sub==='all'||p.subgroup===sub);
       if(s.selectedRank==='professor')return isProfessor(p)&&(phai.value==='all'||professorPhai(p)===phai.value);
       // Khi không nhập từ khóa, giữ nguyên chức năng duyệt từng phân mục.
       return (branch==='all'||(p.branch||'Khác')===branch)
@@ -250,16 +289,17 @@
   };
   function renderList(){if(!s.ready)return;
     const isSearch=Boolean(norm(searchInput.value));
-    const arr=matching(),grouped=s.selectedRank==='professor'&&!isSearch,visible=grouped?professorGroups(arr).flatMap(g=>g.rows).slice(0,Math.max(30,s.visible)):arr.slice(0,s.selectedRank==='professor'?Math.max(30,s.visible):s.visible);
+    const arr=matching(),shortMode=s.selectedRank==='short'&&!isSearch,grouped=s.selectedRank==='professor'&&!isSearch,visible=shortMode?arr:grouped?professorGroups(arr).flatMap(g=>g.rows).slice(0,Math.max(30,s.visible)):arr.slice(0,s.selectedRank==='professor'?Math.max(30,s.visible):s.visible);
     professorFilter.querySelectorAll('[data-professor-rank]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.professorRank===s.selectedRank)));
-    area.innerHTML=visible.length?(grouped?professorGroupMarkup(visible,sourceMarkup,arr.filter(p=>p.published)):visible.map(sourceMarkup).join('')):
+    area.innerHTML=visible.length?(shortMode?[...new Set(visible.map(p=>p.branch||'Khác'))].sort((a,b)=>a.localeCompare(b,'vi')).map(branch=>'<section class="gdd-short-agency"><h4>'+esc(branch)+'</h4>'+directoryMarkup(visible.filter(p=>(p.branch||'Khác')===branch),branch,sourceMarkup)+'</section>').join(''):grouped?professorGroupMarkup(visible,sourceMarkup,arr.filter(p=>p.published)):visible.map(sourceMarkup).join('')):
       isSearch?'<div class="empty-state"><b>Không tìm thấy hồ sơ phù hợp.</b>Xin thử tên không dấu, Thế danh hoặc mã định danh khác.</div>':
       '<div class="empty-state"><b>Chưa có hồ sơ trong phân mục này.</b>Hãy chọn cơ quan khác hoặc kiểm tra mục Chưa phân loại.</div>';
     totalLabel.textContent=isSearch?
       `Đang hiển thị ${visible.length} / ${arr.length} kết quả toàn bộ Chức sắc (Nam, Nữ và chưa phân loại)`:
       `Đang hiển thị ${visible.length} / ${arr.length} hồ sơ ${s.selectedSex.toLowerCase()}`;
     if(s.selectedRank==='professor')totalLabel.textContent=`Đang hiển thị ${visible.length} / ${arr.length} hồ sơ Giáo Sư`;
-    more.hidden=arr.length<=(s.selectedRank==='professor'?30:6);more.textContent=arr.length>visible.length?`Xem thêm ${Math.min(s.selectedRank==='professor'?30:6,arr.length-visible.length)} hồ sơ ↗`:'Thu gọn ↑';
+    if(shortMode)totalLabel.textContent=`${arr.length} hồ sơ Chức Sắc sơ lược`;
+    more.hidden=shortMode||arr.length<=(s.selectedRank==='professor'?30:6);more.textContent=arr.length>visible.length?`Xem thêm ${Math.min(s.selectedRank==='professor'?30:6,arr.length-visible.length)} hồ sơ ↗`:'Thu gọn ↑';
     tabs.querySelectorAll('[data-gdd-sex]').forEach(b=>b.setAttribute('aria-pressed',
       String(!isSearch&&b.dataset.gddSex===s.selectedSex)));
     const unsure=sorted().filter(p=>(p.gender||'Chưa phân loại')==='Chưa phân loại').length;
@@ -271,7 +311,7 @@
   tabs.addEventListener('click',e=>{const b=e.target.closest('[data-gdd-sex]');if(b)setSex(b.dataset.gddSex)});
   more.addEventListener('click',()=>{const total=matching().length,step=s.selectedRank==='professor'?30:6;const current=Math.max(step,s.visible);s.visible=current>=total?step:current+step;renderList();});
   for(const control of [branchFilter,subgroupFilter,searchInput]){
-    control.addEventListener(control===searchInput?'input':'change',()=>{if(control!==searchInput){s.selectedRank='all';phai.hidden=true;}s.visible=6;renderList()});
+    control.addEventListener(control===searchInput?'input':'change',()=>{if(control!==searchInput&&s.selectedRank!=='short'){s.selectedRank='all';phai.hidden=true;}s.visible=6;renderList()});
   }
 
   // Giữ các phân nhóm phẩm vị cũ; chỉ thêm hai đường dẫn Nam / Nữ trong mỗi cơ quan.
@@ -345,17 +385,16 @@
     const box=document.querySelector('[data-preview-section="chuc-sac"] .gdd-preview-cards');
     if(!box||!s.ready)return;
     const ordered=sorted().filter(p=>p.published);
-    const shortProfessors=professorGroups(ordered.filter(p=>isProfessor(p)&&isQuick(p))).flatMap(g=>g.rows);
-    const homeVisible=homeProfessorExpanded?shortProfessors:professorGroups(shortProfessors).flatMap(g=>g.rows.slice(0,2));
-    const canExpand=professorGroups(shortProfessors).some(g=>g.rows.length>2);
-    const groups=homeBranches.map(branch=>{
-      const candidates=ordered.filter(p=>norm(p.branch)===norm(branch)&&!(isProfessor(p)&&isQuick(p)));
-      const rows=candidates.length<=2?candidates:
-        Array.from({length:2},(_,i)=>candidates[(homeRotationTick*2+i)%candidates.length]);
-      return {branch,rows};
+    const compact=ordered.filter(isQuick);
+    const branches=[...homeBranches,...new Set(compact.map(p=>p.branch||'Khác').filter(x=>!homeBranches.includes(x)))];
+    const groups=branches.map(branch=>{
+      const candidates=ordered.filter(p=>norm(p.branch)===norm(branch)&&!isQuick(p));
+      const rows=candidates.length<=2?candidates:Array.from({length:2},(_,i)=>candidates[(homeRotationTick*2+i)%candidates.length]);
+      return {branch,rows,short:compact.filter(p=>norm(p.branch||'Khác')===norm(branch))};
     });
-    const signature=JSON.stringify([groups.map(g=>g.rows.map(p=>[p.id,p.full_name,p.rank,p.archive_code,p.summary,p.image_url,p.sort_order])),shortProfessors.map(p=>[p.id,p.full_name,professorPhai(p)]),homeProfessorExpanded]);
+    const signature=JSON.stringify(groups.map(g=>[g.branch,g.rows.map(p=>[p.id,p.full_name,p.rank,p.archive_code,p.summary,p.image_url,p.sort_order]),g.short.map(p=>[p.id,p.full_name,p.rank,p.subgroup,professorPhai(p)])]));
     if(box.dataset.gddHomeBranches===signature && box.querySelector('.gdd-home-people-split'))return;
+    const opened=new Set(Array.from(box.querySelectorAll?.('details.gdd-short-rank[open]')||[]).map(el=>el.dataset.directoryKey));
     const card=p=>{
       const image=safeURL(p.image_url);
       return `<button type="button" class="gdd-preview-card gdd-home-person-mini" data-open-kind="people" data-id="${esc(p.id)}" aria-label="Xem tiểu sử ${esc(p.full_name)}">
@@ -366,17 +405,17 @@
         <span class="gdd-preview-summary">${esc(p.summary||'Hồ sơ Chức sắc tiền bối')}</span>
         <span class="gdd-preview-hint">Xem chi tiết ↗</span></span></button>`;
     };
-    const shortList=shortProfessors.length?`<section class="gdd-home-professor-directory" aria-label="Danh sách Giáo Sư"><h5>DANH SÁCH GIÁO SƯ</h5><div class="gdd-home-professor-names">${professorGroupMarkup(homeVisible,p=>`<button type="button" data-open-kind="people" data-id="${esc(p.id)}" class="gdd-home-professor-name"><span>${esc(p.full_name)}</span><span aria-hidden="true">›</span></button>`,shortProfessors)}</div>${canExpand?`<button type="button" class="gdd-small-btn gdd-home-professor-more" aria-expanded="${homeProfessorExpanded}">${homeProfessorExpanded?'Thu gọn danh sách ↑':'Xem tất cả '+shortProfessors.length+' Giáo Sư ↗'}</button>`:''}</section>`:'';
+    const nameButton=p=>'<button type="button" data-open-kind="people" data-id="'+esc(p.id)+'" class="gdd-home-professor-name"><span>'+esc(p.full_name)+'</span><span aria-hidden="true">›</span></button>';
     const html=groups.map(group=>`
       <section class="gdd-home-people-branch" aria-label="Chức sắc ${esc(group.branch)}">
         <div class="gdd-home-people-branch-head"><h4>${esc(group.branch)}</h4><span>${group.rows.length} / 2 hồ sơ</span></div>
         <div class="gdd-home-people-cards">${group.rows.map(card).join('')||
           '<div class="gdd-preview-empty">Đang bổ sung tiểu sử đầy đủ thuộc cơ quan này.</div>'}</div>
-        ${group.branch==='Cửu Trùng Đài'?shortList:''}
+        ${directoryMarkup(group.short,group.branch,nameButton,opened)}
       </section>`).join('');
     box.innerHTML='<div class="gdd-home-people-split">'+html+'</div>';
     box.dataset.gddHomeBranches=signature;
-    const toggle=box.querySelector('.gdd-home-professor-more');if(toggle)toggle.addEventListener('click',()=>{homeProfessorExpanded=!homeProfessorExpanded;renderHomepagePreview();box.querySelector('.gdd-home-professor-more')?.focus({preventScroll:true})});
+
   }
 
   // Bỏ bảng phân loại/sắp xếp hàng loạt trong Quản trị để giao diện gọn.
@@ -398,7 +437,7 @@
       if(window.matchMedia('(hover:hover) and (pointer:fine)').matches&&preview.matches(':hover'))return;
       const published=sorted().filter(p=>p.published);
       if(!homeBranches.some(branch=>
-        published.filter(p=>norm(p.branch)===norm(branch)&&!(isProfessor(p)&&isQuick(p))).length>2))return;
+        published.filter(p=>norm(p.branch)===norm(branch)&&!isQuick(p)).length>2))return;
       homeRotationTick++;
       renderHomepagePreview();
     },15000);

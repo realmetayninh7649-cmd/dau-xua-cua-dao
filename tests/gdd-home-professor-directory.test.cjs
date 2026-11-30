@@ -17,9 +17,9 @@ test('homepage short professor directory is independent of rotating full-profile
  {id:'draft',full_name:'BẢN NHÁP',branch:'Cửu Trùng Đài',rank:'Giáo Sư',published:false,summary:'HỒ SƠ GIÁO SƯ RÚT GỌN'}
  ];
  const box={dataset:{},innerHTML:'',querySelector(){return null}};
- const context={document:{querySelector:()=>box},s:{ready:true},sorted:()=>rows,homeBranches:['Cửu Trùng Đài'],homeRotationTick:0,homeProfessorExpanded:false,norm:x=>String(x||'').toLowerCase(),isProfessor:x=>x.rank==='Giáo Sư',isQuick:x=>String(x.summary||'').startsWith('HỒ SƠ GIÁO SƯ RÚT GỌN'),safeURL:x=>x||'',esc:x=>String(x??'')};
+ const context={document:{querySelector:()=>box},s:{ready:true},sorted:()=>rows,homeBranches:['Cửu Trùng Đài'],homeRotationTick:0,homeProfessorExpanded:false,norm:x=>String(x||'').toLowerCase(),isProfessor:x=>x.rank==='Giáo Sư',isQuick:x=>['HỒ SƠ GIÁO SƯ RÚT GỌN','HỒ SƠ CHỨC SẮC RÚT GỌN'].includes(String(x.summary||'').split('\n')[0]),safeURL:x=>x||'',esc:x=>String(x??'')};
  new Script(source.slice(helperStart,helperEnd)+'\n'+source.slice(start,end)+'\nrenderHomepagePreview();').runInNewContext(context);
- const [large,names]=box.innerHTML.split('class="gdd-home-professor-directory"');
+ const [large,names]=box.innerHTML.split('class="gdd-home-professor-directory gdd-home-short-directory"');
  assert.match(large,/data-id="full"/);assert.match(large,/data-id="other"/);
  assert.doesNotMatch(large,/data-id="short"|grave\.jpg/);
  assert.match(names,/data-id="short"/);assert.match(names,/THƯỢNG LƯU THANH/);
@@ -91,4 +91,22 @@ test('phái counts represent the entire published directory, not the two visible
  assert.deepEqual([...ctx.result.matchAll(/class="gdd-professor-phai-count">(\d+) hồ sơ/g)].map(m=>+m[1]),[3,4,5,6]);
  assert.equal((ctx.result.match(/<button>/g)||[]).length,8);
  assert.ok(source.includes('professorGroupMarkup(visible,sourceMarkup,arr.filter(p=>p.published))'));
+});
+
+test('expanded directory supports three agencies, ranked sections and legacy professor records',()=>{
+ const source=readFileSync('gdd-people-organizer.js','utf8'),app=readFileSync('app.js','utf8');
+ const start=source.indexOf('const professorPhaiOrder='),end=source.indexOf('  function setRank(value)',start);
+ const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().trim();
+ const rows=[{id:'1',rank:'Giáo Hữu',full_name:'THÁI A',summary:'HỒ SƠ CHỨC SẮC RÚT GỌN\nPhái: Thái'},{id:'2',rank:'Giáo Sư',full_name:'NGỌC B',summary:'HỒ SƠ GIÁO SƯ RÚT GỌN\nPhái: Ngọc'}];
+ const ctx={rows,norm,esc:x=>String(x??''),result:''};
+ new Script(source.slice(start,end)+'\nresult=directoryMarkup(rows,"Cửu Trùng Đài",p=>p.id);').runInNewContext(ctx);
+ assert.ok(ctx.result.indexOf('GIÁO SƯ')<ctx.result.indexOf('GIÁO HỮU'));
+ assert.match(ctx.result,/THÁI GIÁO HỮU/);assert.match(ctx.result,/NGỌC GIÁO SƯ/);assert.equal((ctx.result.match(/<details /g)||[]).length,2);assert.doesNotMatch(ctx.result,/ open>/);
+ ctx.rows=[{id:'3',rank:'Đạo Nhơn',full_name:'A'},{id:'4',rank:'Hiền Nhơn',full_name:'B'}];
+ new Script(source.slice(start,end)+'\nresult=directoryMarkup(rows,"Phước Thiện",p=>p.id);').runInNewContext(ctx);
+ assert.ok(ctx.result.indexOf('HIỀN NHƠN')<ctx.result.indexOf('ĐẠO NHƠN'));assert.doesNotMatch(ctx.result,/CHƯA XÁC ĐỊNH PHÁI/);
+ const a=app.indexOf('function professorSheet(record,visual)'),b=app.indexOf('function openDetail(',a);
+ const page={escape:x=>String(x??''),record:{rank:'Đạo Nhơn',branch:'Phước Thiện',full_name:'A',summary:'HỒ SƠ CHỨC SẮC RÚT GỌN'},result:''};
+ new Script(app.slice(a,b)+'\nresult=professorSheet(record,"");').runInNewContext(page);
+ assert.match(page.result,/TIỂU SỬ TÓM TẮT ĐẠO NHƠN/);assert.match(page.result,/vị Đạo Nhơn <strong>A/);
 });
