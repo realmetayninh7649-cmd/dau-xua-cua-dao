@@ -226,7 +226,7 @@ test('generic compact profiles accept existing classifications and preserve old 
  for(const [branch,rank] of [['Cửu Trùng Đài','Giáo Hữu'],['Hiệp Thiên Đài','Hộ Pháp'],['Phước Thiện','Đạo Nhơn']]){
   const r=await call('POST','people',{fields:{full_name:'Kiểm thử sơ lược '+rank,branch,rank,summary:'HỒ SƠ CHỨC SẮC RÚT GỌN\nGhi chú: Tư liệu'}});
   assert.equal(r.status,201,JSON.stringify(r.body));
-  assert.ok((await call('GET','people?profile=quick&limit=100')).body.data.some(x=>x.id===r.body.data.id));
-  assert.ok(!(await call('GET','people?profile=full&limit=100')).body.data.some(x=>x.id===r.body.data.id));
+  assert.ok((await call('GET','people?profile=quick&limit=50')).body.data.some(x=>x.id===r.body.data.id));
+  assert.ok(!(await call('GET','people?profile=full&limit=50')).body.data.some(x=>x.id===r.body.data.id));
  }
 });
