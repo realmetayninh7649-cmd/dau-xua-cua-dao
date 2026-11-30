@@ -120,7 +120,7 @@ async function list(db,kind,params){
  if(profile!==null&&(kind!=='people'||!['full','quick'].includes(profile)))return response({error:'invalid_profile_filter'},400);
  let filter=' WHERE '+trashPredicate(kind,trash)+(!trash&&params.get('draft')==='1'?' AND published=0':'');
  // Exact same discriminator as public compact profile. Filter before LIMIT/OFFSET.
- const compact="(COALESCE(summary,'')='HỒ SƠ GIÁO SƯ RÚT GỌN' OR instr(COALESCE(summary,''),'HỒ SƠ GIÁO SƯ RÚT GỌN'||char(10))=1)";
+ const compact="(COALESCE(summary,'') IN ('HỒ SƠ GIÁO SƯ RÚT GỌN','HỒ SƠ CHỨC SẮC RÚT GỌN') OR instr(COALESCE(summary,''),'HỒ SƠ GIÁO SƯ RÚT GỌN'||char(10))=1 OR instr(COALESCE(summary,''),'HỒ SƠ CHỨC SẮC RÚT GỌN'||char(10))=1)";
  if(profile==='quick')filter+=' AND '+compact;
  if(profile==='full')filter+=' AND NOT '+compact;
  const sql=kind==='gdd_calendar_memorials'
@@ -132,7 +132,7 @@ async function list(db,kind,params){
  return response({kind,data:results||[],limit,offset,write_enabled:true});
 }
 
-const compactProfessor=row=>String(row?.summary||'').startsWith('HỒ SƠ GIÁO SƯ RÚT GỌN');
+const compactProfessor=row=>['HỒ SƠ GIÁO SƯ RÚT GỌN','HỒ SƠ CHỨC SẮC RÚT GỌN'].includes(String(row?.summary||'').split('\n')[0]);
 const identityText=x=>String(x||'').normalize('NFC').toLocaleLowerCase('vi').replace(/\s+/g,' ').trim();
 const holyName=x=>identityText(x).replace(/^giáo sư /,'').replace(/\s*\(\s*\d{4}\s*[–—-]\s*\d{4}\s*\)\s*$/,'').trim();
 function knownName(x){const v=identityText(x);return v&&!/^(?:chưa rõ|chưa biết|chưa cập nhật|không rõ|không biết|khuyết danh|—|-|n\/a)$/.test(v)?v:''}
@@ -169,7 +169,7 @@ export async function handleWorkingEditor(request,db,path){
      if(request.method!=='POST')return response({error:'method_not_allowed'},405);
      const payload=await body(request),entry=normalizeInput(kind,payload,{creation:true});
      if(kind==='people'&&compactProfessor(entry)){
-       if(entry.rank!=='Giáo Sư'||entry.branch!=='Cửu Trùng Đài')return response({error:'Phiếu rút gọn chỉ dùng cho Giáo Sư Cửu Trùng Đài'},400);
+       if(!String(entry.rank||'').trim()||!['Cửu Trùng Đài','Hiệp Thiên Đài','Phước Thiện','Hành chánh Đạo'].includes(entry.branch))return response({error:'Chọn cơ quan và phẩm vị hợp lệ cho hồ sơ sơ lược'},400);
        const duplicate=await duplicateProfessor(db,entry);
        if(duplicate)return response(duplicateMessage(duplicate),409);
      }

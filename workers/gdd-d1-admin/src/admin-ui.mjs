@@ -29,7 +29,7 @@ export const ADMIN_HTML=`<!doctype html>
 <div class="admin-home" aria-label="Lối tắt quản trị">
  <div class="admin-home-grid" id="admin-home-grid">
   <button type="button" data-admin-kind="people"><span aria-hidden="true">♙</span>Chức Sắc<br><small>Tiểu sử đầy đủ</small></button>
-  <button id="work-quick-professor" type="button" data-admin-kind="people" data-profile-mode="quick"><span aria-hidden="true">▤</span>Giáo Sư<br><small>Hồ sơ sơ lược</small></button>
+  <button id="work-quick-professor" type="button" data-admin-kind="people" data-profile-mode="quick"><span aria-hidden="true">▤</span>Chức Sắc<br><small>Hồ sơ sơ lược</small></button>
   <button type="button" data-admin-kind="posts"><span aria-hidden="true">▤</span>Biên Khảo</button>
   <button type="button" data-admin-kind="media"><span aria-hidden="true">▧</span>Hình Ảnh</button>
   <button type="button" data-admin-kind="documents"><span aria-hidden="true">▱</span>Số Hóa</button>
@@ -983,10 +983,10 @@ function adminMarkKind(){
  for(const button of $('admin-home-grid').querySelectorAll('[data-admin-kind]'))button.setAttribute('aria-pressed',String(button.dataset.adminKind===kind&&(!people||(button.dataset.profileMode==='quick')===quick)));
  $('work-archive-batch').hidden=kind!=='documents';
  $('work-profile-section').hidden=!people;
- $('work-profile-heading').textContent=quick?'GIÁO SƯ · HỒ SƠ SƠ LƯỢC':'CHỨC SẮC · TIỂU SỬ ĐẦY ĐỦ';
- $('work-profile-description').textContent=quick?'Nhập nhanh từng vị Giáo Sư. Mã định danh, QR, ảnh và lịch qui vị dùng chung hệ thống Chức Sắc.':'Soạn và quản lý tiểu sử, công nghiệp hành Đạo như trước đây.';
- $('work-new').textContent=quick?'＋ Thêm hồ sơ Giáo Sư':'Soạn bài mới';
- $('work-list-heading').textContent=quick?'Danh sách Giáo Sư sơ lược':people?'Danh sách Chức Sắc – hồ sơ đầy đủ':'Danh sách bài viết và hồ sơ';
+ $('work-profile-heading').textContent=quick?'CHỨC SẮC · HỒ SƠ SƠ LƯỢC':'CHỨC SẮC · TIỂU SỬ ĐẦY ĐỦ';
+ $('work-profile-description').textContent=quick?'Nhập nhanh Chức Sắc theo cơ quan và phẩm vị. Mã định danh, QR, ảnh và lịch qui vị dùng chung hệ thống Chức Sắc.':'Soạn và quản lý tiểu sử, công nghiệp hành Đạo như trước đây.';
+ $('work-new').textContent=quick?'＋ Thêm hồ sơ Chức Sắc':'Soạn bài mới';
+ $('work-list-heading').textContent=quick?'Danh sách Chức Sắc sơ lược':people?'Danh sách Chức Sắc – hồ sơ đầy đủ':'Danh sách bài viết và hồ sơ';
 }
 function workStatus(message){$('work-status').textContent=message;$('work-submit-status').textContent=message;}
 function workClose(){if(workCurrent)workForgetPhotoDraft();workClearCovers();window.GDDPhotoAlbum?.reset();workCurrent=null;workFieldInputs.clear();$('work-edit-area').hidden=true;$('work-fields').replaceChildren();$('work-revisions').replaceChildren();$('work-code-area').hidden=true;}
@@ -1168,8 +1168,9 @@ function workParseDeath(value,fullName,allowPartial=false){
  throw Error('Ngày Âm lịch không tồn tại; kiểm tra ngày 29/30 và tháng nhuận.');
 }
 let workDeathValidate=null;
-const quickProfessorMarker='HỒ SƠ GIÁO SƯ RÚT GỌN';
-const isQuickProfessor=r=>String(r?.summary||'').startsWith(quickProfessorMarker+'\\n')||r?.summary===quickProfessorMarker;
+const quickProfessorMarker='HỒ SƠ CHỨC SẮC RÚT GỌN',legacyProfessorMarker='HỒ SƠ GIÁO SƯ RÚT GỌN';
+const isQuickProfessor=r=>[quickProfessorMarker,legacyProfessorMarker].includes(String(r?.summary||'').split('\\n')[0]);
+let lastQuickClassification={branch:'Cửu Trùng Đài',rank:'Giáo Sư',subgroup:'Chức Sắc Thiên Phong Nam/Nữ'};
 function quickProfessorData(summary){const out={};const lines=String(summary||'').split('\\n').slice(1);for(let n=0;n<lines.length;n++){const line=lines[n],i=line.indexOf(': ');if(i<0)continue;const key=line.slice(0,i);if(key==='Ghi chú'){out[key]=[line.slice(i+2),...lines.slice(n+1)].join('\\n');break}out[key]=line.slice(i+2)}return out;}
 
 
@@ -1180,7 +1181,7 @@ function workBuild(kind,record){
  const quick=kind==='people'&&(isQuickProfessor(record)||(!record&&workCurrent?.quickProfessor===true));
  $('work-quick-next').hidden=!quick;
  if(quick&&workCurrent)workCurrent.quickProfessor=true;
- if(quick&&!record)record={branch:'Cửu Trùng Đài',rank:'Giáo Sư',subgroup:'Chức Sắc Thiên Phong Nam/Nữ',summary:quickProfessorMarker};
+ if(quick&&!record)record={...lastQuickClassification,summary:quickProfessorMarker};
  if(['people','documents'].includes(kind)){
   const label=document.createElement('label');label.textContent='Quyền sử dụng tư liệu';const select=document.createElement('select');select.id='work-record-access';
   for(const [value,name] of [['download','Cho phép xem và tải về'],['view','Chỉ cho phép xem'],['protected','Chỉ xem – Bảo vệ tăng cường (watermark)']]){const opt=document.createElement('option');opt.value=value;opt.textContent=name;select.append(opt)}
@@ -1370,8 +1371,8 @@ function workBuild(kind,record){
  if(kind==='documents')workFieldInputs.get('subfolder_code').addEventListener('change',workInvalidateCode);
  if(quick){
   const info=quickProfessorData(workFieldInputs.get('summary').value),summary=workFieldInputs.get('summary');
-  const form=document.createElement('div');form.className='quick-professor-fields';const title=document.createElement('strong');title.textContent='PHIẾU GIÁO SƯ RÚT GỌN';form.append(title);
-  const desc=document.createElement('small');desc.textContent='Chỉ bắt buộc Thánh danh. Những mục chưa biết cứ để trống. Ngày qui vị chỉ cần ngày/tháng Âm lịch để liên kết Lịch Đạo; chưa rõ năm vẫn lưu được.';form.append(desc);
+  const form=document.createElement('div');form.className='quick-professor-fields';const title=document.createElement('strong');title.textContent='PHIẾU CHỨC SẮC SƠ LƯỢC';form.append(title);
+  const desc=document.createElement('small');desc.textContent='Chọn Cơ quan, Phẩm vị và nhập Thánh danh / Họ tên. Những thông tin còn lại có thể để trống. Ngày qui vị chỉ cần ngày/tháng Âm lịch để liên kết Lịch Đạo; chưa rõ năm vẫn lưu được.';form.append(desc);
   const inputs=new Map();
   for(const [key,caption] of [['Phái','Phái (không bắt buộc)'],['Qui vị','Qui vị (ghi chú nếu chưa đủ ngày tháng)'],['Hưởng thọ','Hưởng thọ (tuổi)'],['An táng tại','An táng tại'],['Ghi chú','Ghi chú (nếu có)']]){
    const l=document.createElement('label'),input=document.createElement(key==='Phái'?'select':key==='Ghi chú'?'textarea':'input');l.textContent=caption;
@@ -1394,14 +1395,25 @@ function workBuild(kind,record){
    }
    l.append(input);form.append(l);
   }
-  const sync=()=>{summary.value=quickProfessorMarker+'\\n'+[...inputs].map(([key,input])=>key+': '+(key==='Ghi chú'?input.value.trim():input.value.trim().replace(/[\\r\\n]+/g,' '))).join('\\n');workKeepPhotoDraft()};
+  const sync=()=>{summary.value=(record?.summary?.split('\\n')[0]===legacyProfessorMarker&&workFieldInputs.get('rank').value==='Giáo Sư'?legacyProfessorMarker:quickProfessorMarker)+'\\n'+[...inputs].map(([key,input])=>key+': '+(key==='Ghi chú'?input.value.trim():input.value.trim().replace(/[\\r\\n]+/g,' '))).join('\\n');workKeepPhotoDraft()};
   for(const input of inputs.values())input.addEventListener('input',sync);
   inputs.get('Phái').addEventListener('change',()=>{const val=inputs.get('Phái').value;if(val)workFieldInputs.get('gender').value=val==='Nữ'?'Nữ':'Nam';sync()});
+  let previousBranch=workFieldInputs.get('branch').value;
+  function updateQuickPhai(){
+   const branch=workFieldInputs.get('branch').value,control=inputs.get('Phái');
+   if(branch!==previousBranch&&branch!=='Cửu Trùng Đài')control.value='';
+   previousBranch=branch;
+   control.closest('label').hidden=branch!=='Cửu Trùng Đài';
+   control.disabled=branch!=='Cửu Trùng Đài';
+   sync();
+  }
+  $('work-branch-rank-picker').addEventListener('change',updateQuickPhai);
+  workFieldInputs.get('branch').addEventListener('change',updateQuickPhai);
   const labelFor=k=>fields.querySelector('label[for="work-field-'+k+'"]');
-  labelFor('full_name').textContent='Thánh danh *';labelFor('years').textContent='Năm sanh';labelFor('birthplace').textContent='Quê quán';
+  labelFor('full_name').textContent='Thánh danh / Họ tên *';labelFor('years').textContent='Năm sanh';labelFor('birthplace').textContent='Quê quán';
   labelFor('image_url').textContent='Ảnh chơn dung hoặc bia mộ (tối đa 3 ảnh)';
-  const hide=['branch','rank','subgroup','summary','biography'];
-  const picker=$('work-branch-rank-picker');picker.hidden=true;fields.querySelector('label[for="work-branch-rank-picker"]').hidden=true;
+  const hide=['summary','biography'];
+  const picker=$('work-branch-rank-picker');
   for(const key of hide){const el=workFieldInputs.get(key);if(el){el.hidden=true;const l=labelFor(key);if(l)l.hidden=true}}
   labelFor('image_url').before(form);
   const upgrade=document.createElement('button');upgrade.type='button';upgrade.textContent='Chuyển sang hồ sơ tiểu sử đầy đủ';upgrade.addEventListener('click',()=>{
@@ -1409,8 +1421,8 @@ function workBuild(kind,record){
    summary.value=[...inputs].map(([key,input])=>input.value.trim()?key+': '+input.value.trim():'').filter(Boolean).join('\\n');
    inputs.get('Hưởng thọ')?.closest('label')?.remove();form.remove();upgrade.remove();workCurrent.quickProfessor=false;$('work-quick-next').hidden=true;picker.hidden=false;fields.querySelector('label[for="work-branch-rank-picker"]').hidden=false;
    for(const key of ['summary','biography','subgroup']){workFieldInputs.get(key).hidden=false;labelFor(key).hidden=false}
-   picker.dispatchEvent(new Event('change'));workKeepPhotoDraft();workStatus('Đã chuyển biểu mẫu. Nhấn cập nhật để lưu, mã hồ sơ được giữ nguyên.');
-  });form.after(upgrade);sync();
+   picker.removeEventListener('change',updateQuickPhai);workFieldInputs.get('branch').removeEventListener('change',updateQuickPhai);picker.dispatchEvent(new Event('change'));workKeepPhotoDraft();workStatus('Đã chuyển biểu mẫu. Nhấn cập nhật để lưu, mã hồ sơ được giữ nguyên.');
+  });form.after(upgrade);updateQuickPhai();
  }
  const optional=['verified','sort_order','person_id','linked_person_id',...(!quick&&kind==='people'?['years','birthplace']:[])].filter(k=>workFieldInputs.has(k));
  if(optional.length){
@@ -1495,7 +1507,7 @@ async function workOpen(kind,id,{scroll=true}={}){
   workCurrent={kind,id,record};
   if(kind==='people'){workProfileMode=isQuickProfessor(record)?'quick':'full';adminMarkKind();}
   workBuild(kind,record);
-  $('work-edit-heading').textContent=(kind==='people'&&isQuickProfessor(record)?'Sửa phiếu Giáo Sư: ':'Đang sửa ')+(record.full_name||record.title||id);
+  $('work-edit-heading').textContent=(kind==='people'&&isQuickProfessor(record)?'Sửa hồ sơ sơ lược: ':'Đang sửa ')+(record.full_name||record.title||id);
   $('work-identity').textContent='Mã định danh: '+(record.archive_code||'Chưa có mã')+
    ' · phiên bản '+record.gdd_version+' · trạng thái '+(record.published?'Công bố':'Nháp');
   $('work-edit-area').hidden=false;
@@ -1514,7 +1526,7 @@ async function workNew(options={}){
  workCurrent={kind,id:null,record:null,quickProfessor:kind==='people'&&(options.quickProfessor??(workProfileMode==='quick'))===true};
  if(kind==='people'){workProfileMode=workCurrent.quickProfessor?'quick':'full';adminMarkKind();}
  workBuild(kind,null);
- $('work-edit-heading').textContent=workCurrent.quickProfessor?'Nhập nhanh hồ sơ Giáo Sư':'Tạo bản nháp '+(names[kind]||kind);
+ $('work-edit-heading').textContent=workCurrent.quickProfessor?'Nhập nhanh hồ sơ Chức Sắc':'Tạo bản nháp '+(names[kind]||kind);
  $('work-code-area').hidden=true;workCodeCandidate=null;
  $('work-identity').textContent='Bản nháp mới chưa được cấp mã hồ sơ. Chỉ người quản trị xem được.';
  $('work-edit-area').hidden=false;
@@ -1601,7 +1613,7 @@ async function workSave(mode='draft',nextQuick=false){
   if(kind==='people'&&workDeathValidate&&!workDeathValidate())throw Error('Xin kiểm tra ngày qui vị trước khi lưu.');
   const title=workFieldInputs.get(kind==='people'||kind==='gdd_calendar_memorials'?'full_name':'title')?.value.trim();
   if(!title)throw Error('Nhập danh xưng hoặc nhan đề trước.');
-  if(publish&&kind==='people'&&(!workFieldInputs.get('branch')?.value||!workFieldInputs.get('rank')?.value.trim()))throw Error('Chọn Cơ quan và Phẩm vị trước.');
+  if((publish||active.quickProfessor)&&kind==='people'&&(!workFieldInputs.get('branch')?.value||!workFieldInputs.get('rank')?.value.trim()))throw Error('Chọn Cơ quan và Phẩm vị trước.');
   if(publish&&kind==='documents'&&!Object.hasOwn(workDocumentFolders,workFieldInputs.get('subfolder_code')?.value||''))throw Error('Chọn một danh mục lưu trữ trước.');
   if(publish&&kind==='media'&&!workGalleryCategories.includes(workFieldInputs.get('category')?.value))throw Error('Chọn một trong 6 chuyên mục Hình ảnh trước khi đăng bài.');
   if(publish&&kind==='gdd_audio_programs'){
@@ -1691,7 +1703,7 @@ async function workSave(mode='draft',nextQuick=false){
   window.GDDPhotoAlbum?.refresh();
   workUpdateIdentity();
   if(!completed)workKeepPhotoDraft();
-  if(completed){workForgetPhotoDraft();const id=active.id;await workOpen(kind,id,{scroll:false});await workList();if(nextQuick&&publish){await workNew({quickProfessor:true});workStatus('Đã đăng hồ sơ Giáo Sư. Nhập tiếp vị kế tiếp.');}else workStatus(mode==='withdraw'?'Đã chuyển về bản nháp.':'Đã đăng bài thành công lên website.');}
+  if(completed){workForgetPhotoDraft();const id=active.id;await workOpen(kind,id,{scroll:false});await workList();if(nextQuick&&publish){lastQuickClassification={branch:active.record.branch,rank:active.record.rank,subgroup:active.record.subgroup};await workNew({quickProfessor:true});workStatus('Đã đăng hồ sơ Chức Sắc. Nhập tiếp vị kế tiếp.');}else workStatus(mode==='withdraw'?'Đã chuyển về bản nháp.':'Đã đăng bài thành công lên website.');}
  }
 }
 async function selectWorkSection(kind,profile='full',{openNew=false}={}){

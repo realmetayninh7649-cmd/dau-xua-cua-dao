@@ -272,7 +272,7 @@ try{
   assert.equal(await page.locator('#work-photo-album figure').count(),2);
   assert.equal(await page.locator('#work-photo-album figcaption').first().textContent(),'Hình ảnh 01 – tư liệu');
   await page.locator('#work-quick-professor').click();
-  await page.waitForFunction(()=>document.querySelector('#work-edit-heading')?.textContent.includes('Nhập nhanh hồ sơ Giáo Sư'));
+  await page.waitForFunction(()=>document.querySelector('#work-edit-heading')?.textContent.includes('Nhập nhanh hồ sơ Chức Sắc'));
   assert.equal(await page.locator('#work-field-rank').inputValue(),'Giáo Sư');
   assert.equal(await page.locator('#work-field-branch').inputValue(),'Cửu Trùng Đài');
   assert.equal(await page.locator('#work-record-access').getAttribute('data-ready'),'yes');
@@ -316,9 +316,17 @@ try{
   assert.match(await page.locator('#work-field-summary').inputValue(),/An táng tại: Tây Ninh/);
   assert.equal(await page.locator('#work-quick-next').isVisible(),true);
   assert.equal(await page.locator('#work-quick-professor').getAttribute('aria-pressed'),'true');
-  assert.match(await page.locator('#work-list-heading').textContent(),/Giáo Sư sơ lược/);
-  assert.equal(await page.locator('#work-new').textContent(),'＋ Thêm hồ sơ Giáo Sư');
+  assert.match(await page.locator('#work-list-heading').textContent(),/Chức Sắc sơ lược/);
+  assert.equal(await page.locator('#work-new').textContent(),'＋ Thêm hồ sơ Chức Sắc');
   assert.equal(await page.locator('#work-cover-file-image_url').isVisible(),true);
+  const quickPicker=page.locator('#work-branch-rank-picker');
+  await quickPicker.selectOption({label:'Cửu Trùng Đài – Giáo Hữu'});
+  assert.equal(await page.locator('#work-field-rank').inputValue(),'Giáo Hữu');
+  await quickPicker.selectOption({label:'Hiệp Thiên Đài – Bảo Đạo'});
+  assert.equal(await page.locator('#work-field-branch').inputValue(),'Hiệp Thiên Đài');
+  assert.equal(await page.locator('.quick-professor-fields label').filter({hasText:'Phái (không bắt buộc)'}).isVisible(),false);
+  await quickPicker.selectOption({label:'Phước Thiện – Đạo Nhơn'});
+  assert.equal(await page.locator('#work-field-rank').inputValue(),'Đạo Nhơn');
   await page.locator('#admin-home-grid [data-admin-kind="people"]:not([data-profile-mode])').click();
   await page.waitForFunction(()=>document.querySelector('#work-list-heading')?.textContent.includes('hồ sơ đầy đủ'));
   await page.locator('#work-new').click();

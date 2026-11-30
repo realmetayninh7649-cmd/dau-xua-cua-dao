@@ -221,3 +221,12 @@ test('compact professor duplicates require all three nonempty identity facts',as
  assert.equal((await create({...solar,date_notes:'DL: 15/09/1962'})).status,409);
  assert.equal((await create({...solar,death_solar_date:'2022-09-15'})).status,201);
 });
+
+test('generic compact profiles accept existing classifications and preserve old professor profiles',async()=>{
+ for(const [branch,rank] of [['Cửu Trùng Đài','Giáo Hữu'],['Hiệp Thiên Đài','Hộ Pháp'],['Phước Thiện','Đạo Nhơn']]){
+  const r=await call('POST','people',{fields:{full_name:'Kiểm thử sơ lược '+rank,branch,rank,summary:'HỒ SƠ CHỨC SẮC RÚT GỌN\nGhi chú: Tư liệu'}});
+  assert.equal(r.status,201,JSON.stringify(r.body));
+  assert.ok((await call('GET','people?profile=quick&limit=100')).body.data.some(x=>x.id===r.body.data.id));
+  assert.ok(!(await call('GET','people?profile=full&limit=100')).body.data.some(x=>x.id===r.body.data.id));
+ }
+});

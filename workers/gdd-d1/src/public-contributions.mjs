@@ -88,7 +88,7 @@ export async function handleContribution(request,env){
    if(typeof profileId!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(profileId)||category!=='Hồ sơ Chức sắc')
     return respond(origin,{error:'invalid_profile'},400);
    if(relation!==null&&(typeof relation!=='string'||!['','Thân nhơn','Đồng đạo','Người sưu tầm tư liệu','Khác'].includes(relation)))return respond(origin,{error:'invalid_profile_relation'},400);
-   const person=await env.DB.prepare("SELECT id,full_name,archive_code,slug FROM people WHERE id=? AND published=1 AND (summary='HỒ SƠ GIÁO SƯ RÚT GỌN' OR instr(summary,'HỒ SƠ GIÁO SƯ RÚT GỌN'||char(10))=1) LIMIT 1").bind(profileId).first();
+   const person=await env.DB.prepare("SELECT id,full_name,archive_code,slug FROM people WHERE id=? AND published=1 AND (summary IN ('HỒ SƠ GIÁO SƯ RÚT GỌN','HỒ SƠ CHỨC SẮC RÚT GỌN') OR instr(summary,'HỒ SƠ GIÁO SƯ RÚT GỌN'||char(10))=1 OR instr(summary,'HỒ SƠ CHỨC SẮC RÚT GỌN'||char(10))=1) LIMIT 1").bind(profileId).first();
    if(!person?.id||!person.slug||!person.full_name)return respond(origin,{error:'profile_not_available'},404);
    const line=value=>String(value||'').replace(/[\r\n]+/g,' ').trim();
    const header=['HỒ SƠ ĐƯỢC BỔ SUNG: '+line(person.full_name),'Mã định danh: '+line(person.archive_code),'Mã hồ sơ: '+person.id,'Liên kết hồ sơ: https://dauxuacuadao.info.vn/#nhan-vat/'+encodeURIComponent(person.slug),'Mối liên hệ: '+(relation||'Chưa ghi'),...(phone?['Điện thoại liên hệ: '+phone.replace(/[\r\n]+/g,' ')]:[])].join('\n');
