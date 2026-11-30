@@ -20,6 +20,7 @@ test('homepage short professor directory is independent of rotating full-profile
  const context={document:{querySelector:()=>box},s:{ready:true},sorted:()=>rows,homeBranches:['Cửu Trùng Đài'],homeRotationTick:0,homeProfessorExpanded:false,norm:x=>String(x||'').toLowerCase(),isProfessor:x=>x.rank==='Giáo Sư',isQuick:x=>['HỒ SƠ GIÁO SƯ RÚT GỌN','HỒ SƠ CHỨC SẮC RÚT GỌN'].includes(String(x.summary||'').split('\n')[0]),safeURL:x=>x||'',esc:x=>String(x??'')};
  new Script(source.slice(helperStart,helperEnd)+'\n'+source.slice(start,end)+'\nrenderHomepagePreview();').runInNewContext(context);
  const [large,names]=box.innerHTML.split('class="gdd-home-professor-directory gdd-home-short-directory"');
+ assert.match(large,/3 hồ sơ/);assert.doesNotMatch(large,/\/ 2 hồ sơ/);assert.match(box.innerHTML,/data-gdd-home-agency="Cửu Trùng Đài"/);
  assert.match(large,/data-id="full"/);assert.match(large,/data-id="other"/);
  assert.doesNotMatch(large,/data-id="short"|grave\.jpg/);
  assert.match(names,/data-id="short"/);assert.match(names,/THƯỢNG LƯU THANH/);
@@ -111,4 +112,19 @@ test('expanded directory supports three agencies, ranked sections and legacy pro
  const page={escape:x=>String(x??''),record:{rank:'Đạo Nhơn',branch:'Phước Thiện',full_name:'A',summary:'HỒ SƠ CHỨC SẮC RÚT GỌN'},result:''};
  new Script(app.slice(a,b)+'\nresult=professorSheet(record,"");').runInNewContext(page);
  assert.match(page.result,/TIỂU SỬ TÓM TẮT ĐẠO NHƠN/);assert.match(page.result,/vị Đạo Nhơn <strong>A/);
+});
+
+test('homepage agency navigation resets old search, selects only the agency and includes all genders',()=>{
+ const source=readFileSync('gdd-people-organizer.js','utf8');
+ const a=source.indexOf('function openHomeAgency(branch)'),b=source.indexOf('  if(preview){',a);
+ const branchFilter={options:[{value:'Hiệp Thiên Đài'},{value:'Cửu Trùng Đài'},{value:'Phước Thiện'}],value:'all',dispatchEvent(){}};
+ const subgroupFilter={value:'old'},searchInput={value:'old'},location={hash:'#home'};
+ const ctx={branchFilter,subgroupFilter,searchInput,location,Event:function(){},selected:null,setSex:x=>ctx.selected=x};
+ new Script(source.slice(a,b)+'\nopenHomeAgency("Phước Thiện");').runInNewContext(ctx);
+ assert.equal(branchFilter.value,'Phước Thiện');assert.equal(subgroupFilter.value,'all');assert.equal(searchInput.value,'');assert.equal(ctx.selected,'all');assert.equal(location.hash,'#chuc-sac');
+ const x=source.indexOf('function matching()'),y=source.indexOf('  const sourceMarkup',x);
+ const rows=[{id:'m',branch:'Phước Thiện',gender:'Nam',published:true},{id:'f',branch:'Phước Thiện',gender:'Nữ',published:true},{id:'u',branch:'Phước Thiện',published:true},{id:'other',branch:'Cửu Trùng Đài',published:true},{id:'draft',branch:'Phước Thiện',published:false}];
+ const filterCtx={branchFilter,subgroupFilter,searchInput,s:{selectedRank:'all',selectedSex:'all'},norm:x=>String(x||'').toLowerCase(),sorted:()=>rows,result:null};
+ new Script(source.slice(x,y)+'\nresult=matching().map(p=>p.id);').runInNewContext(filterCtx);
+ assert.deepEqual(Array.from(filterCtx.result),['m','f','u']);
 });

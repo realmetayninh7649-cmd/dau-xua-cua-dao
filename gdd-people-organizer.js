@@ -58,6 +58,7 @@
     padding:12px;box-sizing:border-box;background:rgba(255,253,247,.4);
     border:1px solid #e0d9ca;border-radius:7px
   }
+  body #gdd-directory .gdd-home-agency-more{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:44px;margin-top:10px;padding:9px 7px;border:1px solid #b9c8bc;border-radius:5px;background:#fffdf8;color:#234d3e;cursor:pointer;font:650 12px/1.45 'Be Vietnam Pro',system-ui,sans-serif;text-align:center}body #gdd-directory .gdd-home-agency-more:hover,body #gdd-directory .gdd-home-agency-more:focus-visible{background:#e8eee5}
   body #gdd-directory .gdd-home-people-branch-head{
     display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 7px;
     min-height:47px;box-sizing:border-box;border-bottom:1px solid #e0d8c9;
@@ -165,7 +166,7 @@
 
   const s={client:null,rows:[],selectedRank:'all',selectedSex:'Nam',visible:6,ready:false,busy:false,managerBranch:'all',managerSex:'all',lastFetch:0};
   const tabs=document.createElement('div');tabs.id='gdd-sex-tabs';tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Phân loại Chức sắc Nam Nữ');
-  const sexOptions=[['Nam','Chức sắc Nam'],['Nữ','Chức sắc Nữ'],['Chưa phân loại','Chưa phân loại']];
+  const sexOptions=[['Nam','Chức sắc Nam'],['Nữ','Chức sắc Nữ'],['Chưa phân loại','Chưa phân loại'],['all','Tất cả Nam / Nữ']];
   for(const [value,label] of sexOptions){const b=document.createElement('button');b.type='button';b.dataset.gddSex=value;b.textContent=label;b.setAttribute('aria-pressed',value===s.selectedSex?'true':'false');tabs.append(b)}
   const notice=document.createElement('span');notice.className='gdd-sex-note';tabs.append(notice);
   filters.insertAdjacentElement('afterend',tabs);
@@ -271,7 +272,7 @@
       // Khi không nhập từ khóa, giữ nguyên chức năng duyệt từng phân mục.
       return (branch==='all'||(p.branch||'Khác')===branch)
         &&(sub==='all'||p.subgroup===sub)
-        &&(p.gender||'Chưa phân loại')===s.selectedSex;
+        &&p.published&&(s.selectedSex==='all'||(p.gender||'Chưa phân loại')===s.selectedSex);
     });
   }
   const sourceMarkup=p=>{
@@ -296,7 +297,7 @@
       '<div class="empty-state"><b>Chưa có hồ sơ trong phân mục này.</b>Hãy chọn cơ quan khác hoặc kiểm tra mục Chưa phân loại.</div>';
     totalLabel.textContent=isSearch?
       `Đang hiển thị ${visible.length} / ${arr.length} kết quả toàn bộ Chức sắc (Nam, Nữ và chưa phân loại)`:
-      `Đang hiển thị ${visible.length} / ${arr.length} hồ sơ ${s.selectedSex.toLowerCase()}`;
+      `Đang hiển thị ${visible.length} / ${arr.length} hồ sơ${s.selectedSex==='all'?' Chức Sắc':(' '+s.selectedSex.toLowerCase())}`;
     if(s.selectedRank==='professor')totalLabel.textContent=`Đang hiển thị ${visible.length} / ${arr.length} hồ sơ Giáo Sư`;
     if(shortMode)totalLabel.textContent=`${arr.length} hồ sơ Chức Sắc sơ lược`;
     more.hidden=shortMode||arr.length<=(s.selectedRank==='professor'?30:6);more.textContent=arr.length>visible.length?`Xem thêm ${Math.min(s.selectedRank==='professor'?30:6,arr.length-visible.length)} hồ sơ ↗`:'Thu gọn ↑';
@@ -386,13 +387,14 @@
     if(!box||!s.ready)return;
     const ordered=sorted().filter(p=>p.published);
     const compact=ordered.filter(isQuick);
-    const branches=[...homeBranches,...new Set(compact.map(p=>p.branch||'Khác').filter(x=>!homeBranches.includes(x)))];
+    const branches=[...homeBranches,...new Set(ordered.map(p=>p.branch||'Khác').filter(x=>!homeBranches.includes(x)))];
     const groups=branches.map(branch=>{
-      const candidates=ordered.filter(p=>norm(p.branch)===norm(branch)&&!isQuick(p));
+      const agencyRows=ordered.filter(p=>norm(p.branch||'Khác')===norm(branch));
+      const candidates=agencyRows.filter(p=>!isQuick(p));
       const rows=candidates.length<=2?candidates:Array.from({length:2},(_,i)=>candidates[(homeRotationTick*2+i)%candidates.length]);
-      return {branch,rows,short:compact.filter(p=>norm(p.branch||'Khác')===norm(branch))};
+      return {branch,rows,total:agencyRows.length,short:agencyRows.filter(isQuick)};
     });
-    const signature=JSON.stringify(groups.map(g=>[g.branch,g.rows.map(p=>[p.id,p.full_name,p.rank,p.archive_code,p.summary,p.image_url,p.sort_order]),g.short.map(p=>[p.id,p.full_name,p.rank,p.subgroup,professorPhai(p)])]));
+    const signature=JSON.stringify(groups.map(g=>[g.branch,g.total,g.rows.map(p=>[p.id,p.full_name,p.rank,p.archive_code,p.summary,p.image_url,p.sort_order]),g.short.map(p=>[p.id,p.full_name,p.rank,p.subgroup,professorPhai(p)])]));
     if(box.dataset.gddHomeBranches===signature && box.querySelector('.gdd-home-people-split'))return;
     const opened=new Set(Array.from(box.querySelectorAll?.('details.gdd-short-rank[open]')||[]).map(el=>el.dataset.directoryKey));
     const card=p=>{
@@ -408,10 +410,11 @@
     const nameButton=p=>'<button type="button" data-open-kind="people" data-id="'+esc(p.id)+'" class="gdd-home-professor-name"><span>'+esc(p.full_name)+'</span><span aria-hidden="true">›</span></button>';
     const html=groups.map(group=>`
       <section class="gdd-home-people-branch" aria-label="Chức sắc ${esc(group.branch)}">
-        <div class="gdd-home-people-branch-head"><h4>${esc(group.branch)}</h4><span>${group.rows.length} / 2 hồ sơ</span></div>
+        <div class="gdd-home-people-branch-head"><h4>${esc(group.branch)}</h4><span>${group.total} hồ sơ</span></div>
         <div class="gdd-home-people-cards">${group.rows.map(card).join('')||
           '<div class="gdd-preview-empty">Đang bổ sung tiểu sử đầy đủ thuộc cơ quan này.</div>'}</div>
         ${directoryMarkup(group.short,group.branch,nameButton,opened)}
+        <button type="button" class="gdd-home-agency-more" data-gdd-home-agency="${esc(group.branch)}" aria-label="Xem thêm hồ sơ Chức Sắc ${esc(group.branch)}">Xem thêm hồ sơ Chức Sắc <span aria-hidden="true">↗</span></button>
       </section>`).join('');
     box.innerHTML='<div class="gdd-home-people-split">'+html+'</div>';
     box.dataset.gddHomeBranches=signature;
@@ -426,7 +429,25 @@
     if(!adminArea?.hidden)fetchRows().catch(()=>{});
   },350)}).observe(editorList,{childList:true});}
   const preview=$('[data-preview-section="chuc-sac"] .gdd-preview-cards');
+  function openHomeAgency(branch){
+    // Select the agency first, then reset subgroup and include every gender.
+    if(!Array.from(branchFilter.options).some(o=>o.value===branch)){
+      branchFilter.add(new Option(branch,branch));
+    }
+    searchInput.value='';
+    branchFilter.value=branch;
+    branchFilter.dispatchEvent(new Event('change',{bubbles:true}));
+    subgroupFilter.value='all';
+    setSex('all');
+    if(location.hash!=='#chuc-sac')location.hash='#chuc-sac';
+    else root.scrollIntoView({block:'start',behavior:'smooth'});
+  }
   if(preview){
+    preview.addEventListener('click',e=>{
+      const button=e.target.closest('[data-gdd-home-agency]');
+      if(!button||!preview.contains(button))return;
+      e.preventDefault();openHomeAgency(button.dataset.gddHomeAgency);
+    });
     new MutationObserver(()=>renderHomepagePreview()).observe(preview,{childList:true});
     // Chỉ xoay khi đang xem Trang Chủ. Ngừng tạm thời nếu tab ẩn,
     // đang mở chi tiết, hoặc đang tương tác bằng chuột/bàn phím với thẻ.
