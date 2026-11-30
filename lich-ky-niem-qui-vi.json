@@ -1,14 +1,14 @@
 {
   "ok": true,
   "source": "public-published-dated-D1-only",
-  "generated_at": "2026-11-29T20:02:17.942Z",
+  "generated_at": "2026-11-30T20:10:20.075Z",
   "years": [
     2026,
     2036
   ],
-  "people_records": 58,
+  "people_records": 66,
   "manual_records": 0,
-  "count": 1078,
+  "count": 1166,
   "upcoming": [
     {
       "name": "PHỐI SƯ THƯỢNG TÔNG THANH  (1863-1933)",
@@ -65,6 +65,28 @@
       "basis": "lunar"
     },
     {
+      "name": "THÁI ĐÔ THANH",
+      "rank": "Giáo Sư",
+      "solar": "2026-12-19",
+      "lunar": "11/11/2026",
+      "lunarYear": 2026,
+      "lunarCanChi": "Bính Ngọ",
+      "type": "person",
+      "verified": false,
+      "basis": "lunar"
+    },
+    {
+      "name": "NGỌC TUÝ THANH",
+      "rank": "Giáo Sư",
+      "solar": "2026-12-20",
+      "lunar": "12/11/2026",
+      "lunarYear": 2026,
+      "lunarCanChi": "Bính Ngọ",
+      "type": "person",
+      "verified": false,
+      "basis": "lunar"
+    },
+    {
       "name": "TIỂU SỬ NGÀI TIẾP DẪN ĐẠO NHƠN NGUYỄN VĂN HỢI (1911–1991)",
       "rank": "Chức Sắc Bộ Pháp Chánh",
       "solar": "2026-12-22",
@@ -94,27 +116,6 @@
       "lunarCanChi": "Bính Ngọ",
       "type": "ritual",
       "basis": "solar"
-    },
-    {
-      "name": "ĐỨC NỮ ĐẦU SƯ HÀM PHONG HỒ HƯƠNG LỰ",
-      "rank": "Nữ Đầu Sư Hàm Phong",
-      "solar": "2026-12-30",
-      "lunar": "22/11/2026",
-      "lunarYear": 2026,
-      "lunarCanChi": "Bính Ngọ",
-      "type": "person",
-      "verified": true,
-      "basis": "lunar"
-    },
-    {
-      "name": "Cúng Sóc (mùng 1 âm lịch)",
-      "rank": "Tiểu Đàn",
-      "solar": "2027-01-08",
-      "lunar": "01/12/2026",
-      "lunarYear": 2026,
-      "lunarCanChi": "Bính Ngọ",
-      "type": "ritual",
-      "basis": "lunar"
     }
   ]
 }
