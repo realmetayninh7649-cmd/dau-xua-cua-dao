@@ -128,3 +128,23 @@ test('homepage agency navigation resets old search, selects only the agency and 
  new Script(source.slice(x,y)+'\nresult=matching().map(p=>p.id);').runInNewContext(filterCtx);
  assert.deepEqual(Array.from(filterCtx.result),['m','f','u']);
 });
+
+test('nameplates are dynamic, escaped and only shown for professors without primary photos',()=>{
+ const source=readFileSync('app.js','utf8');
+ const a=source.indexOf('function professorSheet(record,visual)'),b=source.indexOf('function openDetail(',a);
+ const context={escape:x=>String(x??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'),result:null,record:{rank:'Giáo Sư',full_name:'Giáo Sư Thượng Kiên Thanh',summary:'HỒ SƠ GIÁO SƯ RÚT GỌN'}};
+ const render=new Script(source.slice(a,b)+'\nresult=professorSheet(record,"<img src=real.jpg>");');
+ render.runInNewContext(context);
+ assert.match(context.result,/class="gdd-professor-nameplate"/);
+ assert.match(context.result,/THƯỢNG KIÊN THANH/);
+ assert.match(context.result,/Danh bài minh họa/);
+ assert.doesNotMatch(context.result,/<img src=real.jpg>/);
+ context.record.full_name='Ngọc Đôi Thanh';render.runInNewContext(context);
+ assert.match(context.result,/NGỌC ĐÔI THANH/);assert.doesNotMatch(context.result,/THƯỢNG KIÊN THANH/);
+ context.record.image_url='real.jpg';render.runInNewContext(context);
+ assert.match(context.result,/<img src=real.jpg>/);assert.doesNotMatch(context.result,/class="gdd-professor-nameplate"/);
+ context.record.image_url='';context.record.rank='Phối Sư';render.runInNewContext(context);
+ assert.doesNotMatch(context.result,/class="gdd-professor-nameplate"/);
+ context.record.rank='Giáo Sư';context.record.full_name='<script>';render.runInNewContext(context);
+ assert.doesNotMatch(context.result,/<script>/i);assert.match(context.result,/&lt;SCRIPT&gt;/);
+});
