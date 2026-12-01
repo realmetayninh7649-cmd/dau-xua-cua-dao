@@ -1,14 +1,14 @@
 {
   "ok": true,
   "source": "public-published-dated-D1-only",
-  "generated_at": "2026-11-30T20:10:20.075Z",
+  "generated_at": "2026-12-01T21:07:51.586Z",
   "years": [
     2026,
     2036
   ],
-  "people_records": 66,
+  "people_records": 73,
   "manual_records": 0,
-  "count": 1166,
+  "count": 1243,
   "upcoming": [
     {
       "name": "PHỐI SƯ THƯỢNG TÔNG THANH  (1863-1933)",
@@ -65,6 +65,17 @@
       "basis": "lunar"
     },
     {
+      "name": "QUYỀN THÁI CHÁNH PHỐI SƯ THÁI HIỂU THANH (1900–1992)",
+      "rank": "Quyền Chánh Phối Sư",
+      "solar": "2026-12-19",
+      "lunar": "11/11/2026",
+      "lunarYear": 2026,
+      "lunarCanChi": "Bính Ngọ",
+      "type": "person",
+      "verified": false,
+      "basis": "lunar"
+    },
+    {
       "name": "THÁI ĐÔ THANH",
       "rank": "Giáo Sư",
       "solar": "2026-12-19",
@@ -106,16 +117,6 @@
       "lunarCanChi": "Bính Ngọ",
       "type": "ritual",
       "basis": "lunar"
-    },
-    {
-      "name": "Vía Đức Jésus Christ",
-      "rank": "Đại Đàn",
-      "solar": "2026-12-25",
-      "lunar": "17/11/2026",
-      "lunarYear": 2026,
-      "lunarCanChi": "Bính Ngọ",
-      "type": "ritual",
-      "basis": "solar"
     }
   ]
 }
