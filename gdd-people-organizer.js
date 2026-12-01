@@ -278,7 +278,7 @@
   const sourceMarkup=p=>{
     if(isQuick(p)||s.selectedRank==='professor')return '<button type="button" class="gdd-professor-name" data-open-kind="people" data-id="'+esc(p.id)+'"><span><strong>'+esc(p.full_name)+'</strong><small>'+esc(p.secular_name||p.rank||'Giáo Sư')+'</small></span><span aria-hidden="true">›</span></button>';
     const url=safeURL(p.image_url),name=esc(p.full_name),image=url?`<img src="${esc(url)}" alt="Di ảnh ${name}" loading="lazy" decoding="async">`:
-      ((typeof window!=='undefined'&&window.GDDProfessorNameplate?.(p))||`<div class="portrait-placeholder"><span class="symbol">✦</span></div>`);
+      ((typeof window!=='undefined'&&(window.GDDPersonNameplate||window.GDDProfessorNameplate)?.(p))||`<div class="portrait-placeholder"><span class="symbol">✦</span></div>`);
     return `<article class="person-card"><div class="person-media">${image}<span class="card-badge">${esc(p.branch||'TƯ LIỆU ĐẠO SỬ')}</span></div>
       <div class="person-body"><span class="person-rank">${esc(p.rank||'Chức sắc')}</span>
       <div class="gdd-people-gender">${esc(p.gender||'Chưa phân loại')}</div><h3>${name}</h3>
@@ -394,13 +394,13 @@
       const rows=candidates.length<=2?candidates:Array.from({length:2},(_,i)=>candidates[(homeRotationTick*2+i)%candidates.length]);
       return {branch,rows,total:agencyRows.length,short:agencyRows.filter(isQuick)};
     });
-    const signature=JSON.stringify(groups.map(g=>[g.branch,g.total,g.rows.map(p=>[p.id,p.full_name,p.rank,p.archive_code,p.summary,p.image_url,p.sort_order]),g.short.map(p=>[p.id,p.full_name,p.rank,p.subgroup,professorPhai(p)])]));
+    const signature=JSON.stringify(groups.map(g=>[g.branch,g.total,g.rows.map(p=>[p.id,p.full_name,p.rank,p.archive_code,p.summary,p.image_url,p.sort_order,p.gender,p.subgroup,p.secular_name]),g.short.map(p=>[p.id,p.full_name,p.rank,p.subgroup,professorPhai(p)])]));
     if(box.dataset.gddHomeBranches===signature && box.querySelector('.gdd-home-people-split'))return;
     const opened=new Set(Array.from(box.querySelectorAll?.('details.gdd-short-rank[open]')||[]).map(el=>el.dataset.directoryKey));
     const card=p=>{
       const image=safeURL(p.image_url);
       return `<button type="button" class="gdd-preview-card gdd-home-person-mini" data-open-kind="people" data-id="${esc(p.id)}" aria-label="Xem tiểu sử ${esc(p.full_name)}">
-        <span class="gdd-preview-thumb">${image?`<img src="${esc(image)}" alt="Di ảnh ${esc(p.full_name)}" loading="lazy" decoding="async">`:((typeof window!=='undefined'&&window.GDDProfessorNameplate?.(p))||'<span class="gdd-preview-fallback" aria-hidden="true">✦</span>')}</span>
+        <span class="gdd-preview-thumb">${image?`<img src="${esc(image)}" alt="Di ảnh ${esc(p.full_name)}" loading="lazy" decoding="async">`:((typeof window!=='undefined'&&(window.GDDPersonNameplate||window.GDDProfessorNameplate)?.(p))||'<span class="gdd-preview-fallback" aria-hidden="true">✦</span>')}</span>
         <span class="gdd-preview-copy"><span class="gdd-preview-meta">${esc(p.rank||'Chức sắc')}</span>
         <strong class="gdd-preview-name">${esc(p.full_name)}</strong>
         ${p.archive_code?'<span class="gdd-person-archive-code gdd-person-archive-code--mini">Mã: <code>'+esc(p.archive_code)+'</code></span>':''}
