@@ -26,13 +26,13 @@ style.textContent=`
 #am-thanh-dai-dao .gdd-radio-list{display:grid;grid-template-columns:minmax(0,1fr);gap:11px}
 #am-thanh-dai-dao .gdd-radio-item{display:grid;grid-template-columns:94px minmax(0,1fr);width:100%;min-height:116px;padding:0;border:1px solid #dfd9ca;border-radius:7px;background:#fffdf9;overflow:hidden;text-align:left;color:inherit;cursor:pointer}
 #am-thanh-dai-dao .gdd-radio-item[data-active=true]{border-color:#b09560;box-shadow:0 0 0 1px #b09560}
-#am-thanh-dai-dao .gdd-radio-art{width:94px;height:100%;min-height:116px;object-fit:contain;background:#e6e8e0;display:flex;align-items:center;justify-content:center;color:#a18a60;font:36px/1 Georgia,serif}
+#am-thanh-dai-dao .gdd-radio-art{width:94px;height:100%;min-height:116px;object-fit:contain;background:#e6e8e0;display:flex;align-items:center;justify-content:center;color:#a18a60;font:36px/1 "Noto Serif",Arial,serif}
 #am-thanh-dai-dao .gdd-radio-item-copy{display:block;padding:10px 11px;min-width:0}
 #am-thanh-dai-dao .gdd-radio-item-copy small{display:block;font:700 10px/1.5 'Be Vietnam Pro',sans-serif;color:#9b7e4e}
 #am-thanh-dai-dao .gdd-radio-item-copy strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:700 15px/1.45 'Noto Serif',Georgia,serif;margin:5px 0;color:#214c40}
 #am-thanh-dai-dao .gdd-radio-item-copy em{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:400 11px/1.7 'Be Vietnam Pro',sans-serif;color:#68746a}
 #am-thanh-dai-dao .gdd-radio-player-box{position:sticky;top:110px;min-width:0;background:#fffef9;border:1px solid #dbd0b8;border-radius:9px;padding:16px;box-shadow:0 8px 28px rgba(28,65,48,.07)}
-#am-thanh-dai-dao .gdd-radio-cover{width:100%;height:178px;display:grid;place-items:center;object-fit:contain;border-radius:5px;background:linear-gradient(135deg,#205448,#467c6a);color:#ecd8aa;font:55px/1 Georgia,serif}
+#am-thanh-dai-dao .gdd-radio-cover{width:100%;height:178px;display:grid;place-items:center;object-fit:contain;border-radius:5px;background:linear-gradient(135deg,#205448,#467c6a);color:#ecd8aa;font:55px/1 "Noto Serif",Arial,serif}
 #am-thanh-dai-dao .gdd-radio-player-box h3{font:700 19px/1.5 'Noto Serif',Georgia,serif;color:#214e42;margin:10px 0}
 #am-thanh-dai-dao .gdd-radio-player-box p{font:400 11px/1.8 'Be Vietnam Pro',sans-serif;color:#68756c}
 #am-thanh-dai-dao .gdd-radio-player-box audio{width:100%;height:51px;margin:10px 0}
@@ -424,7 +424,7 @@ function mountFloatingRadio(){
  '#gdd-floating-radio[data-mode="paused"] #gdd-floating-radio-toggle,#gdd-floating-radio[data-mode="waiting"] #gdd-floating-radio-toggle{background:#45675c}'+
  '#gdd-floating-radio-panel{width:min(292px,calc(100vw - 48px));border:1px solid #c7b17d;border-radius:12px;background:#fffdf6;color:#194b42;padding:12px;box-shadow:0 7px 26px #12382f33;box-sizing:border-box}'+
  '#gdd-floating-radio-panel header{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;letter-spacing:.05em;color:#8a7146;font-weight:700}'+
- '#gdd-floating-radio-panel #gdd-floating-radio-title{font:700 14px/1.5 Georgia,serif;margin:6px 0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}'+
+ '#gdd-floating-radio-panel #gdd-floating-radio-title{font:700 14px/1.5 "Noto Serif",Arial,serif;margin:6px 0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}'+
  '#gdd-floating-radio-panel #gdd-floating-radio-status{font-size:11px;color:#576e62;margin:0 0 8px}'+
  '#gdd-floating-radio-panel .gdd-floating-actions{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:5px}'+
  '#gdd-floating-radio-panel button{min-height:40px;padding:5px;border-radius:6px;border:1px solid #d2c5a6;background:#f3efe3;color:#194b42;font-size:11px;font-weight:600}'+
