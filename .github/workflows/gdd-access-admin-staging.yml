@@ -71,6 +71,8 @@ jobs:
           set -euo pipefail
           node --check workers/gdd-d1-admin/src/worker.mjs
           node --check workers/gdd-d1-admin/src/bo-tu-1952.mjs
+          node --check workers/gdd-d1-admin/src/bo-tu-1952-ocr.mjs
+          node --test tests/bo-tu-1952-ocr.test.mjs
           node --check workers/gdd-d1-admin/src/bo-tu-1952-ui.mjs
           node --check workers/gdd-d1-admin/src/editor-sandbox.mjs
           node --check workers/gdd-d1-admin/src/r2-sandbox.mjs
@@ -201,6 +203,7 @@ jobs:
           npx --yes wrangler@4.159.0 d1 execute gdd-dao-su-editor-live-clone-20261124 --remote --config workers/gdd-d1-admin/wrangler.jsonc --file workers/gdd-d1-admin/migrations/research-v1.sql
           npx --yes wrangler@4.159.0 d1 execute gdd-dao-su-editor-live-clone-20261124 --remote --config workers/gdd-d1-admin/wrangler.jsonc --file workers/gdd-d1-admin/migrations/person-research-v1.sql
           npx --yes wrangler@4.159.0 d1 execute gdd-dao-su-editor-live-clone-20261124 --remote --config workers/gdd-d1-admin/wrangler.jsonc --file workers/gdd-d1-admin/migrations/bo-tu-1952.sql
+          npx --yes wrangler@4.159.0 d1 execute gdd-dao-su-editor-live-clone-20261124 --remote --config workers/gdd-d1-admin/wrangler.jsonc --file workers/gdd-d1-admin/migrations/bo-tu-1952-ocr.sql
           npx --yes wrangler@4.159.0 d1 execute gdd-dao-su-editor-live-clone-20261124 --remote --config workers/gdd-d1-admin/wrangler.jsonc --file workers/gdd-d1-admin/migrations/research-seed-sources.sql
           npx --yes wrangler@4.159.0 d1 execute gdd-dao-su-editor-live-clone-20261124 --remote --config workers/gdd-d1-admin/wrangler.jsonc --file workers/gdd-d1-admin/migrations/research-seed-excerpts.sql
       - name: "Deploy ONLY isolated Access-protected admin worker"

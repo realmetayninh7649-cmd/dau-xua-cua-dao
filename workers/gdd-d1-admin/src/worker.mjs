@@ -1,3 +1,4 @@
+import {handleBoTuOCR,processBoTuQueue} from './bo-tu-1952-ocr.mjs';
 import {handleBoTu} from './bo-tu-1952.mjs';
 import {BO_HTML,BO_CSS,BO_JS} from './bo-tu-1952-ui.mjs';
 import {handlePersonResearch,processPersonQueue} from './person-research.mjs';
@@ -197,7 +198,7 @@ async function runPrivateOCR(env,source){
  }
 }
 export default {
- async scheduled(event,env,ctx){if(env.ENABLE_WORKING_EDITOR!=='enabled')return;ctx.waitUntil(runPrivateOCR(env,'scheduled'));const when=new Date(event.scheduledTime);const recovery=event.cron==='*/5 * * * *'&&when.getUTCMinutes()===35&&when.getUTCHours()!==0&&when.getUTCHours()!==17;if(MEMORIAL_CRONS.includes(event.cron)||recovery){ctx.waitUntil(publishDailyMemorials(env,new Date(event.scheduledTime)).then(result=>console.log('Daily memorial',JSON.stringify(result))));return;}const kind=Object.keys(RESEARCH_CRONS).find(k=>RESEARCH_CRONS[k]===event.cron);if(kind)ctx.waitUntil(collectCategory(env,kind,{origin:'scheduled'}).catch(()=>console.warn('Research collection unavailable')))},
+ async scheduled(event,env,ctx){if(env.ENABLE_WORKING_EDITOR!=='enabled')return;ctx.waitUntil(runPrivateOCR(env,'scheduled'));if(event.cron==='*/5 * * * *')ctx.waitUntil(processBoTuQueue(env));const when=new Date(event.scheduledTime);const recovery=event.cron==='*/5 * * * *'&&when.getUTCMinutes()===35&&when.getUTCHours()!==0&&when.getUTCHours()!==17;if(MEMORIAL_CRONS.includes(event.cron)||recovery){ctx.waitUntil(publishDailyMemorials(env,new Date(event.scheduledTime)).then(result=>console.log('Daily memorial',JSON.stringify(result))));return;}const kind=Object.keys(RESEARCH_CRONS).find(k=>RESEARCH_CRONS[k]===event.cron);if(kind)ctx.waitUntil(collectCategory(env,kind,{origin:'scheduled'}).catch(()=>console.warn('Research collection unavailable')))},
  async fetch(request,env,ctx){
    const url=new URL(request.url),path=url.pathname;
    const audioUpload=/^\/api\/v1\/admin\/audio\/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i.exec(path);
@@ -293,6 +294,7 @@ export default {
      if(!await isAdministrator(env,ctx))return json({error:'unauthorized'},403);
      if(env.ENABLE_WORKING_EDITOR!=='enabled')return json({error:'editor_read_only'},403);
      if(request.method!=='GET'&&(request.headers.get('Origin')!==url.origin||(request.headers.get('Sec-Fetch-Site')&&request.headers.get('Sec-Fetch-Site')!=='same-origin')||!/^application\/json(?:;|$)/i.test(request.headers.get('Content-Type')||'')))return json({error:'csrf_rejected'},403);
+     if(path.startsWith('/api/v1/admin/bo-tu-1952/ocr/'))return handleBoTuOCR(request,env,path,json);
      return handleBoTu(request,env,path,json);
    }
    if(path.startsWith('/api/v1/admin/research/')){
