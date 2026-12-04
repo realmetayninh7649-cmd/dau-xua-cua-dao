@@ -33,5 +33,5 @@ INSERT OR IGNORE INTO gdd_private_person_queue_control(id) VALUES(1);
 -- Seed only this specific existing intake; never re-read reviewed or edited items.
 INSERT OR IGNORE INTO gdd_private_person_queue(file_id)
  SELECT f.id FROM gdd_private_person_files f JOIN gdd_private_person_cases c ON c.id=f.case_id
- WHERE c.id LIKE '7e7a89%' AND c.name LIKE 'Chờ phân loại · nhiều tư liệu · 2026-12-04 16:14 UTC · 7e7a89%'
+ WHERE substr(c.id,1,6)='7e7a89' AND c.name='Chờ phân loại · nhiều tư liệu · 2026-12-04 16:14 UTC · 7e7a89'
  AND f.ai_status='pending' AND f.category<>'portrait' AND f.mime IN ('image/jpeg','image/png','image/webp') AND f.size<=5242880;
