@@ -2,8 +2,8 @@
 if(window.__GDDResearchUtilities)return;window.__GDDResearchUtilities=true;
 const endpoint='https://gdd-d1-api-staging.realmetayninh7649.workers.dev/api/v1/public/research-utilities';
 const config=[['quote','THÁNH NGÔN MỖI NGÀY','LỜI ĐẠO MỖI NGÀY'],['history','NGÀY NÀY NĂM XƯA','DẤU ẤN ĐẠO SỬ'],['featured','TƯ LIỆU NỔI BẬT','GÓC VĂN KHỐ']];
-const make=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.className=cls;n.textContent=value||'';return n};
-const style=document.createElement('style');style.textContent='#gdd-research-public{display:grid;gap:12px;min-width:0}#gdd-research-public[hidden]{display:none!important}.gdd-research-card{background:#fffdf8;border:1px solid #ddd4bf;border-radius:10px;padding:14px;min-width:0;overflow-wrap:anywhere}.gdd-research-card .gdd-research-kicker{font:600 10px/1.5 system-ui;letter-spacing:.12em;color:#94794d}.gdd-research-card h3{font:700 16px/1.5 Georgia,serif;color:#194b42;margin:4px 0 10px}.gdd-research-card blockquote{margin:8px 0;padding:10px 0 10px 12px;border-left:2px solid #b6a176;white-space:pre-wrap;color:#244c40;font:15px/1.75 Georgia,serif;max-height:20em;overflow:auto}.gdd-research-card strong{display:block;font:600 13px/1.6 system-ui;color:#244c40}.gdd-research-card small{display:block;color:#806d4e;font:11px/1.6 system-ui;margin-top:6px}.gdd-research-card a{display:inline-block;margin-top:10px;font:600 12px/1.5 system-ui;color:#194b42;text-decoration:underline}.gdd-research-card .gdd-research-title{font:600 14px/1.5 Georgia,serif;color:#194b42;margin:0}';document.head.append(style);style.textContent+='#gdd-tu-thoi{text-align:center;background:linear-gradient(150deg,#fffdf8,#f4eedf)}#gdd-tu-thoi h3{margin-bottom:8px}.gdd-clock-time{font:600 clamp(29px,4vw,40px)/1.2 Georgia,serif;font-variant-numeric:tabular-nums;color:#194b42}.gdd-clock-next{font-weight:600;color:#194b42;font-size:13px;margin-top:12px}.gdd-clock-count{font:600 22px/1.5 Georgia,serif;font-variant-numeric:tabular-nums;color:#94794d}.gdd-clock-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:10px}.gdd-clock-slot{padding:7px 2px;border:1px solid #ddd4bf;border-radius:6px;background:#fffdf8}.gdd-clock-slot.is-next{border-color:#a48758;background:#e8eee5}.gdd-clock-slot small{margin:2px 0 0;font-variant-numeric:tabular-nums}.gdd-research-card .gdd-archive-summary{font-size:12px;line-height:1.6;color:#425c4f}';
+const make=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.className=cls;n.textContent=String(value??'').normalize('NFC');return n};
+const style=document.createElement('style');style.textContent='#gdd-research-public{display:grid;gap:12px;min-width:0}#gdd-research-public[hidden]{display:none!important}.gdd-research-card{background:#fffdf8;border:1px solid #ddd4bf;border-radius:10px;padding:14px;min-width:0;overflow-wrap:anywhere}.gdd-research-card .gdd-research-kicker{font:600 10px/1.5 "Be Vietnam Pro",system-ui,sans-serif;letter-spacing:.12em;color:#94794d}.gdd-research-card h3{font:700 16px/1.5 "Noto Serif",Georgia,serif;color:#194b42;margin:4px 0 10px}.gdd-research-card blockquote{margin:8px 0;padding:10px 0 10px 12px;border-left:2px solid #b6a176;white-space:pre-wrap;color:#244c40;font:15px/1.75 "Noto Serif",Georgia,serif;max-height:20em;overflow:auto}.gdd-research-card strong{display:block;font:600 13px/1.6 "Be Vietnam Pro",system-ui,sans-serif;color:#244c40}.gdd-research-card small{display:block;color:#806d4e;font:11px/1.6 "Be Vietnam Pro",system-ui,sans-serif;margin-top:6px}.gdd-research-card a{display:inline-block;margin-top:10px;font:600 12px/1.5 "Be Vietnam Pro",system-ui,sans-serif;color:#194b42;text-decoration:underline}.gdd-research-card .gdd-research-title{font:600 14px/1.5 "Noto Serif",Georgia,serif;color:#194b42;margin:0}';document.head.append(style);style.textContent+='#gdd-tu-thoi{text-align:center;background:linear-gradient(150deg,#fffdf8,#f4eedf)}#gdd-tu-thoi h3{margin-bottom:8px}.gdd-clock-time{font:600 clamp(29px,4vw,40px)/1.2 "Noto Serif",Georgia,serif;font-variant-numeric:tabular-nums;color:#194b42}.gdd-clock-next{font-weight:600;color:#194b42;font-size:13px;margin-top:12px}.gdd-clock-count{font:600 22px/1.5 "Noto Serif",Georgia,serif;font-variant-numeric:tabular-nums;color:#94794d}.gdd-clock-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:10px}.gdd-clock-slot{padding:7px 2px;border:1px solid #ddd4bf;border-radius:6px;background:#fffdf8}.gdd-clock-slot.is-next{border-color:#a48758;background:#e8eee5}.gdd-clock-slot small{margin:2px 0 0;font-variant-numeric:tabular-nums}.gdd-research-card .gdd-archive-summary{font-family:"Be Vietnam Pro",system-ui,sans-serif;font-size:12px;line-height:1.6;color:#425c4f}';
 function today(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day}
 function safeLink(v){try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}}
 // Only exact, unambiguous document dates. Never use upload dates as historical dates.
@@ -21,7 +21,7 @@ function documentAnniversary(value,now,lunar){
 }
 // A plain-text excerpt from the published record, never generated commentary.
 function clipArchiveText(value,limit=240){
- const s=String(value||'').replace(/\s+/g,' ').trim();
+ const s=String(value||'').normalize('NFC').replace(/\s+/g,' ').trim();
  if(s.length<=limit)return s;
  const cut=s.slice(0,limit+1),space=cut.lastIndexOf(' ');
  return cut.slice(0,space>limit/2?space:limit).replace(/[ ,;:]+$/,'')+'…';
@@ -31,8 +31,8 @@ function archiveExcerpt(record){
   if(!source)continue;
   const doc=new DOMParser().parseFromString(String(source),'text/html');
   doc.querySelectorAll('script,style,iframe,object,embed,nav,figure,table,svg,template,form,button,video,audio').forEach(n=>n.remove());
-  const paragraphs=[...doc.querySelectorAll('p,li,blockquote')].map(n=>n.textContent.trim()).filter(Boolean);
-  const raw=doc.body.textContent||'';
+  const paragraphs=[...doc.querySelectorAll('p,li,blockquote')].map(n=>n.textContent.normalize('NFC').trim()).filter(Boolean);
+  const raw=(doc.body.textContent||'').normalize('NFC');
   const text=(paragraphs.find(s=>s.length>=45&&!/^(?:nhan đề|số hiệu văn kiện|ngày văn kiện|nguồn|xuất xứ)\s*:/i.test(s))||raw).replace(/^\s*(?:nội dung tóm tắt|nội dung|tóm tắt|giới thiệu)\s*:\s*/i,'').trim();
   if(text.length>=24)return clipArchiveText(text);
  }
@@ -49,7 +49,7 @@ function clockParts(now){
  const fmt=n=>String(n).padStart(2,'0'),time=n=>fmt(Math.floor(n/3600))+':'+fmt(Math.floor(n/60)%60)+':'+fmt(n%60);
  return {slot,next,remaining,now:time(s),countdown:time(remaining)};
 }
-style.textContent+='.gdd-daily-quote{text-align:center;background:#fffdf8;padding:18px 14px}.gdd-daily-quote h3{letter-spacing:.045em;margin:0 0 12px;font-size:16px}.gdd-daily-quote blockquote{border-left:0;border-top:1px solid #ddd4bf;border-bottom:1px solid #ddd4bf;margin:10px 0 13px;padding:14px 4px;font:16px/1.85 Georgia,serif;color:#194b42;max-height:none;overflow:visible}.gdd-daily-quote .gdd-quote-speaker{font:700 14px/1.6 Georgia,serif;color:#194b42}.gdd-daily-quote .gdd-quote-date{font:12px/1.6 Georgia,serif;color:#806d4e;white-space:pre-wrap}';
+style.textContent+='.gdd-daily-quote{text-align:center;background:#fffdf8;padding:18px 14px}.gdd-daily-quote h3{letter-spacing:.045em;margin:0 0 12px;font-size:16px}.gdd-daily-quote blockquote{border-left:0;border-top:1px solid #ddd4bf;border-bottom:1px solid #ddd4bf;margin:10px 0 13px;padding:14px 4px;font:16px/1.85 "Noto Serif",Georgia,serif;color:#194b42;max-height:none;overflow:visible}.gdd-daily-quote .gdd-quote-speaker{font:700 14px/1.6 "Noto Serif",Georgia,serif;color:#194b42}.gdd-daily-quote .gdd-quote-date{font:12px/1.6 "Be Vietnam Pro",system-ui,sans-serif;color:#806d4e;white-space:pre-wrap}';
 let clockTimer;
 function mountClock(){
  const aside=document.getElementById('gdd-p1-aside');if(!aside||document.getElementById('gdd-tu-thoi'))return;
@@ -122,7 +122,7 @@ style.textContent+=`
 .gdd-ornate-card .gdd-ornate-link{display:inline-flex;align-items:center;padding:7px 11px;min-height:36px;border:1px solid #d0c09c;background:#eaf0e7;border-radius:6px;text-decoration:none;font-size:12px}
 .gdd-ornate-card .gdd-ornate-link:focus-visible{outline:2px solid #194b42;outline-offset:2px}
 .gdd-daily-quote .gdd-ornate-heading{justify-content:center}.gdd-daily-quote .gdd-ornate-emblem{flex-basis:30px;height:30px}.gdd-daily-quote .gdd-ornate-emblem svg{width:17px;height:17px}
-.gdd-daily-quote blockquote{margin:5px 0 12px;border-top:0;border-bottom:1px solid #d6c6a4;padding:5px 3px 14px;font:italic 17px/1.85 Georgia,serif}
+.gdd-daily-quote blockquote{margin:5px 0 12px;border-top:0;border-bottom:1px solid #d6c6a4;padding:5px 3px 14px;font:italic 17px/1.85 "Noto Serif",Georgia,serif}
 .gdd-daily-quote .gdd-quote-speaker{letter-spacing:.05em}
 @media(max-width:600px){.gdd-research-card.gdd-ornate-card{padding:16px 15px}.gdd-ornate-card .gdd-ornate-heading h3{font-size:16px}.gdd-ornate-card .gdd-archive-summary{font-size:14px}.gdd-ornate-card .gdd-ornate-link{min-height:44px}.gdd-daily-quote blockquote{font-size:18px}}
 `;
@@ -161,10 +161,10 @@ function renderHistory(card,row,name,kicker){
  card.append(make('p','gdd-history-excerpt',row.excerpt));
 }
 style.textContent+=`
-.gdd-ornate-history .gdd-history-date{font:700 15px/1.5 Georgia,serif;color:#927544;text-align:center;margin:4px 0 8px;white-space:pre-wrap}
+.gdd-ornate-history .gdd-history-date{font:700 15px/1.5 "Be Vietnam Pro",system-ui,sans-serif;color:#927544;text-align:center;margin:4px 0 8px;white-space:pre-wrap}
 .gdd-ornate-history .gdd-research-title{text-align:center;font-size:16px;line-height:1.5}
-.gdd-ornate-history .gdd-history-place{font:500 12px/1.55 system-ui;color:#806d4e;text-align:center;margin:6px 0 0}
-.gdd-ornate-history .gdd-history-excerpt{font:15px/1.75 Georgia,serif;color:#34554a;margin:11px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.gdd-ornate-history .gdd-history-place{font:500 12px/1.55 "Be Vietnam Pro",system-ui,sans-serif;color:#806d4e;text-align:center;margin:6px 0 0}
+.gdd-ornate-history .gdd-history-excerpt{font:15px/1.75 "Noto Serif",Georgia,serif;color:#34554a;margin:11px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:600px){.gdd-ornate-history .gdd-history-excerpt{font-size:16px}}
 `;
 async function refresh(){
