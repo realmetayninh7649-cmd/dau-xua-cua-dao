@@ -1,0 +1,24 @@
+name: "GDD - Private OCR aggregate read-only audit"
+on:
+  push:
+    branches: [cloudflare-d1-migration-20261123]
+    paths: [".github/workflows/gdd-private-ocr-status-audit.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  aggregate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: "Read aggregate counts only; no original images or private names"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CI: "true"
+        run: |
+          npx --yes wrangler@4.159.0 d1 execute gdd-dao-su-editor-live-clone-20261124 --remote --config workers/gdd-d1-admin/wrangler.jsonc --json --command "SELECT COUNT(*) AS total,SUM(CASE WHEN f.ai_status='unverified' THEN 1 ELSE 0 END) AS ai_read,SUM(CASE WHEN f.ai_status='edited' THEN 1 ELSE 0 END) AS manual_edited,SUM(CASE WHEN q.state='queued' THEN 1 ELSE 0 END) AS queued,SUM(CASE WHEN q.state='running' THEN 1 ELSE 0 END) AS running,SUM(CASE WHEN q.state='failed' THEN 1 ELSE 0 END) AS failed,SUM(CASE WHEN q.file_id IS NULL AND f.ai_status='pending' THEN 1 ELSE 0 END) AS unqueued,SUM(CASE WHEN f.ai_status='unverified' AND length(trim(f.transcription))>0 THEN 1 ELSE 0 END) AS has_text FROM gdd_private_person_files f JOIN gdd_private_person_cases c ON c.id=f.case_id LEFT JOIN gdd_private_person_queue q ON q.file_id=f.id WHERE substr(c.id,1,6)='7e7a89'; SELECT day,used,pause_until FROM gdd_private_person_queue_control WHERE id=1;"
