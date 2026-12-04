@@ -48,5 +48,51 @@ function createBandProcessor(w,h,seed,id){
  function result(){let code='';for(let j=0;j<BITS;j+=4)code+=parseInt(votes.slice(j,j+4).map(v=>v>0?'1':'0').join(''),2).toString(16);return {code,votes,transparent};}
  return {band,result};
 }
-root.DXCDWatermark={process,createBandProcessor};
+
+/* V2: bounded, texture-masked spread spectrum. Green channel is an unchanged
+   texture reference, and only blue is adjusted by at most two levels.
+   A keyed, nonperiodic carrier avoids the broad sinusoidal V1 pattern.
+   This is an experimental image-domain mark, not compression-proof. */
+function createAdaptiveProcessor(w,h,seed,id){
+ if(w<256||h<256)throw Error('Ảnh cần tối thiểu 256 × 256 pixel.');
+ if(id!=null&&!/^[0-9a-f]{16}$/i.test(id))throw Error('Mã không hợp lệ.');
+ const bits=id==null?null:Array.from(id,c=>parseInt(c,16).toString(2).padStart(4,'0')).join('');
+ const STEP2=1.5,THRESH=10,MIN=96;
+ const sums=new Float64Array(64),counts=new Uint32Array(64),deltas=new Float64Array(64),outSums=new Float64Array(64);
+ let changed=0,square=0,transparent=0,total=0,prepared=false;
+ function mix(x){x=Math.imul(x^(x>>>16),0x7feb352d);x=Math.imul(x^(x>>>15),0x846ca68b);return (x^(x>>>16))>>>0;}
+ function scan(data,ty,apply){
+  const y0=Math.floor(ty*h/32),bh=Math.floor((ty+1)*h/32)-y0;
+  if(data.length!==w*bh*4)throw Error('Dải ảnh không đúng kích thước.');
+  const target=apply?outSums:sums;
+  for(let y=0;y<bh;y++){const gy=y0+y,by=gy>>>2;for(let x=0;x<w;x++){
+   const i=(y*w+x)*4;
+   if(data[i+3]!==255){if(!apply)transparent++;continue;}
+   if(x===0||x===w-1||y===0||y===bh-1)continue;
+   const g=data[i+1],dx=Math.abs(data[i-3]-data[i+5]),dy=Math.abs(data[i-w*4+1]-data[i+w*4+1]);
+   if(Math.max(dx,dy)<THRESH||g<8||g>247)continue;
+   const p=mix((seed^0x6d2b79f5^Math.imul((x>>>2)+1,0x9e3779b1)^Math.imul(by+1,0x85ebca77))>>>0);
+   const b=p&63,sign=(p&64)?1:-1;
+   if(!apply){counts[b]++;target[b]+=sign*data[i+2];total++;continue;}
+   const want=sign*deltas[b],m=Math.abs(want),lo=Math.floor(m);
+   const u=mix((p^Math.imul(x+1,0x27d4eb2d)^Math.imul(gy+1,0x165667b1))>>>0)/4294967296;
+   const d=Math.sign(want)*(lo+(u<m-lo?1:0)),old=data[i+2];
+   const next=Math.max(0,Math.min(255,old+d));
+   data[i+2]=next;const actual=next-old;if(actual){changed++;square+=actual*actual;}
+   target[b]+=sign*next;
+  }}
+ }
+ function prepare(){if(!bits)throw Error('Không có mã để nhúng.');if(transparent)throw Error('Chưa hỗ trợ ảnh trong suốt.');
+  if(counts.some(n=>n<MIN))throw Error('Ảnh quá ít chi tiết để nhúng kín đáo. Không xuất ảnh để bảo toàn nguyên mẫu.');
+  for(let b=0;b<64;b++){const c=sums[b]/counts[b],bit=Number(bits[b]);deltas[b]=(2*Math.round((c/STEP2-bit)/2)+bit)*STEP2-c;}
+  prepared=true;
+ }
+ function result(embedded=false){const src=embedded?outSums:sums;let code='';const votes=[];
+  for(let b=0;b<64;b++){const q=counts[b]?Math.round(src[b]/counts[b]/STEP2):0;votes.push((q%2+2)%2);}
+  for(let j=0;j<64;j+=4)code+=parseInt(votes.slice(j,j+4).join(''),2).toString(16);
+  const mse=square/(w*h*3);return {code,transparent,adequate:counts.every(n=>n>=MIN),changed,eligible:total,maxDelta:2,psnr:mse?10*Math.log10(255*255/mse):null};
+ }
+ return {scan:(data,ty)=>scan(data,ty,false),prepare,embed:(data,ty)=>{if(!prepared)throw Error('Chưa chuẩn bị dấu.');scan(data,ty,true);},result};
+}
+root.DXCDWatermark={process,createBandProcessor,createAdaptiveProcessor};
 })(typeof window==='undefined'?globalThis:window);
