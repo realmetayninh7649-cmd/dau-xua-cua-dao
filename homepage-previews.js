@@ -224,7 +224,7 @@
     .gdd-preview-card:hover{border-color:#bda47c;box-shadow:0 9px 23px rgba(15,47,35,.08)}
     .gdd-preview-thumb{width:135px;min-width:135px;height:154px;min-height:154px;background:#e7e9e2;display:flex;align-items:center;justify-content:center;overflow:hidden;border-right:1px solid #e7e4da}
     .gdd-preview-thumb img{width:100%;height:100%;display:block;object-fit:contain;object-position:center}
-    .gdd-preview-fallback{color:#af8d58;font:400 31px/1 Georgia,serif}
+    .gdd-preview-fallback{color:#af8d58;font:400 31px/1 "Noto Serif",Arial,serif}
     .gdd-preview-copy{display:flex;flex-direction:column;gap:7px;flex:1;min-width:0;padding:14px 16px}
     .gdd-preview-meta{font:700 10px/1.5 'Be Vietnam Pro',sans-serif;color:#aa8550;letter-spacing:.045em}
     .gdd-preview-name{font:600 clamp(15px,1.35vw,19px)/1.55 'Noto Serif',Georgia,serif;color:#24483e;overflow-wrap:anywhere;margin:0}
