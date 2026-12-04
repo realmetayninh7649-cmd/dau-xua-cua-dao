@@ -62,3 +62,9 @@ CREATE TABLE IF NOT EXISTS gdd_private_ocr_push_devices (
 
 CREATE TABLE IF NOT EXISTS gdd_private_person_worker_health (id INTEGER PRIMARY KEY CHECK(id=1), last_start INTEGER NOT NULL DEFAULT 0, last_finish INTEGER NOT NULL DEFAULT 0, source TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT '', error TEXT NOT NULL DEFAULT '');
 INSERT OR IGNORE INTO gdd_private_person_worker_health(id) VALUES(1);
+
+-- One-time repair of old invalid-format pauses; do not clear provider or budget errors.
+CREATE TABLE IF NOT EXISTS gdd_private_person_repairs (id TEXT PRIMARY KEY);
+UPDATE gdd_private_person_queue_control SET pause_until=0 WHERE id=1 AND NOT EXISTS (SELECT 1 FROM gdd_private_person_repairs WHERE id='ocr-format-v2') AND EXISTS (SELECT 1 FROM gdd_private_person_queue WHERE last_error IN ('ocr_invalid_format_original_safe','ocr_empty_original_safe') AND state='queued') AND NOT EXISTS (SELECT 1 FROM gdd_private_person_queue WHERE state='queued' AND last_error<>'' AND last_error NOT IN ('ocr_invalid_format_original_safe','ocr_empty_original_safe'));
+UPDATE gdd_private_person_queue SET next_at=0 WHERE state='queued' AND last_error IN ('ocr_invalid_format_original_safe','ocr_empty_original_safe') AND NOT EXISTS (SELECT 1 FROM gdd_private_person_repairs WHERE id='ocr-format-v2');
+INSERT OR IGNORE INTO gdd_private_person_repairs(id) VALUES('ocr-format-v2');
