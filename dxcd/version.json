@@ -1,4 +1,4 @@
 {
-  "version": "1.10",
-  "release": "direct-freetsa-portal-and-external-token-import"
+  "version": "1.11",
+  "release": "batch-timestamps-pinned-signature-check-and-full-backup"
 }
