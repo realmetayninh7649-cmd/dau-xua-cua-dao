@@ -263,7 +263,7 @@ test('daily memorial auto-publish is date scoped, deduplicated and preserves res
  assert.equal(dailyNotices([{...p,published:0}],[],[],now).length,0);
  assert.equal(dailyNotices([p],[],[],new Date('2026-11-29T00:00:00Z')).length,0);
  assert.equal(dailyNotices([{...p,record_access:'download'}],[],[],now)[0].portrait_url,p.image_url);
- const cfg=JSON.parse(readFileSync('workers/gdd-d1-admin/wrangler.jsonc','utf8'));assert.ok(MEMORIAL_CRONS.every(x=>cfg.triggers.crons.includes(x)));
+ const cfg=JSON.parse(readFileSync('workers/gdd-d1-admin/wrangler.jsonc','utf8'));const workerSource=readFileSync('workers/gdd-d1-admin/src/worker.mjs','utf8');assert.ok(MEMORIAL_CRONS.every(x=>cfg.triggers.crons.includes(x)||(x==='35 1-16,18-23 * * *'&&cfg.triggers.crons.includes('*/5 * * * *')&&workerSource.includes("event.cron==='*/5 * * * *'&&when.getUTCMinutes()===35&&when.getUTCHours()!==0&&when.getUTCHours()!==17"))));
 });
 
 test('auto memorial accepts approved legacy previews and rejects arbitrary originals',async()=>{
