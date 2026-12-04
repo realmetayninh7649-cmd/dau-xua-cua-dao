@@ -120,7 +120,7 @@ export async function handlePersonResearch(req,env,path,json,internal=false){
   const f=await file(p[1]);if(!f||!HASH.test(f.sha256))return json({error:'not_found'},404);
   if(p.length===2&&method==='GET'){
    const o=await bucket.get(key(f.sha256));if(!o)return json({error:'original_missing'},404);
-   return new Response(o.body,{headers:{'Content-Type':f.mime,'Content-Disposition':(url.searchParams.get('download')==='1'||f.mime==='application/pdf'?'attachment':'inline')+"; filename*=UTF-8''"+encodeURIComponent(f.name),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':"default-src 'none'; sandbox"}});
+   return new Response(o.body,{headers:{'Content-Type':f.mime,'Content-Disposition':url.searchParams.get('download')==='1'||f.mime==='application/pdf'?"attachment; filename*=UTF-8''"+encodeURIComponent(f.name):'inline','Content-Length':String(o.size??f.size),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':"default-src 'none'; sandbox"}});
   }
   if(p.length===2&&method==='PUT'){
    const b=await body(req),target=clean(b.case_id)||f.case_id;if(!UUID.test(target)||!await one(target))return json({error:'invalid_case'},400);
