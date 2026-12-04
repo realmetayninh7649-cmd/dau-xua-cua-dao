@@ -12,10 +12,10 @@
     raw=raw.slice(0,-1);
    }
    let url;try{url=new URL(raw);if(!['http:','https:'].includes(url.protocol)||!url.hostname||url.username||url.password)continue}catch{continue}
-   out+=escape(text.slice(cursor,i))+'<a class="gdd-text-link" href="'+escape(url.href)+'" target="_blank" rel="noopener noreferrer">'+escape(raw)+'</a>';
+   out+=escape(text.slice(cursor,i).normalize('NFC'))+'<a class="gdd-text-link" href="'+escape(url.href)+'" target="_blank" rel="noopener noreferrer">'+escape(raw.normalize('NFC'))+'</a>';
    cursor=i+raw.length;
   }
-  return out+escape(text.slice(cursor));
+  return out+escape(text.slice(cursor).normalize('NFC'));
  }
  globalThis.GDDTextLinks=Object.freeze({html});
 })();
