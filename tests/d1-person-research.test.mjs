@@ -6,3 +6,5 @@ test('reject missing storage',async()=>{const r=await handlePersonResearch(new R
 
 test('only verbatim source suggestions, no guessed dates',()=>{assert.deepEqual(sourceSuggestions({name:'THÁI CỦA THANH',birth:'1889',death:'[không rõ]'},'THÁI CỦA THANH\nQui vị [không rõ]'),{name:'THÁI CỦA THANH'});assert.deepEqual(sourceSuggestions({name:'Người khác'},'Không có chữ'),{})});
 test('intake visible before search and storage precedes optional OCR',()=>{assert.ok(PERSON_HTML.indexOf('intake-files')<PERSON_HTML.indexOf('id="q"'));assert.match(PERSON_JS,/same-person/);assert.match(PERSON_JS,/First save all originals/);});
+
+test('retry saved images without reupload',()=>{assert.match(PERSON_HTML,/retry-ocr/);assert.match(PERSON_JS,/slice\(0,10\)/);assert.match(PERSON_JS,/stopBatch/)});
