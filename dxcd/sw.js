@@ -1,5 +1,5 @@
-const CACHE='dxcd-protect-v1.8';
-const ASSETS=['./','./index.html','./app.js?v=1.8','./timestamp.js?v=1.8','./evidence.js?v=1.7','./core.js?v=1.6','./png-stream.js?v=1.3','./style.css?v=1.8','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
+const CACHE='dxcd-protect-v1.9';
+const ASSETS=['./','./index.html','./app.js?v=1.9','./timestamp.js?v=1.9','./evidence.js?v=1.7','./core.js?v=1.6','./png-stream.js?v=1.3','./style.css?v=1.8','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
 const allowed=new Set(ASSETS.map(p=>new URL(p,self.registration.scope).href));
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS.map(p=>new Request(new URL(p,self.registration.scope),{cache:'reload'}))))));
 self.addEventListener('message',e=>{if(e.data?.type==='DXCD_ACTIVATE_UPDATE')e.waitUntil(self.skipWaiting());});
