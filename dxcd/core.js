@@ -82,7 +82,7 @@ function createAdaptiveProcessor(w,h,seed,id){
    target[b]+=sign*next;
   }}
  }
- function prepare(){if(!bits)throw Error('Không có mã để nhúng.');if(transparent)throw Error('Chưa hỗ trợ ảnh trong suốt.');
+ function prepare(){if(!bits)throw Error('Không có mã để nhúng.');/* Preserve alpha: scan/embed only fully opaque pixels. */
   if(counts.some(n=>n<MIN))throw Error('Ảnh quá ít chi tiết để nhúng kín đáo. Không xuất ảnh để bảo toàn nguyên mẫu.');
   for(let b=0;b<64;b++){const c=sums[b]/counts[b],bit=Number(bits[b]);deltas[b]=(2*Math.round((c/STEP2-bit)/2)+bit)*STEP2-c;}
   prepared=true;

@@ -1,5 +1,5 @@
-const CACHE='dxcd-protect-v1.15';
-const ASSETS=['./','./index.html','./app.js?v=1.15','./vault.js?v=1.15','./timestamp.js?v=1.14','./certificate.js?v=1.14','./pdf-stamp.js?v=1.14','./qr-proof.js?v=1.13','./verify.html','./verify-public.js?v=1.14','./timestamp-verify.js?v=1.14','./evidence.js?v=1.7','./core.js?v=1.6','./png-stream.js?v=1.3','./style.css?v=1.15','./style.css?v=1.13','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
+const CACHE='dxcd-protect-v1.16';
+const ASSETS=['./','./index.html','./app.js?v=1.16','./vault.js?v=1.15','./timestamp.js?v=1.14','./certificate.js?v=1.14','./pdf-stamp.js?v=1.14','./qr-proof.js?v=1.13','./verify.html','./verify-public.js?v=1.14','./timestamp-verify.js?v=1.14','./evidence.js?v=1.7','./core.js?v=1.16','./png-stream.js?v=1.16','./style.css?v=1.15','./style.css?v=1.13','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
 const allowed=new Set(ASSETS.map(p=>new URL(p,self.registration.scope).href));
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS.map(p=>new Request(new URL(p,self.registration.scope),{cache:'reload'}))))));
 self.addEventListener('message',e=>{if(e.data?.type==='DXCD_ACTIVATE_UPDATE')e.waitUntil(self.skipWaiting());});

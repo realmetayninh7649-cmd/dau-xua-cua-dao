@@ -1,4 +1,4 @@
 {
-  "version": "1.15",
-  "release": "automatic-local-image-vault-and-batch-recovery"
+  "version": "1.16",
+  "release": "preserve-alpha-channel-and-support-transparent-image-margins"
 }
