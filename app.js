@@ -540,7 +540,7 @@ function videoSource(raw){
     // Trang SEO được sinh theo lịch; ẩn nút cho tới khi tệp đã được triển khai thật sự (tránh 404).
     const seoLink=seoHref?'<p class="detail-seo-link" hidden><a class="btn btn-outline" href="'+escape(seoHref)+'" target="_blank" rel="noopener noreferrer">Đọc bản công khai trên trang riêng ↗</a></p>':'';
     const archiveCode=record.archive_code||'';
-    const archivePanel=archiveCode&&record.slug?`<section class="gdd-archive-qr" data-gdd-archive-qr data-archive-code="${escape(archiveCode)}" data-archive-url="${escape(archiveLink(kind,record))}">
+    const archivePanel=archiveCode&&record.slug?`<section class="gdd-archive-qr" data-gdd-archive-qr data-archive-code="${escape(archiveCode)}" data-archive-name="${escape(String(title??'').normalize('NFC'))}" data-archive-url="${escape(archiveLink(kind,record))}">
       <div class="gdd-archive-qr-heading"><strong>MÃ ĐỊNH DANH TƯ LIỆU</strong><code>${escape(archiveCode)}</code></div>
       <div class="gdd-archive-qr-layout"><div class="gdd-archive-qr-frame"><div data-gdd-qr-graphic></div></div><div class="gdd-archive-qr-actions">
       <p>Quét mã để mở thẳng hồ sơ này trên website GIỮ ĐẠO GIỮA ĐỜI.</p>
