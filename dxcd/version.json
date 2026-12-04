@@ -1,4 +1,4 @@
 {
-  "version": "1.9",
-  "release": "server-relay-fallback-and-connection-diagnostics"
+  "version": "1.10",
+  "release": "direct-freetsa-portal-and-external-token-import"
 }
