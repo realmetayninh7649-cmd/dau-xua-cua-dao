@@ -35,3 +35,11 @@ INSERT OR IGNORE INTO gdd_private_person_queue(file_id)
  SELECT f.id FROM gdd_private_person_files f JOIN gdd_private_person_cases c ON c.id=f.case_id
  WHERE substr(c.id,1,6)='7e7a89' AND c.name='Chờ phân loại · nhiều tư liệu · 2026-12-04 16:14 UTC · 7e7a89'
  AND f.ai_status='pending' AND f.category<>'portrait' AND f.mime IN ('image/jpeg','image/png','image/webp') AND f.size<=5242880;
+
+-- Budget is local to this vault, NOT an account-wide billing guarantee.
+CREATE TABLE IF NOT EXISTS gdd_private_person_ai_budget (
+ day TEXT PRIMARY KEY, neurons INTEGER NOT NULL DEFAULT 0 CHECK(neurons>=0)
+);
+-- Reserve a conservative amount for any earlier calls with no recorded usage.
+INSERT OR IGNORE INTO gdd_private_person_ai_budget(day,neurons)
+ SELECT day,used*2400 FROM gdd_private_person_queue_control WHERE length(day)=10 AND used>0;
