@@ -1,0 +1,67 @@
+/* Local A4 evidence report PDF, with original binary evidence attachments.
+ * NOT a digitally signed PDF. Never creates or imitates a TSA seal. */
+(function(root){'use strict';
+const enc=s=>Uint8Array.from(s,c=>c.charCodeAt(0)&255),utf=s=>new TextEncoder().encode(s),un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),hex=a=>Array.from(a,x=>x.toString(16).padStart(2,'0')).join('');
+const digest=async b=>hex(new Uint8Array(await crypto.subtle.digest('SHA-256',b)));
+function concat(parts){const out=new Uint8Array(parts.reduce((n,p)=>n+p.length,0));let i=0;for(const p of parts){out.set(p,i);i+=p.length;}return out;}
+function pdf(pages,attachments){
+ if(!pages.length)throw Error('Thiếu trang PDF');
+ const objects=[null,null,null];const add=x=>{objects.push(typeof x==='string'?enc(x):x);return objects.length-1;};
+ const stream=(dict,data)=>concat([enc('<< '+dict+' /Length '+data.length+' >>\nstream\n'),data,enc('\nendstream')]);
+ const pageRefs=[],fileRefs=[];
+ for(const page of pages){
+ const im=add(stream('/Type /XObject /Subtype /Image /Width '+page.w+' /Height '+page.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode',page.bytes));
+ const content=add(stream('',enc('q 595.28 0 0 841.89 0 0 cm /Im0 Do Q')));
+ pageRefs.push(add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 '+im+' 0 R >> >> /Contents '+content+' 0 R >>'));
+ }
+ for(const f of attachments.slice().sort((a,b)=>a.name.localeCompare(b.name))){
+ if(!/^[a-zA-Z0-9_.-]{1,120}$/.test(f.name))throw Error('Tên đính kèm không hợp lệ');
+ const data=add(stream('/Type /EmbeddedFile /Params << /Size '+f.bytes.length+' >>',f.bytes));
+ const spec=add('<< /Type /Filespec /F ('+f.name+') /UF ('+f.name+') /EF << /F '+data+' 0 R >> /AFRelationship /Data >>');
+ fileRefs.push({name:f.name,id:spec});
+ }
+ objects[1]=enc('<< /Type /Catalog /Pages 2 0 R'+(fileRefs.length?' /Names << /EmbeddedFiles << /Names ['+fileRefs.map(f=>'('+f.name+') '+f.id+' 0 R').join(' ')+'] >> >> /AF ['+fileRefs.map(f=>f.id+' 0 R').join(' ')+']':'')+' >>');
+ objects[2]=enc('<< /Type /Pages /Count '+pageRefs.length+' /Kids ['+pageRefs.map(n=>n+' 0 R').join(' ')+'] >>');
+ const chunks=[enc('%PDF-1.7\n%\xE2\xE3\xCF\xD3\n')],offset=[0];let pos=chunks[0].length;
+ for(let i=1;i<objects.length;i++){offset.push(pos);const o=concat([enc(i+' 0 obj\n'),objects[i],enc('\nendobj\n')]);chunks.push(o);pos+=o.length;}
+ chunks.push(enc('xref\n0 '+objects.length+'\n0000000000 65535 f \n'+offset.slice(1).map(x=>String(x).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+objects.length+' /Root 1 0 R >>\nstartxref\n'+pos+'\n%%EOF\n'));
+ return concat(chunks);
+}
+function formatDate(value){if(!value)return 'Không ghi nhận';const d=new Date(value);return Number.isFinite(+d)?new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'short',timeStyle:'medium'}).format(d):String(value);}
+function pagesFor(data){
+ const W=1240,H=1754,M=86,R=W-M,MAX=H-138;let canvas,ctx,y,pages=[];
+ function text(s,x,yy,size=27,color='#24332f',bold=false){ctx.fillStyle=color;ctx.font=(bold?'bold ':'')+size+'px Arial, sans-serif';ctx.fillText(s,x,yy);}
+ function line(s,size=27){ctx.font=size+'px Arial, sans-serif';const lines=[];let l='';for(const word of String(s??'').split(/\s+/)){let candidate=l?l+' '+word:word;if(ctx.measureText(candidate).width>R-M){if(l){lines.push(l);l='';}for(const ch of word){if(ctx.measureText(l+ch).width>R-M){lines.push(l);l='';}l+=ch;}}else l=candidate;}if(l||!lines.length)lines.push(l);return lines;}
+ function finish(){if(!canvas)return;ctx.strokeStyle='#b4a37b';ctx.beginPath();ctx.moveTo(M,H-105);ctx.lineTo(R,H-105);ctx.stroke();text('DXCD PROTECT • PHIẾU TỔNG HỢP CHỨNG CỨ • KHÔNG PHẢI GIẤY CẤP QUYỀN SỞ HỮU',M,H-72,17,'#52645a');text('Trang '+(pages.length+1),R-100,H-44,18,'#52645a');pages.push({w:W,h:H,bytes:un64(canvas.toDataURL('image/jpeg',0.95).split(',')[1])});canvas.width=canvas.height=1;}
+ function start(first=false){if(canvas)finish();canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.strokeStyle='#b4a37b';ctx.lineWidth=2;ctx.strokeRect(35,35,W-70,H-70);ctx.fillStyle='#102c29';ctx.fillRect(M,76,R-M,68);text('DXCD PROTECT   /   DẤU XƯA CỬA ĐẠO',M+22,119,28,'#ffffff',true);y=190;if(first){text('PHIẾU GHI NHẬN',M,y+20,49,'#102c29',true);text('VÀ ĐỐI CHỨNG TƯ LIỆU SỐ',M,y+77,37,'#102c29',true);y+=125;}else{text('PHỤ LỤC ĐỐI CHỨNG',M,y+18,34,'#102c29',true);y+=60;}}
+ function ensure(n){if(y+n>MAX)start(false);}
+ function block(label,value){const ls=line(value);ensure(78);text(label.toUpperCase(),M,y,19,'#7c6840',true);y+=40;for(const l of ls){ensure(37);text(l,M,y,27);y+=37;}y+=19;}
+ function section(s){ensure(65);ctx.fillStyle='#edf2ef';ctx.fillRect(M,y-29,R-M,48);text(s,M+14,y+4,24,'#102c29',true);y+=58;}
+ start(true);block('Mã hồ sơ',data.id);block('Tên tư liệu / lô',data.title);block('Đơn vị đăng ký (tự khai)',data.unit||'Không ghi nhận / danh sách đính kèm');block('Thời điểm ghi nhận theo thiết bị',data.claimedDate);
+ if(data.detail)block('Thông tin tư liệu',data.detail);
+ section('01 / KẾT QUẢ ĐỐI CHỨNG THỜI GIAN');block('Nhà cung cấp dấu thời gian',data.provider);block('Thời gian trong phản hồi',data.tsaTime);block('Trạng thái kiểm tra',data.verification);block('SHA-256 hồ sơ JSON',data.manifestHash);
+ section('02 / DẤU VÂN TAY TƯ LIỆU');
+ for(const row of data.rows){block(row.label,row.value);}
+ if(data.responseHash)block('SHA-256 tệp phản hồi TSR',data.responseHash);
+ section('03 / CHỮ KÝ VÀ KIỂM CHỨNG');
+ block('Chữ ký TSA',data.responseHash?'Tệp TSR gốc đính kèm PDF chứa dữ liệu chữ ký CMS. Chữ ký này áp dụng cho hồ sơ JSON, KHÔNG phải chữ ký trực tiếp trên PDF.':'Chưa có phản hồi TSA; chưa có chữ ký chứng thực thời gian.');
+ block('Kiểm chứng độc lập','Mở phần Attachments / Tệp đính kèm bằng trình đọc PDF hỗ trợ. Trích xuất manifest.json và timestamp.tsr, dùng OpenSSL ts -verify -data manifest.json -in timestamp.tsr -CAfile cacert.pem -untrusted tsa.crt. Đối chiếu SHA-256 của tư liệu với manifest.json. Chứng thư và hướng dẫn: https://www.freetsa.org/index_en.php');
+ block('Phạm vi chứng cứ','Phiếu do DXCD tổng hợp từ hồ sơ người dùng; không phải văn bản do FreeTSA hoặc VNPT phát hành, không có con dấu hay chữ ký số trực tiếp của đơn vị đó. Dấu thời gian hợp lệ chứng minh thời điểm tồn tại của dữ liệu đã băm, không tự xác lập quyền sở hữu, tác giả hoặc ngày tạo tư liệu.');
+ block('Thời điểm lập phiếu',data.reportDate+' (đồng hồ thiết bị)');ensure(265);const qr=DXCDQR.qr('https://dauxuacuadao.info.vn/dxcd/verify.html'),q=5,side=(qr.length+8)*q;ctx.fillStyle='#fff';ctx.fillRect(M,y,side,side);ctx.fillStyle='#000';for(let i=0;i<qr.length;i++)for(let j=0;j<qr.length;j++)if(qr[i][j])ctx.fillRect(M+(j+4)*q,y+(i+4)*q,q,q);text('QR mở công cụ đối chiếu hồ sơ',M+side+24,y+40,25,'#102c29',true);text('Không chứa hồ sơ hay mã khóa.',M+side+24,y+80,23);text('Cần manifest.json + timestamp.tsr',M+side+24,y+115,23);text('hoặc evidence.json từ PDF.',M+side+24,y+148,23);y+=side+24;
+ finish();return pages;
+}
+async function build(r){
+ const m=DXCDTimestamp.manifest(r),manifestHash=await digest(utf(m)),stored=DXCDTimestamp.get(r),x=stored&&stored.manifest===m?stored:null;
+ const attach=[{name:'manifest.json',bytes:utf(m)}];let verification='CHƯA CÓ DẤU THỜI GIAN ĐỘC LẬP',tsaTime='Chưa ghi nhận',provider='Chưa nhận phản hồi',responseHash=null;
+ if(x){attach.push({name:'evidence.json',bytes:utf(JSON.stringify(x,null,2))});if(x.request&&!x.external)attach.push({name:'request.tsq',bytes:un64(x.request)});if(x.response){const b=un64(x.response);attach.push({name:'timestamp.tsr',bytes:b});responseHash=await digest(b);provider='FreeTSA (theo hồ sơ lưu)';tsaTime=DXCDTSAVerifier.formatTime(x.claimedTime)+' (giờ Việt Nam; chưa xác minh)';verification='Đã nhận TSR; chưa xác minh chữ ký.';try{const v=await DXCDTSAVerifier.verify(x);tsaTime=v.localTime+' (giờ Việt Nam)';verification='Chữ ký khớp chứng thư FreeTSA đã ghim và mã băm hồ sơ. Chưa kiểm tra chuỗi CA và thu hồi trực tuyến.';}catch(e){verification='CHƯA XÁC MINH ĐƯỢC: '+String(e.message).slice(0,250);}
+ try{const saved=DXCDTSAVerifier.certificateBackup();if(saved)attach.push({name:'tsa-certificate.crt',bytes:un64(saved)});}catch(_){}
+ }}
+ const rows=[];let detail='';if(r.batchManifest){const data=JSON.parse(m);detail='Lô '+data.records.length+' hồ sơ; danh sách đầy đủ trong manifest.json.';for(const item of data.records.slice(0,20))rows.push({label:item.imageId||item.documentId||'Hồ sơ',value:(item.title||'')+' | SHA-256: '+(item.fileSHA256||item.originalSHA256||'')+(item.protectedSHA256?' | PNG: '+item.protectedSHA256:'')});if(data.records.length>20)rows.push({label:'Danh sách tiếp theo',value:'Còn '+(data.records.length-20)+' hồ sơ trong tệp manifest.json đính kèm.'});}
+ else if(r.kind==='document'){detail=(r.fileName||'')+' • '+(r.mime||'')+' • '+r.size+' byte; tệp không bị thay đổi.';rows.push({label:'SHA-256 tệp nguyên vẹn',value:r.originalHash});}
+ else{detail=(r.w&&r.h?r.w+' × '+r.h+' px • ':'')+(r.algorithm||'DXCD-QIM-v1');rows.push({label:'SHA-256 ảnh gốc',value:r.originalHash},{label:'SHA-256 bản ảnh được bảo vệ',value:r.outputHash});if(r.fingerprint)rows.push({label:'dHash ảnh gốc',value:r.fingerprint});}
+ const data={id:'DXCD-'+r.id,title:r.title,unit:r.unit,claimedDate:formatDate(r.date),detail,provider,tsaTime,verification,manifestHash,rows,responseHash,reportDate:formatDate(new Date())};
+ const bytes=pdf(pagesFor(data),attach);return new File([bytes],'DXCD-'+String(r.id).replace(/[^a-zA-Z0-9-]/g,'')+'-phieu-doi-chung.pdf',{type:'application/pdf'});
+}
+function mount(el,r){const box=document.createElement('div');box.className='certificate-actions';const b=document.createElement('button'),save=document.createElement('button'),preview=document.createElement('button'),p=document.createElement('p');b.type=save.type=preview.type='button';b.textContent='Tạo phiếu chứng cứ PDF';b.className='primary';save.textContent='Lưu / Chia sẻ PDF';preview.textContent='Xem phiếu PDF';save.hidden=preview.hidden=true;p.className='muted';let f=null;b.onclick=async()=>{b.disabled=true;save.hidden=preview.hidden=true;f=null;p.textContent='Đang lập phiếu từ hồ sơ thực tế…';try{f=await build(r);save.hidden=preview.hidden=false;p.textContent='Đã tạo PDF kèm chứng cứ hiện có. PDF không phải chữ ký số trực tiếp của TSA.';}catch(e){p.textContent='Chưa tạo được PDF: '+e.message;}finally{b.disabled=false;}};save.onclick=async()=>{if(!f)return;try{if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});return;}}catch(e){if(e.name==='AbortError')return;}DXCDTimestamp.file(f,f.name,'application/pdf');};preview.onclick=()=>{if(!f)return;const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.click();setTimeout(()=>URL.revokeObjectURL(u),120000);};box.append(b,save,preview,p);el.append(box);}
+root.DXCDCertificate={mount,build,pdf};
+})(typeof window==='undefined'?globalThis:window);
