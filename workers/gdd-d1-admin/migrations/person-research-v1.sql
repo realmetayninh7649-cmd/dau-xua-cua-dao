@@ -59,3 +59,6 @@ CREATE TABLE IF NOT EXISTS gdd_private_ocr_push_key (
 CREATE TABLE IF NOT EXISTS gdd_private_ocr_push_devices (
  endpoint TEXT PRIMARY KEY, enabled INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS gdd_private_person_worker_health (id INTEGER PRIMARY KEY CHECK(id=1), last_start INTEGER NOT NULL DEFAULT 0, last_finish INTEGER NOT NULL DEFAULT 0, source TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT '', error TEXT NOT NULL DEFAULT '');
+INSERT OR IGNORE INTO gdd_private_person_worker_health(id) VALUES(1);

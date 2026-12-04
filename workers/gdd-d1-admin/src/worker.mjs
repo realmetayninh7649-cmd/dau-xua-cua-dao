@@ -179,8 +179,25 @@ async function inventory(env){
    inventory:enriched
  };
 }
+// Short HTTP kick is best effort; scheduled execution is the durable recovery path.
+async function runPrivateOCR(env,source){
+ if(!env.DB||!env.AI||!env.GDD_BUCKET||env.ENABLE_WORKING_EDITOR!=='enabled'||env.ENABLE_MANAGED_R2!=='enabled')return;
+ const now=Math.floor(Date.now()/1000);
+ try{
+  const active=await env.DB.prepare("SELECT 1 AS active FROM gdd_private_person_queue WHERE state IN ('queued','running') LIMIT 1").first();
+  if(!active)return;
+  await env.DB.prepare("UPDATE gdd_private_person_worker_health SET last_start=?,source=?,status='checking',error='' WHERE id=1").bind(now,source).run();
+  await processPersonQueue(env,source==='scheduled'?{}:{max:1,leaseSeconds:90});
+  await env.DB.prepare("UPDATE gdd_private_person_worker_health SET last_finish=?,status='checked' WHERE id=1 AND last_start=?").bind(Math.floor(Date.now()/1000),now).run();
+  await checkPersonNotices(env);
+ }catch(e){
+  const safe=String(e?.message||'').replace(/[^a-zA-Z0-9_ :.-]/g,'').slice(0,150);
+  try{await env.DB.prepare("UPDATE gdd_private_person_worker_health SET last_finish=?,status='error',error=? WHERE id=1 AND last_start=?").bind(Math.floor(Date.now()/1000),safe||'worker_error',now).run()}catch{}
+  console.warn('Private OCR execution failed',e?.name||'Error');
+ }
+}
 export default {
- async scheduled(event,env,ctx){if(env.ENABLE_WORKING_EDITOR!=='enabled')return;ctx.waitUntil(processPersonQueue(env).catch(()=>console.warn('Private OCR queue unavailable')).then(()=>checkPersonNotices(env)).catch(()=>console.warn('Private OCR notices unavailable')));if(MEMORIAL_CRONS.includes(event.cron)){ctx.waitUntil(publishDailyMemorials(env,new Date(event.scheduledTime)).then(result=>console.log('Daily memorial',JSON.stringify(result))));return;}const kind=Object.keys(RESEARCH_CRONS).find(k=>RESEARCH_CRONS[k]===event.cron);if(kind)ctx.waitUntil(collectCategory(env,kind,{origin:'scheduled'}).catch(()=>console.warn('Research collection unavailable')))},
+ async scheduled(event,env,ctx){if(env.ENABLE_WORKING_EDITOR!=='enabled')return;ctx.waitUntil(runPrivateOCR(env,'scheduled'));const when=new Date(event.scheduledTime);const recovery=event.cron==='*/5 * * * *'&&when.getUTCMinutes()===35&&when.getUTCHours()!==0&&when.getUTCHours()!==17;if(MEMORIAL_CRONS.includes(event.cron)||recovery){ctx.waitUntil(publishDailyMemorials(env,new Date(event.scheduledTime)).then(result=>console.log('Daily memorial',JSON.stringify(result))));return;}const kind=Object.keys(RESEARCH_CRONS).find(k=>RESEARCH_CRONS[k]===event.cron);if(kind)ctx.waitUntil(collectCategory(env,kind,{origin:'scheduled'}).catch(()=>console.warn('Research collection unavailable')))},
  async fetch(request,env,ctx){
    const url=new URL(request.url),path=url.pathname;
    const audioUpload=/^\/api\/v1\/admin\/audio\/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i.exec(path);
@@ -288,7 +305,10 @@ export default {
      if(!await isAdministrator(env,ctx))return json({authenticated:false,error:'unauthorized'},403);
      if(env.ENABLE_WORKING_EDITOR!=='enabled'||env.ENABLE_MANAGED_R2!=='enabled')return json({error:'editor_read_only'},403);
      if(request.method!=='GET'&&(request.headers.get('Origin')!=='https://gdd-d1-admin-staging.realmetayninh7649.workers.dev'||(request.headers.get('Sec-Fetch-Site')&&request.headers.get('Sec-Fetch-Site')!=='same-origin')))return json({error:'csrf_rejected'},403);
-     return handlePersonResearch(request,env,path,json);
+     if(path==='/api/v1/admin/person-research/queue/start'&&request.method==='POST'){ctx.waitUntil(runPrivateOCR(env,'request'));return json({accepted:true},202);}
+     const result=await handlePersonResearch(request,env,path,json);
+     if(request.method==='POST'&&result.ok&&(request.headers.get('X-Queue-OCR')==='1'||/\/(?:ocr|queue)$/.test(path)))ctx.waitUntil(runPrivateOCR(env,'request'));
+     return result;
    }
    if(request.method!=='GET')
      return json({error:'read_only',write_enabled:false},405);

@@ -41,14 +41,14 @@ export async function enqueuePersonOCR(db,fileId){
 }
 // Existing scheduled Cloudflare events consume this durable D1 queue; browser is not involved.
 // Atomic global lease avoids concurrent model calls and keeps a daily local budget across events.
-export async function processPersonQueue(env){
+export async function processPersonQueue(env,{max=MAX_PER_EVENT,leaseSeconds=900}={}){
  const db=env.DB;if(!db||!env.AI||!env.GDD_BUCKET||env.ENABLE_MANAGED_R2!=='enabled')return;
  const now=Math.floor(Date.now()/1000),day=new Date().toISOString().slice(0,10),token=crypto.randomUUID();
- const lock=await db.prepare("UPDATE gdd_private_person_queue_control SET lease_until=?,lease_token=?,used=CASE WHEN day=? THEN used ELSE 0 END,day=? WHERE id=1 AND lease_until<=? AND pause_until<=? RETURNING used").bind(now+900,token,day,day,now,now).first();
+ const lock=await db.prepare("UPDATE gdd_private_person_queue_control SET lease_until=?,lease_token=?,used=CASE WHEN day=? THEN used ELSE 0 END,day=? WHERE id=1 AND lease_until<=? AND pause_until<=? RETURNING used").bind(now+leaseSeconds,token,day,day,now,now).first();
  if(!lock)return;
  try{
   await db.prepare('INSERT OR IGNORE INTO gdd_private_person_ai_budget(day,neurons) VALUES(?,?)').bind(day,0).run();
-  for(let i=0;i<MAX_PER_EVENT;i++){
+  for(let i=0;i<Math.min(MAX_PER_EVENT,max);i++){
    const time=Math.floor(Date.now()/1000);
    const control=await db.prepare('SELECT used,lease_token FROM gdd_private_person_queue_control WHERE id=1').first();
    if(control?.lease_token!==token||time>=now+720||new Date().toISOString().slice(0,10)!==day)break;
@@ -57,7 +57,7 @@ export async function processPersonQueue(env){
    await db.prepare("UPDATE gdd_private_person_queue SET state='failed',lease_until=0,last_error='Đã hết số lần thử; cần kiểm tra',updated_at=CURRENT_TIMESTAMP WHERE state='running' AND lease_until<=? AND attempts>=3").bind(time).run();
    // Jobs already edited or read are not processed again, including after a lost response.
    await db.prepare("UPDATE gdd_private_person_queue SET state='done',lease_until=0 WHERE state IN ('queued','running') AND file_id IN (SELECT id FROM gdd_private_person_files WHERE ai_status<>'pending' OR category='portrait')").run();
-   const job=await db.prepare("UPDATE gdd_private_person_queue SET state='running',attempts=attempts+1,lease_until=?,updated_at=CURRENT_TIMESTAMP WHERE file_id=(SELECT q.file_id FROM gdd_private_person_queue q JOIN gdd_private_person_files f ON f.id=q.file_id WHERE (q.state='queued' OR (q.state='running' AND q.lease_until<=?)) AND q.next_at<=? AND q.attempts<3 AND f.ai_status='pending' ORDER BY q.next_at,q.updated_at,q.file_id LIMIT 1) RETURNING file_id,attempts").bind(time+900,time,time).first();
+   const job=await db.prepare("UPDATE gdd_private_person_queue SET state='running',attempts=attempts+1,lease_until=?,updated_at=CURRENT_TIMESTAMP WHERE file_id=(SELECT q.file_id FROM gdd_private_person_queue q JOIN gdd_private_person_files f ON f.id=q.file_id WHERE (q.state='queued' OR (q.state='running' AND q.lease_until<=?)) AND q.next_at<=? AND q.attempts<3 AND f.ai_status='pending' ORDER BY q.next_at,q.updated_at,q.file_id LIMIT 1) RETURNING file_id,attempts").bind(time+leaseSeconds,time,time).first();
    if(!job)break;
    const debit=await db.prepare('UPDATE gdd_private_person_ai_budget SET neurons=neurons+? WHERE day=? AND neurons+?<=? RETURNING neurons').bind(CALL_RESERVE,day,CALL_RESERVE,DAILY_NEURON_BUDGET).first();
    if(!debit){await db.prepare("UPDATE gdd_private_person_queue SET state='queued',attempts=attempts-1,lease_until=0 WHERE file_id=?").bind(job.file_id).run();break}
@@ -94,7 +94,8 @@ export async function handlePersonResearch(req,env,path,json,internal=false){
   const day=new Date().toISOString().slice(0,10);
   const budget=await db.prepare('SELECT neurons FROM gdd_private_person_ai_budget WHERE day=?').bind(day).first();
   const neurons=Number(budget?.neurons||0);
-  return json({counts:Object.fromEntries((stats.results||[]).map(r=>[r.state,r.n])),daily_neuron_budget:DAILY_NEURON_BUDGET,estimated_neurons:neurons,budget_wait:neurons+CALL_RESERVE>DAILY_NEURON_BUDGET,used:control?.day===day?control.used:0,pause_until:control?.pause_until||0});
+  const worker=await db.prepare('SELECT last_start,last_finish,source,status,error FROM gdd_private_person_worker_health WHERE id=1').first();
+  return json({worker,counts:Object.fromEntries((stats.results||[]).map(r=>[r.state,r.n])),daily_neuron_budget:DAILY_NEURON_BUDGET,estimated_neurons:neurons,budget_wait:neurons+CALL_RESERVE>DAILY_NEURON_BUDGET,used:control?.day===day?control.used:0,pause_until:control?.pause_until||0});
  }
  if(p[0]==='cases'&&UUID.test(p[1]||'')&&p[2]==='queue'&&p.length===3&&method==='POST'){
   if(!await one(p[1]))return json({error:'not_found'},404);
