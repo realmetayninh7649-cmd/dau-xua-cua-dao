@@ -43,3 +43,19 @@ CREATE TABLE IF NOT EXISTS gdd_private_person_ai_budget (
 -- Reserve a conservative amount for any earlier calls with no recorded usage.
 INSERT OR IGNORE INTO gdd_private_person_ai_budget(day,neurons)
  SELECT day,used*2400 FROM gdd_private_person_queue_control WHERE length(day)=10 AND used>0;
+
+-- Administrative notification metadata only. No names or original images in push messages.
+CREATE TABLE IF NOT EXISTS gdd_private_ocr_notice_state (
+ id INTEGER PRIMARY KEY CHECK(id=1), phase TEXT NOT NULL DEFAULT '', signature TEXT NOT NULL DEFAULT '',
+ lease_until INTEGER NOT NULL DEFAULT 0, lease_token TEXT NOT NULL DEFAULT ''
+);
+INSERT OR IGNORE INTO gdd_private_ocr_notice_state(id) VALUES(1);
+CREATE TABLE IF NOT EXISTS gdd_private_ocr_notices (
+ id TEXT PRIMARY KEY, kind TEXT NOT NULL, message TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS gdd_private_ocr_push_key (
+ id INTEGER PRIMARY KEY CHECK(id=1), public_key TEXT NOT NULL, private_jwk TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS gdd_private_ocr_push_devices (
+ endpoint TEXT PRIMARY KEY, enabled INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

@@ -1,4 +1,5 @@
 import {handlePersonResearch,processPersonQueue} from './person-research.mjs';
+import {checkPersonNotices,PERSON_NOTICE_SW} from './person-notices.mjs';
 import {PERSON_HTML,PERSON_CSS,PERSON_JS} from './person-research-ui.mjs';
 import {PEOPLE_EXPORT_HTML,PEOPLE_EXPORT_CSS,PEOPLE_EXPORT_JS,readPeopleExport} from './people-export.mjs';
 import {publishDailyMemorials,MEMORIAL_CRONS} from './daily-memorial.mjs';
@@ -177,7 +178,7 @@ async function inventory(env){
  };
 }
 export default {
- async scheduled(event,env,ctx){if(env.ENABLE_WORKING_EDITOR!=='enabled')return;ctx.waitUntil(processPersonQueue(env).catch(()=>console.warn('Private OCR queue unavailable')));if(MEMORIAL_CRONS.includes(event.cron)){ctx.waitUntil(publishDailyMemorials(env,new Date(event.scheduledTime)).then(result=>console.log('Daily memorial',JSON.stringify(result))));return;}const kind=Object.keys(RESEARCH_CRONS).find(k=>RESEARCH_CRONS[k]===event.cron);if(kind)ctx.waitUntil(collectCategory(env,kind,{origin:'scheduled'}).catch(()=>console.warn('Research collection unavailable')))},
+ async scheduled(event,env,ctx){if(env.ENABLE_WORKING_EDITOR!=='enabled')return;ctx.waitUntil(processPersonQueue(env).catch(()=>console.warn('Private OCR queue unavailable')).then(()=>checkPersonNotices(env)).catch(()=>console.warn('Private OCR notices unavailable')));if(MEMORIAL_CRONS.includes(event.cron)){ctx.waitUntil(publishDailyMemorials(env,new Date(event.scheduledTime)).then(result=>console.log('Daily memorial',JSON.stringify(result))));return;}const kind=Object.keys(RESEARCH_CRONS).find(k=>RESEARCH_CRONS[k]===event.cron);if(kind)ctx.waitUntil(collectCategory(env,kind,{origin:'scheduled'}).catch(()=>console.warn('Research collection unavailable')))},
  async fetch(request,env,ctx){
    const url=new URL(request.url),path=url.pathname;
    const audioUpload=/^\/api\/v1\/admin\/audio\/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i.exec(path);
@@ -291,7 +292,8 @@ export default {
    // Validate runtime identity on EVERY admin page and data endpoint.
    if(!await isAdministrator(env,ctx))
      return json({authenticated:false,error:'unauthorized'},403);
-   if(path==='/admin/person-research')return reply(PERSON_HTML,200,'text/html; charset=utf-8',{'Content-Security-Policy':"default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",'X-Frame-Options':'DENY'});
+   if(path==='/admin/person-notices-sw.js')return reply(PERSON_NOTICE_SW,200,'application/javascript; charset=utf-8',{'Service-Worker-Allowed':'/admin/','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'"});
+   if(path==='/admin/person-research')return reply(PERSON_HTML,200,'text/html; charset=utf-8',{'Content-Security-Policy':"default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",'X-Frame-Options':'DENY'});
    if(path==='/admin/person-research.css')return reply(PERSON_CSS,200,'text/css; charset=utf-8');
    if(path==='/admin/person-research.js')return reply(PERSON_JS,200,'application/javascript; charset=utf-8');
    if(path==='/admin/people-export')return reply(PEOPLE_EXPORT_HTML,200,'text/html; charset=utf-8',{'Content-Security-Policy':"default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",'X-Frame-Options':'DENY'});

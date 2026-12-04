@@ -1,3 +1,4 @@
+import {personNoticeAPI} from './person-notices.mjs';
 // Private-only research storage. Worker caller must authenticate Access and enforce same-origin.
 const PREFIX='__gdd_internal__/person-research-v1/';
 const BASE='/api/v1/admin/person-research/';
@@ -86,6 +87,7 @@ export async function handlePersonResearch(req,env,path,json,internal=false){
  const one=(id)=>db.prepare('SELECT * FROM gdd_private_person_cases WHERE id=?').bind(id).first();
  const file=(id)=>db.prepare('SELECT * FROM gdd_private_person_files WHERE id=?').bind(id).first();
  try{
+ if(p[0]==='notices'||p[0]==='push')return await personNoticeAPI(req,env,path.slice(BASE.length),json);
  if(p[0]==='queue'&&p.length===1&&method==='GET'){
   const stats=await db.prepare("SELECT state,COUNT(*) AS n FROM gdd_private_person_queue GROUP BY state").all();
   const control=await db.prepare("SELECT day,used,pause_until FROM gdd_private_person_queue_control WHERE id=1").first();

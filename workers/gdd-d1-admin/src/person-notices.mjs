@@ -1,0 +1,89 @@
+// Access-only notification API. Push contains no private names, images, or extracted text.
+const enc=new TextEncoder();
+const b64=v=>btoa(String.fromCharCode(...new Uint8Array(v))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+export function allowedPushEndpoint(v){
+ if(typeof v!=='string'||v.length>2048)return false;
+ try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&!u.hash&&u.pathname.length>1&&(
+ u.hostname==='web.push.apple.com'||u.hostname.endsWith('.web.push.apple.com')||u.hostname==='fcm.googleapis.com'||u.hostname==='updates.push.services.mozilla.com');
+ }catch{return false}
+}
+async function pushKey(db){
+ let r=await db.prepare('SELECT public_key,private_jwk FROM gdd_private_ocr_push_key WHERE id=1').first();
+ if(r)return r;
+ const pair=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+ const pub=b64(await crypto.subtle.exportKey('raw',pair.publicKey)),priv=JSON.stringify(await crypto.subtle.exportKey('jwk',pair.privateKey));
+ await db.prepare('INSERT OR IGNORE INTO gdd_private_ocr_push_key(id,public_key,private_jwk) VALUES(1,?,?)').bind(pub,priv).run();
+ return db.prepare('SELECT public_key,private_jwk FROM gdd_private_ocr_push_key WHERE id=1').first();
+}
+async function sendPush(key,endpoint){
+ if(!allowedPushEndpoint(endpoint))return 400;
+ const aud=new URL(endpoint).origin,head=b64(enc.encode(JSON.stringify({typ:'JWT',alg:'ES256'}))),payload=b64(enc.encode(JSON.stringify({aud,exp:Math.floor(Date.now()/1000)+3600,sub:'https://dauxuacuadao.info.vn/'})));
+ const input=head+'.'+payload,priv=await crypto.subtle.importKey('jwk',JSON.parse(key.private_jwk),{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
+ const signature=b64(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},priv,enc.encode(input)));
+ // Empty payload per Web Push: service worker shows a generic visible alert.
+ const r=await fetch(endpoint,{method:'POST',redirect:'error',headers:{Authorization:'vapid t='+input+'.'+signature+', k='+key.public_key,TTL:'3600',Urgency:'normal'},signal:AbortSignal.timeout(10000)});
+ return r.status;
+}
+async function notifyDevices(db){
+ const key=await db.prepare('SELECT public_key,private_jwk FROM gdd_private_ocr_push_key WHERE id=1').first();
+ if(!key)return {accepted:0};
+ const devices=await db.prepare('SELECT endpoint FROM gdd_private_ocr_push_devices WHERE enabled=1 LIMIT 10').all();let accepted=0;
+ for(const d of devices.results||[]){try{
+ const s=await sendPush(key,d.endpoint);if(s>=200&&s<300)accepted++;
+ if(s===404||s===410)await db.prepare('UPDATE gdd_private_ocr_push_devices SET enabled=0 WHERE endpoint=?').bind(d.endpoint).run();
+ }catch{/* Persistent notice remains visible even if push delivery fails. */}}
+ return {accepted};
+}
+export function noticeFor(stats,control,budget,now){
+ const active=Number(stats.queued||0)+Number(stats.running||0),done=Number(stats.done||0),failed=Number(stats.failed||0);
+ const day=new Date(now*1000).toISOString().slice(0,10);
+ if(active&&Number(control.pause_until||0)>now)return {kind:'paused',signature:'paused:'+control.pause_until,message:'AI tạm dừng do dịch vụ gặp lỗi hoặc giới hạn. Còn '+active+' tư liệu chờ; bản gốc an toàn.'};
+ if(active&&Number(budget||0)+2400>8000)return {kind:'budget',signature:'budget:'+day,message:'Đã chạm ngân sách dự phòng AI hôm nay. Còn '+active+' tư liệu chờ; tự tiếp tục sau khi sang ngày mới.'};
+ if(!active&&done+failed>0)return {kind:'finished',signature:'finished:'+done+':'+failed,message:'Đợt xử lý đã kết thúc: '+done+' lượt hoàn tất, '+failed+' lượt cần kiểm tra. Mời xem kết quả và đối chiếu tư liệu chưa xác minh.'};
+ if(active&&failed>0)return {kind:'error',signature:'error:'+failed,message:failed+' lượt AI cần kiểm tra; các tư liệu khác vẫn trong hàng đợi.'};
+ return {kind:active?'working':'idle',signature:'',message:''};
+}
+export async function checkPersonNotices(env){
+ const db=env.DB;if(!db)return;
+ const now=Math.floor(Date.now()/1000),token=crypto.randomUUID();
+ const lock=await db.prepare("UPDATE gdd_private_ocr_notice_state SET lease_until=?,lease_token=? WHERE id=1 AND lease_until<=? RETURNING phase,signature").bind(now+120,token,now).first();
+ if(!lock)return;
+ try{
+  const rows=await db.prepare("SELECT state,COUNT(*) AS n FROM gdd_private_person_queue GROUP BY state").all(),stats=Object.fromEntries((rows.results||[]).map(r=>[r.state,r.n]));
+  const control=await db.prepare('SELECT pause_until FROM gdd_private_person_queue_control WHERE id=1').first()||{};
+  const day=new Date(now*1000).toISOString().slice(0,10),budget=await db.prepare('SELECT neurons FROM gdd_private_person_ai_budget WHERE day=?').bind(day).first();
+  const n=noticeFor(stats,control,budget?.neurons||0,now);
+  // Persistent notice is inserted before attempting best-effort push. No repeated
+  // notifications on identical states; a renewed active phase allows a new completion.
+  if(n.message&&lock.signature!==n.signature){
+    const id=crypto.randomUUID();
+    await db.batch([db.prepare('INSERT INTO gdd_private_ocr_notices(id,kind,message) VALUES(?,?,?)').bind(id,n.kind,n.message),db.prepare('UPDATE gdd_private_ocr_notice_state SET phase=?,signature=? WHERE id=1 AND lease_token=?').bind(n.kind,n.signature,token)]);
+    await notifyDevices(db);
+  }else if(!n.message&&lock.phase!==n.kind)await db.prepare('UPDATE gdd_private_ocr_notice_state SET phase=?,signature=? WHERE id=1 AND lease_token=?').bind(n.kind,n.signature,token).run();
+ }finally{await db.prepare("UPDATE gdd_private_ocr_notice_state SET lease_until=0,lease_token='' WHERE id=1 AND lease_token=?").bind(token).run()}
+}
+export async function personNoticeAPI(req,env,path,json){
+ const db=env.DB;if(!db)return json({error:'notice_unavailable'},503);
+ if(req.method==='GET'&&path==='notices'){
+  const r=await db.prepare('SELECT id,kind,message,created_at FROM gdd_private_ocr_notices ORDER BY created_at DESC,id DESC LIMIT 20').all();
+  return json({notices:r.results||[]});
+ }
+ if(req.method!=='POST'||!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||''))return json({error:'method_not_allowed'},405);
+ if(path==='push/key'){const key=await pushKey(db);return json({public_key:key.public_key})}
+ const raw=await req.text();if(raw.length>4096)return json({error:'invalid_request'},400);
+ let body;try{body=JSON.parse(raw)}catch{return json({error:'invalid_request'},400)}
+ if(!allowedPushEndpoint(body?.endpoint))return json({error:'unsupported_push_endpoint'},400);
+ if(path==='push/subscribe'){
+  const r=await db.prepare('SELECT COUNT(*) AS n FROM gdd_private_ocr_push_devices WHERE enabled=1 AND endpoint<>?').bind(body.endpoint).first();
+  if(Number(r?.n||0)>=10)return json({error:'device_limit'},409);
+  await db.prepare('INSERT INTO gdd_private_ocr_push_devices(endpoint,enabled) VALUES(?,1) ON CONFLICT(endpoint) DO UPDATE SET enabled=1').bind(body.endpoint).run();return json({subscribed:true});
+ }
+ if(path==='push/unsubscribe'){await db.prepare('UPDATE gdd_private_ocr_push_devices SET enabled=0 WHERE endpoint=?').bind(body.endpoint).run();return json({subscribed:false})}
+ if(path==='push/test'){
+  const d=await db.prepare('SELECT endpoint FROM gdd_private_ocr_push_devices WHERE endpoint=? AND enabled=1').bind(body.endpoint).first();if(!d)return json({error:'not_subscribed'},409);
+  const key=await pushKey(db);let s;try{s=await sendPush(key,d.endpoint)}catch{return json({error:'push_delivery_failed'},502)}
+  return s>=200&&s<300?json({accepted:true}):json({error:'push_service_HTTP_'+s},502);
+ }
+ return json({error:'not_found'},404);
+}
+export const PERSON_NOTICE_SW="self.addEventListener('push',event=>{event.waitUntil(self.registration.showNotification('Dấu Xưa Cửa Đạo',{body:'Có cập nhật về tiến độ số hóa. Mở Quản trị để xem chi tiết.',tag:'gdd-private-ocr',icon:'/admin/icon-192.png'}))});self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil((async()=>{const target=new URL('/admin/person-research',self.location.origin).href;const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const c of clients){if(c.url===target){await c.focus();return}}await self.clients.openWindow(target)})())});";
