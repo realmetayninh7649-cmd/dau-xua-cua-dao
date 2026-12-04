@@ -7,4 +7,6 @@ test('reject missing storage',async()=>{const r=await handlePersonResearch(new R
 test('only verbatim source suggestions, no guessed dates',()=>{assert.deepEqual(sourceSuggestions({name:'THÁI CỦA THANH',birth:'1889',death:'[không rõ]'},'THÁI CỦA THANH\nQui vị [không rõ]'),{name:'THÁI CỦA THANH'});assert.deepEqual(sourceSuggestions({name:'Người khác'},'Không có chữ'),{})});
 test('intake visible before search and storage precedes optional OCR',()=>{assert.ok(PERSON_HTML.indexOf('intake-files')<PERSON_HTML.indexOf('id="q"'));assert.match(PERSON_JS,/same-person/);assert.match(PERSON_JS,/First save all originals/);});
 
-test('retry saved images without reupload',()=>{assert.match(PERSON_HTML,/retry-ocr/);assert.match(PERSON_JS,/slice\(0,10\)/);assert.match(PERSON_JS,/stopBatch/)});
+test('retry saved images without reupload',()=>{assert.match(PERSON_HTML,/retry-ocr/);assert.match(PERSON_JS,/cases\/'\+current\+'\/queue/);assert.match(PERSON_JS,/stopBatch/)});
+
+test('durable queue is server-scheduled and never reuploads originals',()=>{assert.match(PERSON_HTML,/queue-summary/);assert.match(PERSON_JS,/X-Queue-OCR/);const s=fs.readFileSync(new URL('../workers/gdd-d1-admin/src/person-research.mjs',import.meta.url),'utf8');assert.match(s,/DAILY_ATTEMPTS=20/);assert.match(s,/lease_token/);assert.match(s,/f.ai_status!=='pending'/);const w=fs.readFileSync(new URL('../workers/gdd-d1-admin/src/worker.mjs',import.meta.url),'utf8');assert.match(w,/ctx.waitUntil\(processPersonQueue/)});

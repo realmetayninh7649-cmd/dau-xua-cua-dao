@@ -12,3 +12,26 @@ CREATE TABLE IF NOT EXISTS gdd_private_person_ocr (
  suggestions TEXT NOT NULL DEFAULT '{}',
  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS gdd_private_person_queue (
+ file_id TEXT PRIMARY KEY REFERENCES gdd_private_person_files(id),
+ state TEXT NOT NULL DEFAULT 'queued' CHECK(state IN ('queued','running','done','failed')),
+ attempts INTEGER NOT NULL DEFAULT 0,
+ next_at INTEGER NOT NULL DEFAULT 0,
+ lease_until INTEGER NOT NULL DEFAULT 0,
+ last_error TEXT NOT NULL DEFAULT '',
+ updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS gdd_private_person_queue_due ON gdd_private_person_queue(state,next_at);
+CREATE TABLE IF NOT EXISTS gdd_private_person_queue_control (
+ id INTEGER PRIMARY KEY CHECK(id=1), lease_until INTEGER NOT NULL DEFAULT 0,
+ lease_token TEXT NOT NULL DEFAULT '', day TEXT NOT NULL DEFAULT '',
+ used INTEGER NOT NULL DEFAULT 0, pause_until INTEGER NOT NULL DEFAULT 0
+);
+INSERT OR IGNORE INTO gdd_private_person_queue_control(id) VALUES(1);
+-- The administrator already requested reprocessing the original intake of 49 photos.
+-- Seed only this specific existing intake; never re-read reviewed or edited items.
+INSERT OR IGNORE INTO gdd_private_person_queue(file_id)
+ SELECT f.id FROM gdd_private_person_files f JOIN gdd_private_person_cases c ON c.id=f.case_id
+ WHERE c.id LIKE '7e7a89%' AND c.name LIKE 'Chờ phân loại · nhiều tư liệu · 2026-12-04 16:14 UTC · 7e7a89%'
+ AND f.ai_status='pending' AND f.category<>'portrait' AND f.mime IN ('image/jpeg','image/png','image/webp') AND f.size<=5242880;

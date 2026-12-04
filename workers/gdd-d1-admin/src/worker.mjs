@@ -1,4 +1,4 @@
-import {handlePersonResearch} from './person-research.mjs';
+import {handlePersonResearch,processPersonQueue} from './person-research.mjs';
 import {PERSON_HTML,PERSON_CSS,PERSON_JS} from './person-research-ui.mjs';
 import {PEOPLE_EXPORT_HTML,PEOPLE_EXPORT_CSS,PEOPLE_EXPORT_JS,readPeopleExport} from './people-export.mjs';
 import {publishDailyMemorials,MEMORIAL_CRONS} from './daily-memorial.mjs';
@@ -177,7 +177,7 @@ async function inventory(env){
  };
 }
 export default {
- async scheduled(event,env,ctx){if(env.ENABLE_WORKING_EDITOR!=='enabled')return;if(MEMORIAL_CRONS.includes(event.cron)){ctx.waitUntil(publishDailyMemorials(env,new Date(event.scheduledTime)).then(result=>console.log('Daily memorial',JSON.stringify(result))));return;}const kind=Object.keys(RESEARCH_CRONS).find(k=>RESEARCH_CRONS[k]===event.cron);if(kind)ctx.waitUntil(collectCategory(env,kind,{origin:'scheduled'}).catch(()=>console.warn('Research collection unavailable')))},
+ async scheduled(event,env,ctx){if(env.ENABLE_WORKING_EDITOR!=='enabled')return;ctx.waitUntil(processPersonQueue(env).catch(()=>console.warn('Private OCR queue unavailable')));if(MEMORIAL_CRONS.includes(event.cron)){ctx.waitUntil(publishDailyMemorials(env,new Date(event.scheduledTime)).then(result=>console.log('Daily memorial',JSON.stringify(result))));return;}const kind=Object.keys(RESEARCH_CRONS).find(k=>RESEARCH_CRONS[k]===event.cron);if(kind)ctx.waitUntil(collectCategory(env,kind,{origin:'scheduled'}).catch(()=>console.warn('Research collection unavailable')))},
  async fetch(request,env,ctx){
    const url=new URL(request.url),path=url.pathname;
    const audioUpload=/^\/api\/v1\/admin\/audio\/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i.exec(path);
