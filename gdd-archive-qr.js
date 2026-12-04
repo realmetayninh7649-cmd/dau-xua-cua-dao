@@ -44,64 +44,74 @@
     const ok=document.execCommand('copy');field.remove();
     if(!ok)throw Error('Trình duyệt không hỗ trợ sao chép.');
   }
-  function wrappedText(ctx,value,maxWidth,maxLines){
-    const words=String(value||'').trim().split(/\s+/).filter(Boolean);
-    const lines=[];
-    let current='';
-    for(const word of words){
+  function archiveName(panel){
+    const name=String(panel.dataset.archiveName||panel.closest('#detail-content')?.querySelector('.detail-title')?.textContent||'').normalize('NFC').replace(/\s+/g,' ').trim();
+    if(!name)throw Error('Hồ sơ chưa có tên tư liệu. Vui lòng bổ sung tên trước khi tải QR.');
+    return name;
+  }
+  // Preserve full record titles, including long unbroken words.
+  function wrappedText(ctx,value,maxWidth){
+    const lines=[];let current='';
+    for(const word of value.split(' ')){
       const candidate=current?current+' '+word:word;
-      if(ctx.measureText(candidate).width<=maxWidth||!current){current=candidate;continue;}
-      lines.push(current);
-      current=word;
+      if(ctx.measureText(candidate).width<=maxWidth){current=candidate;continue;}
+      if(current){lines.push(current);current='';}
+      for(const char of Array.from(word)){
+        if(current&&ctx.measureText(current+char).width>maxWidth){lines.push(current);current='';}
+        current+=char;
+      }
     }
     if(current)lines.push(current);
-    if(lines.length>maxLines){
-      const kept=lines.slice(0,maxLines);
-      kept[maxLines-1]=lines.slice(maxLines-1).join(' ');
-      while(ctx.measureText(kept[maxLines-1]).width>maxWidth&&kept[maxLines-1].length>2)
-        kept[maxLines-1]=kept[maxLines-1].slice(0,-2)+'…';
-      return kept;
-    }
     return lines;
   }
   function renderPersonPNG(panel,qr,code){
-    const name=panel.dataset.archiveName||'Hồ sơ Chức sắc';
+    const name=archiveName(panel);
     const output=document.createElement('canvas'),ctx=output.getContext('2d');
     if(!ctx)throw Error('Thiết bị không hỗ trợ xuất ảnh QR.');
-    output.width=1400;output.height=1400;
-    ctx.fillStyle='#fffef9';ctx.fillRect(0,0,1400,1400);
-    ctx.lineWidth=5;ctx.strokeStyle='#cabd9c';ctx.strokeRect(50,50,1300,1300);
-    ctx.lineWidth=2;ctx.strokeStyle='#e5e2d8';ctx.strokeRect(67,67,1266,1266);
+    output.width=1400;
+    ctx.font='bold 40px Arial, sans-serif';
+    const lines=wrappedText(ctx,name,1220);
+    output.height=1400+Math.max(0,lines.length-1)*49;
+    const height=output.height;
+    ctx.fillStyle='#fffef9';ctx.fillRect(0,0,1400,height);
+    ctx.lineWidth=5;ctx.strokeStyle='#cabd9c';ctx.strokeRect(50,50,1300,height-100);
+    ctx.lineWidth=2;ctx.strokeStyle='#e5e2d8';ctx.strokeRect(67,67,1266,height-134);
     ctx.textAlign='center';
-    ctx.fillStyle='#154d46';
-    ctx.font='bold 45px sans-serif';
+    ctx.fillStyle='#154d46';ctx.font='bold 45px Arial, sans-serif';
     ctx.fillText('ĐẠI ĐẠO TAM KỲ PHỔ ĐỘ',700,139);
-    ctx.fillStyle='#886d42';ctx.font='bold 37px sans-serif';
+    ctx.fillStyle='#886d42';ctx.font='bold 37px Arial, sans-serif';
     ctx.fillText('KHO TƯ LIỆU ĐẠO SỬ',700,206);
     ctx.fillStyle='#ffffff';ctx.fillRect(282,245,836,836);
     ctx.strokeStyle='#e5e2d8';ctx.lineWidth=2;ctx.strokeRect(282,245,836,836);
     ctx.imageSmoothingEnabled=false;ctx.drawImage(qr,350,313,700,700);
-    ctx.fillStyle='#154d46';ctx.font='bold 40px sans-serif';
-    const lines=wrappedText(ctx,name.toUpperCase(),1220,2);
-    const start=lines.length>1?1142:1172;
-    lines.forEach((line,i)=>ctx.fillText(line,700,start+i*49,1220));
-    ctx.fillStyle='#52675c';ctx.font='30px sans-serif';
-    ctx.fillText('Mã hồ sơ:',700,1273);
-    ctx.fillStyle='#154d46';ctx.font='bold 34px sans-serif';
-    ctx.fillText(code,700,1320,1210);
+    ctx.fillStyle='#154d46';ctx.font='bold 40px Arial, sans-serif';
+    lines.forEach((line,i)=>ctx.fillText(line,700,1142+i*49));
+    ctx.fillStyle='#52675c';ctx.font='30px Arial, sans-serif';
+    ctx.fillText('Mã hồ sơ:',700,height-164);
+    ctx.fillStyle='#154d46';ctx.font='bold 34px Arial, sans-serif';
+    ctx.fillText(code,700,height-119,1210);
+    ctx.fillStyle='#52675c';ctx.font='25px Arial, sans-serif';
+    ctx.fillText('Quét để xem hồ sơ Chức sắc',700,height-83);
     return output;
   }
-  // Giữ nguyên bố cục QR; trả canvas thay vì giả định rằng link data: đã tải thành công.
-  function renderStandardPNG(qr,code){
+  // Same QR pixels, URL and identifier; extend the canvas for the complete title.
+  function renderStandardPNG(panel,qr,code){
+    const name=archiveName(panel);
     const output=document.createElement('canvas'),ctx=output.getContext('2d');
     if(!ctx)throw Error('Thiết bị không hỗ trợ xuất ảnh QR.');
-    output.width=1200;output.height=1350;
+    output.width=1200;
+    ctx.font='bold 35px Arial, sans-serif';
+    const lines=wrappedText(ctx,name,1040);
+    output.height=1410+Math.max(0,lines.length-1)*47;
     ctx.fillStyle='#ffffff';ctx.fillRect(0,0,output.width,output.height);
     ctx.imageSmoothingEnabled=false;ctx.drawImage(qr,120,120,960,960);
     ctx.fillStyle='#172c24';ctx.textAlign='center';
-    ctx.font='bold 34px sans-serif';ctx.fillText('DẤU XƯA CỬA ĐẠO',600,1150);
-    ctx.font='28px monospace';ctx.fillText(code,600,1210);
-    ctx.font='24px sans-serif';ctx.fillText('Quét để xem hồ sơ tư liệu',600,1260);
+    ctx.font='bold 34px Arial, sans-serif';ctx.fillText('DẤU XƯA CỬA ĐẠO',600,1150);
+    ctx.font='bold 35px Arial, sans-serif';
+    lines.forEach((line,i)=>ctx.fillText(line,600,1210+i*47));
+    const last=1210+(lines.length-1)*47;
+    ctx.font='28px monospace';ctx.fillText(code,600,last+65,1040);
+    ctx.font='24px Arial, sans-serif';ctx.fillText('Quét để xem hồ sơ tư liệu',600,last+115);
     return output;
   }
   function pngFile(canvas,code){
@@ -159,7 +169,7 @@
     if(!qr){setStatus(panel,'QR chưa sẵn sàng. Xin tải lại trang để thử.');return;}
     const code=panel.dataset.archiveCode||'DXCD-TU-LIEU';
     const output=panel.classList.contains('gdd-archive-qr--person')
-      ?renderPersonPNG(panel,qr,code):renderStandardPNG(qr,code);
+      ?renderPersonPNG(panel,qr,code):renderStandardPNG(panel,qr,code);
     const {blob,filename,file}=pngFile(output,code);
     // iPhone/iPad: mở bảng chia sẻ hệ thống TRONG lượt chạm, để chọn Lưu hình ảnh hoặc Lưu vào Tệp.
     const apple=/iPad|iPhone|iPod/i.test(navigator.userAgent)||
