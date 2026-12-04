@@ -26,5 +26,39 @@ $('download').onclick=()=>{if(output)download(output,output.name);};$('share').o
 function render(){const list=$('records');list.replaceChildren();try{const a=read(),q=$('search').value.toLowerCase().trim();$('count').textContent=a.length+' hồ sơ lưu cục bộ';const f=a.filter(r=>r.title.toLowerCase().includes(q)||('dxcd-'+r.id).includes(q)||(r.unit||'').toLowerCase().includes(q)).slice().reverse();if(!f.length){list.textContent='Chưa có hồ sơ phù hợp.';return;}for(const r of f){const div=document.createElement('div');div.className='record';const b=document.createElement('b');b.textContent=r.title;const p=document.createElement('small');p.textContent='DXCD-'+r.id+' · '+new Date(r.date).toLocaleString('vi-VN');const detail=document.createElement('details'),s=document.createElement('summary'),code=document.createElement('code');s.textContent='Mã SHA-256';code.textContent='Gốc: '+r.originalHash+' | Bản có dấu: '+r.outputHash;detail.append(s,code);const unit=document.createElement('p');unit.className='muted';unit.textContent='Đơn vị: '+(r.unit||'Chưa ghi nhận (hồ sơ cũ)');div.append(b,p,unit,detail);list.append(div);}}catch(e){list.textContent=e.message;}}
 $('search').oninput=render;$('export').onclick=()=>{try{download(new Blob([JSON.stringify(read(),null,2)],{type:'application/json'}),'DXCD-so-nhan-dien.json');}catch(e){$('registry-status').hidden=false;$('registry-status').textContent=e.message;}};
 $('import-button').onclick=()=>$('import-file').click();$('import-file').onchange=async()=>{const s=$('registry-status');s.hidden=false;try{const f=$('import-file').files[0];if(!f)return;if(f.size>10000000)throw Error('Sổ quá lớn.');const a=JSON.parse(await f.text());if(!Array.isArray(a)||!a.every(valid))throw Error('Sổ không hợp lệ.');const m=new Map(read().map(r=>[r.id,r]));for(const r of a)if(!m.has(r.id))m.set(r.id,r);save([...m.values()]);s.textContent='Đã nhập sổ. '+m.size+' hồ sơ.';render();}catch(e){s.textContent=e.message;}finally{$('import-file').value='';}};
-if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(()=>navigator.serviceWorker.ready).then(()=>$('offline').textContent='Bộ nhớ ngoại tuyến đã sẵn sàng trên thiết bị này.').catch(()=>$('offline').textContent='Chưa cài được bộ nhớ ngoại tuyến; cần kết nối mạng.');}else $('offline').textContent='Trình duyệt chưa hỗ trợ bộ nhớ ngoại tuyến.';
+const APP_VERSION='1.2';
+let refreshing=false;
+let swRegistration=null;
+function refreshStatus(message,error=false){const el=$('refresh-status');el.textContent=message;el.hidden=!message;el.classList.toggle('error',error);}
+function bounded(p,ms){let timer;return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Kết nối hoặc kiểm tra cập nhật quá lâu.')),ms);})]).finally(()=>clearTimeout(timer));}
+async function activateUpdate(reg){
+ await bounded(reg.update(),10000);
+ let worker=reg.waiting||reg.installing;
+ if(!worker)return;
+ if(worker.state==='installing'){await bounded(new Promise((resolve,reject)=>{const check=()=>{if(['installed','activating','activated'].includes(worker.state)){worker.removeEventListener('statechange',check);resolve();}else if(worker.state==='redundant'){worker.removeEventListener('statechange',check);reject(Error('Bản cập nhật chưa cài thành công.'));}};worker.addEventListener('statechange',check);check();}),15000);}
+ worker=reg.waiting||worker;
+ if(worker.state==='installed'){
+  const activated=new Promise((resolve,reject)=>{const check=()=>{if(worker.state==='activated'){worker.removeEventListener('statechange',check);resolve();}else if(worker.state==='redundant'){worker.removeEventListener('statechange',check);reject(Error('Không kích hoạt được bản mới.'));}};worker.addEventListener('statechange',check);check();});
+  worker.postMessage({type:'DXCD_ACTIVATE_UPDATE'});
+  await bounded(activated,8000);
+ }
+}
+$('refresh-app').onclick=async()=>{
+ if(refreshing)return;
+ if(busy){refreshStatus('Ảnh đang xử lý. Hãy hoàn tất trước khi làm mới.',true);return;}
+ if((file||output||$('key').value||$('title').value)&&!confirm('Làm mới sẽ đóng ảnh đang mở và xóa mã khóa khỏi ô nhập, nhưng giữ nguyên sổ ảnh. Bạn đã lưu ảnh xuất và cất mã khóa chưa?'))return;
+ refreshing=true;$('refresh-app').disabled=true;$('run').disabled=true;$('file').disabled=true;$('import-button').disabled=true;$('generate-key').disabled=true;$('refresh-label').textContent='Đang tải';
+ try{
+  refreshStatus('Đang kiểm tra phiên bản mới…');
+  const url=new URL('./version.json',location.href);url.searchParams.set('_',String(Date.now()));
+  const res=await bounded(fetch(url,{cache:'no-store'}),12000);
+  if(!res.ok)throw Error('Không truy cập được máy chủ.');
+  const latest=await res.json();
+  if(typeof latest.version!=='string'||!/^\d+\.\d+(?:\.\d+)?$/.test(latest.version))throw Error('Không đọc được phiên bản máy chủ.');
+  if('serviceWorker' in navigator){const reg=swRegistration||await navigator.serviceWorker.getRegistration('./');if(reg)await activateUpdate(reg);}
+  refreshStatus(latest.version===APP_VERSION?'Đang tải lại phiên bản hiện tại…':'Đang tải phiên bản '+latest.version+'…');
+  const target=new URL('./',location.href);target.searchParams.set('refresh',String(Date.now()));location.replace(target.href);
+ }catch(e){refreshStatus('Chưa làm mới: '+e.message+' Sổ ảnh vẫn được giữ nguyên.',true);refreshing=false;$('refresh-app').disabled=false;$('run').disabled=false;$('file').disabled=false;$('import-button').disabled=false;$('generate-key').disabled=false;$('refresh-label').textContent='Làm mới';}
+};
+if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(reg=>{swRegistration=reg;return navigator.serviceWorker.ready;}).then(()=>$('offline').textContent='Bộ nhớ ngoại tuyến đã sẵn sàng trên thiết bị này.').catch(()=>$('offline').textContent='Chưa cài được bộ nhớ ngoại tuyến; cần kết nối mạng.');}else $('offline').textContent='Trình duyệt chưa hỗ trợ bộ nhớ ngoại tuyến.';
 })();
