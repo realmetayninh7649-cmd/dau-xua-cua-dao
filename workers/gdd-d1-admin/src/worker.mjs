@@ -1,3 +1,4 @@
+import {BO_HTML,BO_CSS,BO_JS} from './bo-tu-1952-ui.mjs';
 import {handlePersonResearch,processPersonQueue} from './person-research.mjs';
 import {checkPersonNotices,PERSON_NOTICE_SW} from './person-notices.mjs';
 import {PERSON_HTML,PERSON_CSS,PERSON_JS} from './person-research-ui.mjs';
@@ -292,6 +293,9 @@ export default {
    // Validate runtime identity on EVERY admin page and data endpoint.
    if(!await isAdministrator(env,ctx))
      return json({authenticated:false,error:'unauthorized'},403);
+   if(path==='/admin/bo-tu-1952')return reply(BO_HTML,200,'text/html; charset=utf-8',{'Content-Security-Policy':"default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://gwpdgubxoquhrfbolftq.supabase.co https://cdn.jsdelivr.net; img-src 'self' blob: data:; worker-src 'self' blob: https://cdn.jsdelivr.net; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",'X-Frame-Options':'DENY'});
+   if(path==='/admin/bo-tu-1952.css')return reply(BO_CSS,200,'text/css; charset=utf-8');
+   if(path==='/admin/bo-tu-1952.js')return reply(BO_JS,200,'application/javascript; charset=utf-8');
    if(path==='/admin/person-notices-sw.js')return reply(PERSON_NOTICE_SW,200,'application/javascript; charset=utf-8',{'Service-Worker-Allowed':'/admin/','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'"});
    if(path==='/admin/person-research')return reply(PERSON_HTML,200,'text/html; charset=utf-8',{'Content-Security-Policy':"default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",'X-Frame-Options':'DENY'});
    if(path==='/admin/person-research.css')return reply(PERSON_CSS,200,'text/css; charset=utf-8');
