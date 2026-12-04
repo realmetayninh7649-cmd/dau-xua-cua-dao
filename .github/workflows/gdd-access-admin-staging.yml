@@ -183,6 +183,9 @@ jobs:
           set -euo pipefail
           node --test tests/d1-admin-preview.test.mjs tests/d1-editor-sandbox.test.mjs tests/d1-r2-sandbox.test.mjs tests/d1-working-editor.test.mjs tests/d1-r2-managed.test.mjs tests/d1-admin-inbox.test.mjs tests/d1-working-code-assignment.test.mjs tests/d1-contribution-review.test.mjs tests/d1-working-photo-album.test.mjs tests/d1-admin-photo-album.test.mjs tests/d1-radio-recovery.test.mjs tests/d1-audio-upload.test.mjs
           node --test tests/d1-working-editor-integration.test.mjs tests/d1-research.test.mjs
+          node --check workers/gdd-d1-admin/src/person-research.mjs
+          node --check workers/gdd-d1-admin/src/person-research-ui.mjs
+          node --test tests/d1-person-research.test.mjs
           echo "D1_ADMIN_UNIT_TESTS=PASS"
       - name: "Create reversible editorial trash table in working D1 only"
         env:
@@ -193,6 +196,7 @@ jobs:
           npx --yes wrangler@4.159.0 d1 execute gdd-dao-su-editor-live-clone-20261124 --remote --config workers/gdd-d1-admin/wrangler.jsonc --file workers/gdd-d1-admin/migrations/editor-trash.sql
           npx --yes wrangler@4.159.0 d1 execute gdd-dao-su-editor-live-clone-20261124 --remote --config workers/gdd-d1-admin/wrangler.jsonc --file workers/gdd-d1-admin/migrations/editor-cover-slots.sql
           npx --yes wrangler@4.159.0 d1 execute gdd-dao-su-editor-live-clone-20261124 --remote --config workers/gdd-d1-admin/wrangler.jsonc --file workers/gdd-d1-admin/migrations/research-v1.sql
+          npx --yes wrangler@4.159.0 d1 execute gdd-dao-su-editor-live-clone-20261124 --remote --config workers/gdd-d1-admin/wrangler.jsonc --file workers/gdd-d1-admin/migrations/person-research-v1.sql
           npx --yes wrangler@4.159.0 d1 execute gdd-dao-su-editor-live-clone-20261124 --remote --config workers/gdd-d1-admin/wrangler.jsonc --file workers/gdd-d1-admin/migrations/research-seed-sources.sql
           npx --yes wrangler@4.159.0 d1 execute gdd-dao-su-editor-live-clone-20261124 --remote --config workers/gdd-d1-admin/wrangler.jsonc --file workers/gdd-d1-admin/migrations/research-seed-excerpts.sql
       - name: "Deploy ONLY isolated Access-protected admin worker"
@@ -215,7 +219,7 @@ jobs:
           class NoRedirect(urllib.request.HTTPRedirectHandler):
               def redirect_request(self,req,fp,code,msg,headers,newurl):return None
           opener=urllib.request.build_opener(NoRedirect())
-          for path in ['/','/admin','/admin/app.js','/api/v1/admin/session','/api/v1/admin/summary','/api/v1/admin/r2/inventory','/api/v1/admin/r2/staging-uploads','/api/v1/admin/r2/managed/v1/uploads/start','/api/v1/admin/contributions','/api/v1/admin/sandbox','/api/v1/admin/work/people']:
+          for path in ['/','/admin','/admin/app.js','/api/v1/admin/session','/api/v1/admin/summary','/api/v1/admin/r2/inventory','/api/v1/admin/r2/staging-uploads','/api/v1/admin/r2/managed/v1/uploads/start','/api/v1/admin/contributions','/api/v1/admin/sandbox','/api/v1/admin/work/people','/admin/person-research','/api/v1/admin/person-research/cases']:
               status=0
               for attempt in range(6):
                   req=urllib.request.Request(base+path,

@@ -49,5 +49,8 @@
       "binding": "RECORD_PUBLIC_API",
       "service": "gdd-d1-api-staging"
     }
-  ]
+  ],
+  "ai": {
+    "binding": "AI"
+  }
 }

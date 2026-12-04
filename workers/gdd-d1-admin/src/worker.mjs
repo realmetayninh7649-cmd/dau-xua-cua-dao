@@ -1,3 +1,5 @@
+import {handlePersonResearch} from './person-research.mjs';
+import {PERSON_HTML,PERSON_CSS,PERSON_JS} from './person-research-ui.mjs';
 import {PEOPLE_EXPORT_HTML,PEOPLE_EXPORT_CSS,PEOPLE_EXPORT_JS,readPeopleExport} from './people-export.mjs';
 import {publishDailyMemorials,MEMORIAL_CRONS} from './daily-memorial.mjs';
 import {MANIFEST,ICON_SVG,iconPng} from './admin-app.mjs';
@@ -273,6 +275,12 @@ export default {
      if(request.method!=='GET'&&(request.headers.get('Origin')!=='https://gdd-d1-admin-staging.realmetayninh7649.workers.dev'||(request.headers.get('Sec-Fetch-Site')&&request.headers.get('Sec-Fetch-Site')!=='same-origin')||!/^application\/json(?:;|$)/i.test(request.headers.get('Content-Type')||'')))return json({error:'csrf_rejected'},403);
      return handleResearch(request,env,path,json);
    }
+   if(path.startsWith('/api/v1/admin/person-research/')){
+     if(!await isAdministrator(env,ctx))return json({authenticated:false,error:'unauthorized'},403);
+     if(env.ENABLE_WORKING_EDITOR!=='enabled'||env.ENABLE_MANAGED_R2!=='enabled')return json({error:'editor_read_only'},403);
+     if(request.method!=='GET'&&(request.headers.get('Origin')!=='https://gdd-d1-admin-staging.realmetayninh7649.workers.dev'||(request.headers.get('Sec-Fetch-Site')&&request.headers.get('Sec-Fetch-Site')!=='same-origin')))return json({error:'csrf_rejected'},403);
+     return handlePersonResearch(request,env,path,json);
+   }
    if(request.method!=='GET')
      return json({error:'read_only',write_enabled:false},405);
    // Health shows no data and no identity. External Access guards the hostname.
@@ -283,6 +291,9 @@ export default {
    // Validate runtime identity on EVERY admin page and data endpoint.
    if(!await isAdministrator(env,ctx))
      return json({authenticated:false,error:'unauthorized'},403);
+   if(path==='/admin/person-research')return reply(PERSON_HTML,200,'text/html; charset=utf-8',{'Content-Security-Policy':"default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",'X-Frame-Options':'DENY'});
+   if(path==='/admin/person-research.css')return reply(PERSON_CSS,200,'text/css; charset=utf-8');
+   if(path==='/admin/person-research.js')return reply(PERSON_JS,200,'application/javascript; charset=utf-8');
    if(path==='/admin/people-export')return reply(PEOPLE_EXPORT_HTML,200,'text/html; charset=utf-8',{'Content-Security-Policy':"default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",'X-Frame-Options':'DENY'});
    if(path==='/admin/people-export.css')return reply(PEOPLE_EXPORT_CSS,200,'text/css; charset=utf-8');
    if(path==='/admin/people-export.js')return reply(PEOPLE_EXPORT_JS,200,'application/javascript; charset=utf-8');
