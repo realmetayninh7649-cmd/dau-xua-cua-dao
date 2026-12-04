@@ -1,0 +1,8 @@
+// Cloudflare Pages Function; fixed upstream, bounded request and response.
+export async function onRequestPost({request}){
+ if(request.headers.get('content-type')!=='application/timestamp-query'||Number(request.headers.get('content-length')||0)>512)return new Response('Invalid request',{status:400});
+ const reader=request.body?.getReader();if(!reader)return new Response('Missing body',{status:400});let parts=[],n=0;
+ try{for(;;){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>512){await reader.cancel();return new Response('Too large',{status:413});}parts.push(value);}}catch(_){return new Response('Invalid request',{status:400});}
+ if(n<40)return new Response('Invalid request',{status:400});const body=new Uint8Array(n);let i=0;for(const p of parts){body.set(p,i);i+=p.length;}if(body[0]!==48)return new Response('Invalid DER',{status:400});
+ try{const r=await fetch('https://freetsa.org/tsr',{method:'POST',headers:{'Content-Type':'application/timestamp-query','Accept':'application/timestamp-reply'},body,redirect:'error',signal:AbortSignal.timeout(12000)});if(!r.ok||!String(r.headers.get('content-type')).includes('application/timestamp-reply'))return new Response('TSA unavailable',{status:502});const rd=r.body.getReader();let chunks=[],size=0;for(;;){const {done,value}=await rd.read();if(done)break;size+=value.length;if(size>131072){await rd.cancel();return new Response('TSA response too large',{status:502});}chunks.push(value);}const out=new Uint8Array(size);let k=0;for(const c of chunks){out.set(c,k);k+=c.length;}return new Response(out,{headers:{'Content-Type':'application/timestamp-reply','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});}catch(_){return new Response('TSA unavailable',{status:502});}
+}

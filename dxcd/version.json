@@ -1,4 +1,4 @@
 {
-  "version": "1.7",
-  "release": "transparent-independent-hash-and-pixel-evidence"
+  "version": "1.8",
+  "release": "independent-rfc3161-timestamp-portable-evidence"
 }
