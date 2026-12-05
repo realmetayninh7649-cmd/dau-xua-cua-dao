@@ -1,0 +1,23 @@
+/* Dấu Xưa Cửa Đạo — Di sản & Đạo sử. Only the two static reading collections. */
+:root{color-scheme:light;--dx-forest:#173e32;--dx-gold:#b9975b;--dx-ivory:#fbf8f1;--dx-paper:#f6f1e7;--dx-bronze:#8a6a3c;--dx-ink:#27372f;--dx-muted:#655f52;--dx-line:#d8c8a7;--dx-display:"EB Garamond","Noto Serif",Georgia,serif;--dx-body:"Be Vietnam Pro",Arial,system-ui,sans-serif}
+body{background:var(--dx-ivory);color:var(--dx-ink);font:16px/1.8 var(--dx-body)}
+body>header{background:linear-gradient(110deg,#17382d,#285545);border-bottom:3px solid var(--dx-gold);padding-block:22px;position:relative}
+body>header .brand{display:block;color:#fff5df;text-decoration:none;font:700 clamp(16px,2.1vw,23px)/1.5 var(--dx-display);letter-spacing:.035em;overflow-wrap:anywhere}
+body>header:after{content:"";display:block;margin-top:12px;width:74px;height:1px;background:var(--dx-gold)}
+body>main{max-width:940px;padding:clamp(22px,4vw,48px) clamp(14px,4vw,36px) 54px}
+main>.section{color:var(--dx-bronze);font-size:12px;font-weight:700;letter-spacing:.08em}
+main>h1{font:700 clamp(27px,4.3vw,42px)/1.3 var(--dx-display);letter-spacing:0;color:var(--dx-forest);margin:12px 0 15px;padding-bottom:15px;border-bottom:1px solid var(--dx-line);overflow-wrap:anywhere}
+main>h2{font:700 clamp(22px,3vw,28px)/1.4 var(--dx-display);color:var(--dx-forest);margin-top:32px}
+main>p small{color:var(--dx-muted)}main>.summary{background:#f3ecdf;border-left:3px solid var(--dx-gold);color:var(--dx-forest);padding:14px 18px;font-weight:600;border-radius:0 5px 5px 0}
+main>.prose{font:400 clamp(16px,1.8vw,19px)/1.95 "Noto Serif",Georgia,serif;background:#fffdf9;color:var(--dx-ink);border:1px solid var(--dx-line);border-top:3px solid var(--dx-gold);border-radius:5px;padding:clamp(16px,4vw,34px);box-shadow:0 5px 18px #4736210b}
+main>.sources{background:var(--dx-paper);border:1px solid var(--dx-line);border-radius:5px;padding:18px;font-size:14px;line-height:1.8}
+main a{color:#235546;text-underline-offset:3px;overflow-wrap:anywhere}
+main .back{background:var(--dx-forest);color:#fff7e8;border:1px solid var(--dx-forest);border-radius:4px;padding:12px 17px;font-weight:650;text-decoration:none;max-width:100%}
+main>ul{list-style:none;padding:0;display:grid;gap:12px}
+main>ul>.card{background:#fffdf9;border:1px solid var(--dx-line);border-left:3px solid var(--dx-gold);border-radius:4px;padding:15px 17px;margin:0}
+main>ul>.card>a{font:700 20px/1.45 var(--dx-display);text-decoration:none}
+main>ul>.card p{margin:7px 0 0}
+body>footer{background:var(--dx-forest);color:#f2e3c5;border-top:2px solid var(--dx-gold);font-size:13px;line-height:1.7;padding-block:21px}
+:where(a,button):focus-visible{outline:2px solid #a47a3f;outline-offset:3px}
+@media(max-width:480px){body{font-size:15px}main>.prose{font-size:16px;padding:15px;line-height:1.85}main>ul>.card{padding:12px 13px}main>ul>.card>a{font-size:18px}}
+@media print{body,main>.prose{background:#fff;color:#111;box-shadow:none}body>header,body>footer{background:#fff;color:#111}body>header .brand{color:#111}}

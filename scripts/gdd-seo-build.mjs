@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import '../gdd-text-links.js';
+import {applyStaticTheme} from './dxcd-static-theme.mjs';
 const linkedText=globalThis.GDDTextLinks.html;
 const ROOT=process.cwd();
 const BASE='https://dauxuacuadao.info.vn';
@@ -114,6 +115,7 @@ async function main() {
     '  <url><loc>'+e(o.url)+'</loc>'+(o.lastmod?'<lastmod>'+o.lastmod+'</lastmod>':'')+'</url>'
   ).join('\n')+'\n</urlset>\n';
   write('sitemap.xml',xml);
+  applyStaticTheme(ROOT);
   console.log('SEO ready: '+people.length+' published people, '+posts.length+' published posts, '+urls.length+' URLs');
 }
 main().catch(err=>{

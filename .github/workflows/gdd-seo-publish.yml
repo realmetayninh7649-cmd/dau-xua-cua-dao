@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - "scripts/gdd-seo-build.mjs"
+      - "scripts/dxcd-static-theme.mjs"
       - "tests/gdd-seo-d1.test.mjs"
       - ".github/workflows/gdd-seo-publish.yml"
   schedule:
@@ -37,7 +38,26 @@ jobs:
       - name: "Kiem tra nguon D1 chi co published=true"
         run: node --test tests/gdd-seo-d1.test.mjs
       - name: "Tao trang cong khai va sitemap tu Cloudflare D1"
+        if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[appearance-only]') }}
         run: node scripts/gdd-seo-build.mjs
+      - name: "Dong bo giao dien tinh; khong thay doi noi dung"
+        run: |
+          node scripts/dxcd-static-theme.mjs
+          node scripts/dxcd-static-theme.mjs --check
+      - name: "Kiem tra thay doi dot giao dien chi la lien ket CSS"
+        if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[appearance-only]') }}
+        run: |
+          python3 - <<'PY'
+          import pathlib, subprocess, re
+          pat = rb'<link rel="stylesheet" href="/dxcd-static-heritage\.css\?v=[a-z0-9-]+">'
+          paths = subprocess.check_output(['git','diff','--name-only','--','ho-so','bien-khao']).decode().splitlines()
+          for name in paths:
+              old = subprocess.check_output(['git','show','HEAD:'+name])
+              new = pathlib.Path(name).read_bytes()
+              assert re.sub(pat,b'',old)==re.sub(pat,b'',new), name
+          assert not subprocess.check_output(['git','diff','--name-only','--','sitemap.xml'])
+          print('STATIC_PAGE_CONTENTS_BYTE_IDENTICAL='+str(len(paths)))
+          PY
       - name: "Kiem tra dau ra SEO"
         run: |
           test -f sitemap.xml
