@@ -1,0 +1,11 @@
+
+/* DXCD · DI SẢN & ĐẠO SỬ · 2026.12
+   Visual-only layer. Existing selectors, layouts, protected viewers and functions remain intact. */
+:root{--dx-forest:#173e32;--dx-forest-2:#285545;--dx-ivory:#fbf8f1;--dx-paper:#f6f1e7;--dx-white:#fffdf9;--dx-bronze:#8a6a3c;--dx-gold:#b9975b;--dx-line:#d8c8a7;--dx-burgundy:#742f32;--dx-blue:#304c60;--dx-ink:#27372f;--dx-muted:#655f52;--dx-display:"EB Garamond","Noto Serif",Georgia,serif;--dx-sans:"Be Vietnam Pro",system-ui,-apple-system,sans-serif;--dx-shadow:0 7px 24px rgba(61,47,28,.07)}
+
+body{background:var(--dx-ivory);color:var(--dx-ink)}
+.r2-reader>header{border-bottom:2px solid var(--dx-gold);background:#fffdf9;color:var(--dx-forest)}
+.r2-reader h1{font-family:"Noto Serif",Georgia,serif;color:var(--dx-forest)}
+.r2-reader .kicker{color:var(--dx-bronze)}
+.r2-reader .controls{border-color:var(--dx-line);background:#f7f1e6}
+.r2-reader .controls button,.reader-brand button{border-color:var(--dx-bronze)}

@@ -323,7 +323,33 @@ function videoSource(raw){
       return sort==='oldyear'?y-z:z-y;
     });
   }
+  // DXCD remembrance collection: only explicit editorial selection; never reclassify existing records.
+  const heritageMarker='Chuyên đề: Hoài niệm Ban Đạo Sử Tòa Thánh';
+  const heritageLines=r=>String(r?.sources||'').split(/\r?\n/).map(s=>s.trim());
+  const heritageSelected=r=>r?.published===true&&heritageLines(r).includes(heritageMarker);
+  function renderHeritage(){
+    const target=document.getElementById('dx-heritage-posts');if(!target)return;
+    const all={};for(const kind of ['posts','media','people','documents'])all[kind]=publicRows(kind).filter(heritageSelected);
+    for(const kind of Object.keys(all)){
+      const box=document.getElementById('dx-heritage-'+kind);if(!box)continue;box.replaceChildren();
+      for(const record of all[kind]){
+        const btn=document.createElement('button');btn.type='button';btn.className='dx-item';btn.dataset.openKind=kind;btn.dataset.id=record.id;
+        // Same thumbnail resolution, trace attributes, and existing detail viewer as the ordinary gallery.
+        const src=imageFromRecord(record,kind);if(src){const img=document.createElement('img');img.src=src;img.loading='lazy';img.decoding='async';img.alt=recordTitle(kind,record)||'Ảnh tư liệu';img.dataset.photoCode=record.archive_code||'';btn.append(img)}
+        const text=document.createElement('span');text.className='dx-item-copy';
+        const title=document.createElement('strong');title.textContent=recordTitle(kind,record);text.append(title);
+        const caption=document.createElement('small');caption.textContent=String((kind==='people'?record.rank:record.summary||record.caption)||'').replace(/\s+/g,' ').slice(0,150);if(caption.textContent)text.append(caption);
+        const more=document.createElement('span');more.className='dx-open';more.textContent=kind==='media'?'Xem bộ ảnh ↗':'Xem tư liệu ↗';text.append(more);btn.append(text);box.append(btn);
+      }
+      if(!all[kind].length){const p=document.createElement('p');p.className='dx-heritage-empty';p.textContent='Chưa có tư liệu được chọn công bố trong phần này.';box.append(p)}
+    }
+    const related=document.getElementById('dx-heritage-related');if(related)related.hidden=!(all.people.length||all.documents.length);
+    const milestones=Object.entries(all).flatMap(([kind,rows])=>rows.flatMap(r=>heritageLines(r).filter(v=>/^Mốc lịch sử: \d{4}(?:\b| – )/.test(v)).map(v=>({year:Number(v.slice(13,17)),label:v.slice(12).trim(),kind,r})))).sort((a,b)=>a.year-b.year);
+    const chronology=document.getElementById('dx-heritage-chronology'),timeline=document.getElementById('dx-heritage-timeline');
+    if(chronology&&timeline){chronology.hidden=!milestones.length;timeline.replaceChildren();for(const x of milestones){const li=document.createElement('li'),link=document.createElement('a');link.href='#'+prefixNames[x.kind]+'/'+encodeURIComponent(x.r.slug);link.textContent=x.label+' · '+recordTitle(x.kind,x.r);li.append(link);timeline.append(li)}}
+  }
   function render(){
+    renderHeritage();
     const people=publicRows('people'),posts=displayedEntries('posts'),media=displayedEntries('media');
     $('#count-people').textContent=people.length;$('#count-posts').textContent=posts.length;$('#count-media').textContent=media.length;
     const q=norm($('#people-search').value.trim()),branch=$('#branch-filter').value,subgroup=$('#subgroup-filter').value;

@@ -1,0 +1,63 @@
+name: "DXCD Heritage - visual regression and original feature integrity"
+on:
+  push:
+    branches: [main]
+    paths: ['index.html','app.js','dxcd-heritage.css','dxcd-reader-heritage.css','r2-xem.html','tests/dxcd-heritage.test.mjs','.github/workflows/dxcd-heritage.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check syntax and additive contracts
+        run: |
+          node --check app.js
+          node --test tests/dxcd-heritage.test.mjs
+      - name: Test public redesign on local copy (maintenance remains active on live site)
+        run: |
+          npm install --no-save playwright-core@1.56.1
+          python3 - <<'PY'
+          import pathlib,re
+          p=pathlib.Path('index.html')
+          s=p.read_text()
+          s=re.sub(r'<!-- GDD_MAINTENANCE_BEGIN:.*?<!-- GDD_MAINTENANCE_END -->','',s,flags=re.S)
+          s=re.sub(r'<!-- GDD_MAINTENANCE_BODY_BEGIN -->.*?<!-- GDD_MAINTENANCE_BODY_END -->','',s,flags=re.S)
+          p.write_text(s)
+          PY
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/dxcd-heritage-http.log 2>&1 &
+          sleep 2
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright-core';
+          import assert from 'node:assert/strict';
+          const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
+          try{
+           for(const width of [390,1280]){
+            const page=await browser.newPage({viewport:{width,height:844},isMobile:width===390,hasTouch:width===390});
+            const errors=[];page.on('pageerror',e=>errors.push(e.message));
+            await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded',timeout:45000});
+            await page.locator('#dx-heritage-title').waitFor({state:'visible',timeout:15000});
+            await page.locator('#lich-su-ban-dao-su').scrollIntoViewIfNeeded();
+            assert.equal(await page.locator('#dx-heritage-posts').count(),1);
+            assert.equal(await page.locator('#dx-heritage-media').count(),1);
+            assert.equal(await page.locator('#people-search').count(),1);
+            assert.equal(await page.locator('#gallery-grid').count(),1);
+            const dimensions=await page.locator('.dx-heritage-shell').boundingBox();
+            assert.ok(dimensions&&dimensions.x>=-1&&dimensions.x+dimensions.width<=width+1,'heritage horizontal overflow');
+            await page.locator('.dx-heritage-shell').screenshot({path:'/tmp/dxcd-heritage-'+width+'.png'});
+            assert.ok(!errors.some(e=>/renderHeritage|heritageLines|heritageSelected/.test(e)),errors.join('\n'));
+            await page.close();
+           }
+          }finally{await browser.close()}
+          JS
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: dxcd-heritage-preview
+          path: /tmp/dxcd-heritage-*.png
+          retention-days: 2
