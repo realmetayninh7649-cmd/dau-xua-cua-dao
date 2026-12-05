@@ -63,7 +63,7 @@ async function build(r,stamp=false){
  const raw=pdf(pagesFor(data),attach,stamp);const bytes=stamp?DXCDPDFStamp.prepare(raw):raw;return new File([bytes],'DXCD-'+String(r.id).replace(/[^a-zA-Z0-9-]/g,'')+'-phieu-doi-chung.pdf',{type:'application/pdf'});
 }
 const issuing=new Set();
-async function issue(r,notify=()=>{}){
+async function issue(r,notify=()=>{}){if(root.DXCDRecordArchived?.(r.id))throw Error('Hồ sơ đã ngưng sử dụng.');
 const key='DXCD-'+r.id;
 if(issuing.has(key))throw Error('Hồ sơ đang được cấp dấu.');
 issuing.add(key);
@@ -91,7 +91,7 @@ const file=(bytes,name,type='application/pdf')=>new File([bytes],name,{type});
 const reportName=key+'-phieu-doi-chung';
 function show(){save.hidden=!final;preview.hidden=!final;manual.hidden=!draft||!!final;}
 function status(s){p.textContent=s;}
-async function complete(tsr,nonce){if(issuing.has(key))throw Error('Hồ sơ đang được cấp dấu tự động.');issuing.add(key);try{const existing=await DXCDPDFStamp.store(key);if(existing?.final){final=new Uint8Array(existing.final);show();status('PDF đã có dấu; không ghi đè.');return;}if(!draft)throw Error('Chưa có PDF đang chờ dấu');const result=await DXCDPDFStamp.bind(draft,tsr,nonce);await DXCDPDFStamp.store(key,{draft,final:result.bytes,tsr});final=result.bytes;status('Đã nhúng token FreeTSA trực tiếp vào PDF. '+result.verification);show();document.dispatchEvent(new CustomEvent('dxcd-proof-updated',{detail:{id:r.id}}));}finally{issuing.delete(key);}}
+async function complete(tsr,nonce){if(root.DXCDRecordArchived?.(r.id))throw Error('Hồ sơ đã ngưng sử dụng.');if(issuing.has(key))throw Error('Hồ sơ đang được cấp dấu tự động.');issuing.add(key);try{const existing=await DXCDPDFStamp.store(key);if(existing?.final){final=new Uint8Array(existing.final);show();status('PDF đã có dấu; không ghi đè.');return;}if(!draft)throw Error('Chưa có PDF đang chờ dấu');const result=await DXCDPDFStamp.bind(draft,tsr,nonce);await DXCDPDFStamp.store(key,{draft,final:result.bytes,tsr});final=result.bytes;status('Đã nhúng token FreeTSA trực tiếp vào PDF. '+result.verification);show();document.dispatchEvent(new CustomEvent('dxcd-proof-updated',{detail:{id:r.id}}));}finally{issuing.delete(key);}}
 const start=button('Tạo & cấp dấu FreeTSA cho PDF',async()=>{if(busy)return;busy=true;start.disabled=true;try{const x=await issue(r,status);draft=x.draft;final=x.final;status(x.kind==='skip'?'PDF đã có dấu; không cấp lại.':'Đã nhúng token FreeTSA trực tiếp vào PDF. '+x.verification);show();}catch(e){try{const x=await DXCDPDFStamp.store(key);if(x?.draft)draft=new Uint8Array(x.draft);if(x?.final)final=new Uint8Array(x.final);}catch(_){}status('Chưa cấp dấu trực tiếp: '+e.message+'. Có thể thử lại hoặc dùng FreeTSA chính thức bên dưới.');show();}finally{busy=false;start.disabled=false;}},true);
 const save=button('Lưu / Chia sẻ PDF đã nhúng dấu',()=>saveFile(file(final,reportName+'-FreeTSA.pdf')));
 const preview=button('Xem PDF đã nhúng dấu',()=>{if(!final)return;const u=URL.createObjectURL(file(final,reportName+'-FreeTSA.pdf')),a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.click();setTimeout(()=>URL.revokeObjectURL(u),120000);});
