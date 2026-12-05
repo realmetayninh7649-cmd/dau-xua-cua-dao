@@ -1147,7 +1147,7 @@ function workParseDeath(value,fullName,allowPartial=false){
  if(!raw)return {clear:true};
  if(/^(?:DL|Dương lịch)\\s*[: ]\\s*/i.test(raw)){mode='solar';raw=raw.replace(/^(?:DL|Dương lịch)\\s*[: ]\\s*/i,'')}
  else raw=raw.replace(/^(?:AL|Âm lịch)\\s*[: ]\\s*/i,'');
- let d,m,y,leap=false;
+ let d,m,y,leap=false,requiredSolarYear=null;
  const iso=/^(\\d{4})-(\\d{1,2})-(\\d{1,2})$/.exec(raw);
  const numeric=/^(\\d{1,2})[\\/.-](\\d{1,2})\\s*(nhuận)?[\\/ .-]\\s*(\\d{4})$/i.exec(raw);
  const traditional=/^(\\d{1,2})[\\/.-](\\d{1,2})\\s*(nhuận\\s*)?(Giáp|Ất|Bính|Đinh|Mậu|Kỷ|Canh|Tân|Nhâm|Quý)\\s+(Tý|Sửu|Dần|Mão|Thìn|Tỵ|Ngọ|Mùi|Thân|Dậu|Tuất|Hợi)(?:\\s*\\(\\s*(\\d{4})\\s*\\))?$/i.exec(raw);
@@ -1167,7 +1167,13 @@ function workParseDeath(value,fullName,allowPartial=false){
   const yearInName=String(fullName||'').match(/\\(\\s*\\d{4}\\s*[–—-]\\s*(\\d{4})\\s*\\)\\s*$/);
   y=+(traditional[6]||yearInName?.[1]||0);
   if(!y)throw Error('Thêm năm vào ngoặc để xác định chính xác Âm lịch.');
-  if(workDateNorm(workYearName(y))!==workDateNorm(traditional[4]+' '+traditional[5]))throw Error('Năm và Can Chi không khớp.');
+  const namedYear=workDateNorm(traditional[4]+' '+traditional[5]);
+  if(workDateNorm(workYearName(y))!==namedYear){
+   // Archival notation may put the civil year of death in parentheses.
+   // Accept the previous lunar year ONLY if the converted solar date is in that civil year.
+   if(workDateNorm(workYearName(y-1))!==namedYear)throw Error('Năm và Can Chi không khớp.');
+   requiredSolarYear=y;y--;
+  }
  }else throw Error('Nhập AL: 10/12 Bính Ngọ (2026), AL: 10/12/2026 hoặc DL: 17/01/2027.');
  if(y<1800||y>2100||m<1||m>12||d<1||d>(mode==='solar'?31:30))throw Error('Ngày hoặc năm không hợp lệ (1800–2100).');
  const solarToLunar=workDateCalendar.solarToLunar;
@@ -1179,7 +1185,10 @@ function workParseDeath(value,fullName,allowPartial=false){
  }
  for(let t=Date.UTC(y,0,1);t<Date.UTC(y+1,3,1);t+=86400000){
   const dt=new Date(t),l=solarToLunar(dt.getUTCDate(),dt.getUTCMonth()+1,dt.getUTCFullYear());
-  if(l.year===y&&l.month===m&&l.day===d&&l.leap===leap)return {...l,solar:workISO(dt.getUTCFullYear(),dt.getUTCMonth()+1,dt.getUTCDate())};
+  if(l.year===y&&l.month===m&&l.day===d&&l.leap===leap){
+   if(requiredSolarYear!==null&&dt.getUTCFullYear()!==requiredSolarYear)throw Error('Can Chi thuộc năm trước nhưng ngày này không rơi vào năm Dương lịch trong ngoặc.');
+   return {...l,solar:workISO(dt.getUTCFullYear(),dt.getUTCMonth()+1,dt.getUTCDate())};
+  }
  }
  throw Error('Ngày Âm lịch không tồn tại; kiểm tra ngày 29/30 và tháng nhuận.');
 }

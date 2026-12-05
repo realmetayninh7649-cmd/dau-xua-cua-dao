@@ -161,3 +161,16 @@ test('three cover slots are separate from ordinary attachments and restored acro
 });
 
 test('record policy controls offer all three explicit choices and generate a raster watermark before activation',()=>{assert.match(ADMIN_JS,/work-record-access/);assert.match(ADMIN_JS,/Chỉ xem – Bảo vệ tăng cường/);assert.match(ADMIN_JS,/ctx\.fillText\('dauxuacuadao\.info\.vn'/);assert.match(ADMIN_JS,/await workWrite\(base\+'\/prepare','POST',\{operation:'upload'/);});
+
+test('traditional death dates accept the civil year only when the converted lunar date actually crosses New Year',()=>{
+ const start=ADMIN_JS.indexOf('const workDateCalendar=');const end=ADMIN_JS.indexOf('let workDeathValidate=null;',start);
+ const parse=new Function(ADMIN_JS.slice(start,end)+';return workParseDeath;')();
+ for(const input of ['20/11 Tân Tỵ (2002)','20/11 Tân Tỵ (2001)','AL: 20/11/2001','DL: 03/01/2002']){
+  const r=parse(input,'',true);assert.equal(r.solar,'2002-01-03');assert.equal(r.year,2001);assert.equal(r.month,11);assert.equal(r.day,20);
+ }
+ assert.equal(parse('20/11 Tân Tỵ','NGƯỜI KIỂM THỬ (1927–2002)').solar,'2002-01-03');
+ assert.throws(()=>parse('1/1 Tân Tỵ (2002)',''),/không rơi vào năm Dương lịch/);
+ assert.throws(()=>parse('20/11 Tân Tỵ (2003)',''),/Can Chi không khớp/);
+ assert.equal(parse('15/04 Mậu Dần','',true).partial,true);
+ assert.equal(parse('AL: 1/1/2024','').solar,'2024-02-10');
+});

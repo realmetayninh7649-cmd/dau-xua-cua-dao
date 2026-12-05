@@ -295,6 +295,13 @@ try{
   assert.equal(await page.locator('#work-record-access').getAttribute('data-ready'),'yes');
   await page.locator('#work-field-full_name').fill('NGỌC KIỂM THANH');
   const partialDate=page.locator('#work-death-date');
+  await partialDate.fill('20/11 Tân Tỵ (2002)');
+  assert.equal(await page.locator('#work-field-death_solar_date').inputValue(),'2002-01-03');
+  assert.equal(await page.locator('#work-field-death_lunar_day').inputValue(),'20');
+  assert.equal(await page.locator('#work-field-death_lunar_month').inputValue(),'11');
+  assert.equal(await page.evaluate(()=>workDeathValidate()),true);
+  await partialDate.fill('1/1 Tân Tỵ (2002)');
+  assert.equal(await page.evaluate(()=>workDeathValidate()),false);
   await partialDate.fill('15/04 Mậu Dần');
   assert.equal(await page.locator('#work-field-date_notes').inputValue(),'15/04 Mậu Dần');
   assert.equal(await page.locator('#work-field-death_lunar_day').inputValue(),'15');
