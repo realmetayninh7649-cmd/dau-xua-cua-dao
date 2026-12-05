@@ -62,6 +62,27 @@ async function build(r,stamp=false){
  const data={id:'DXCD-'+r.id,title:r.title,unit:r.unit,claimedDate:formatDate(r.date),detail,provider,tsaTime,verification,manifestHash,rows,responseHash,reportDate:formatDate(new Date()),pdfStamp:stamp};
  const raw=pdf(pagesFor(data),attach,stamp);const bytes=stamp?DXCDPDFStamp.prepare(raw):raw;return new File([bytes],'DXCD-'+String(r.id).replace(/[^a-zA-Z0-9-]/g,'')+'-phieu-doi-chung.pdf',{type:'application/pdf'});
 }
+const issuing=new Set();
+async function issue(r,notify=()=>{}){
+const key='DXCD-'+r.id;
+if(issuing.has(key))throw Error('Hồ sơ đang được cấp dấu.');
+issuing.add(key);
+try{
+let saved=await DXCDPDFStamp.store(key);
+if(saved?.final)return {kind:'skip',final:new Uint8Array(saved.final),draft:saved.draft?new Uint8Array(saved.draft):null};
+let draft=saved?.draft?new Uint8Array(saved.draft):null;
+if(!draft){notify('Đang lập phiếu PDF…');draft=new Uint8Array(await (await build(r,true)).arrayBuffer());await DXCDPDFStamp.store(key,{draft});}
+const nonce=crypto.getRandomValues(new Uint8Array(16));nonce[0]=(nonce[0]&127)||1;
+const query=DXCDTimestamp.query(await DXCDPDFStamp.hash(DXCDPDFStamp.split(draft).range),nonce);
+let tsr;try{tsr=await DXCDTimestamp.requestRaw(query,notify);}catch(e){const err=Error(e.message);err.network=true;throw err;}
+const result=await DXCDPDFStamp.bind(draft,tsr,nonce);
+let checked=false;try{await DXCDPDFStamp.verify(result.bytes);checked=true;}catch(_){}
+saved=await DXCDPDFStamp.store(key);if(saved?.final)return {kind:'skip',final:new Uint8Array(saved.final),draft:saved.draft?new Uint8Array(saved.draft):null};
+await DXCDPDFStamp.store(key,{draft,final:result.bytes,tsr});
+document.dispatchEvent(new CustomEvent('dxcd-proof-updated',{detail:{id:r.id}}));
+return {kind:checked?'verified':'unverified',draft,final:result.bytes,verification:result.verification};
+}finally{issuing.delete(key);}
+}
 function mount(el,r){
 const box=document.createElement('div');box.className='certificate-actions';const p=document.createElement('p');p.className='muted';const key='DXCD-'+r.id;let draft=null,final=null,busy=false;
 const button=(name,fn,primary=false)=>{const b=document.createElement('button');b.type='button';b.textContent=name;if(primary)b.className='primary';b.onclick=fn;box.append(b);return b;};
@@ -70,17 +91,17 @@ const file=(bytes,name,type='application/pdf')=>new File([bytes],name,{type});
 const reportName=key+'-phieu-doi-chung';
 function show(){save.hidden=!final;preview.hidden=!final;manual.hidden=!draft||!!final;}
 function status(s){p.textContent=s;}
-async function complete(tsr,nonce){if(!draft)throw Error('Chưa có PDF đang chờ dấu');const result=await DXCDPDFStamp.bind(draft,tsr,nonce);final=result.bytes;try{await DXCDPDFStamp.store(key,{draft,final,tsr});}catch(_){}status('Đã nhúng token FreeTSA trực tiếp vào PDF. '+result.verification);show();document.dispatchEvent(new CustomEvent('dxcd-proof-updated',{detail:{id:r.id}}));}
-const start=button('Tạo & cấp dấu FreeTSA cho PDF',async()=>{if(busy)return;busy=true;start.disabled=true;try{if(final){status('Đã có PDF chứa token. Dùng nút lưu / xem bên dưới.');show();return;}if(!draft){status('Đang tạo phiếu PDF…');draft=new Uint8Array(await (await build(r,true)).arrayBuffer());try{await DXCDPDFStamp.store(key,{draft});}catch(_){status('Không lưu được bản chờ; không đóng ứng dụng trước khi lưu bản chờ.');}}show();const nonce=crypto.getRandomValues(new Uint8Array(16));nonce[0]=(nonce[0]&127)||1;const query=DXCDTimestamp.query(await DXCDPDFStamp.hash(DXCDPDFStamp.split(draft).range),nonce);const tsr=await DXCDTimestamp.requestRaw(query,status);await complete(tsr,nonce);}catch(e){status('Chưa cấp dấu trực tiếp: '+e.message+'. Có thể thử lại hoặc dùng FreeTSA chính thức bên dưới.');show();}finally{busy=false;start.disabled=false;}},true);
+async function complete(tsr,nonce){if(issuing.has(key))throw Error('Hồ sơ đang được cấp dấu tự động.');issuing.add(key);try{const existing=await DXCDPDFStamp.store(key);if(existing?.final){final=new Uint8Array(existing.final);show();status('PDF đã có dấu; không ghi đè.');return;}if(!draft)throw Error('Chưa có PDF đang chờ dấu');const result=await DXCDPDFStamp.bind(draft,tsr,nonce);await DXCDPDFStamp.store(key,{draft,final:result.bytes,tsr});final=result.bytes;status('Đã nhúng token FreeTSA trực tiếp vào PDF. '+result.verification);show();document.dispatchEvent(new CustomEvent('dxcd-proof-updated',{detail:{id:r.id}}));}finally{issuing.delete(key);}}
+const start=button('Tạo & cấp dấu FreeTSA cho PDF',async()=>{if(busy)return;busy=true;start.disabled=true;try{const x=await issue(r,status);draft=x.draft;final=x.final;status(x.kind==='skip'?'PDF đã có dấu; không cấp lại.':'Đã nhúng token FreeTSA trực tiếp vào PDF. '+x.verification);show();}catch(e){try{const x=await DXCDPDFStamp.store(key);if(x?.draft)draft=new Uint8Array(x.draft);if(x?.final)final=new Uint8Array(x.final);}catch(_){}status('Chưa cấp dấu trực tiếp: '+e.message+'. Có thể thử lại hoặc dùng FreeTSA chính thức bên dưới.');show();}finally{busy=false;start.disabled=false;}},true);
 const save=button('Lưu / Chia sẻ PDF đã nhúng dấu',()=>saveFile(file(final,reportName+'-FreeTSA.pdf')));
 const preview=button('Xem PDF đã nhúng dấu',()=>{if(!final)return;const u=URL.createObjectURL(file(final,reportName+'-FreeTSA.pdf')),a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.click();setTimeout(()=>URL.revokeObjectURL(u),120000);});
 const manual=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Khi kết nối lỗi: cấp dấu tại FreeTSA';const hint=document.createElement('p');hint.textContent='Lưu tệp ByteRange .bin dưới đây, chọn tệp này tại FreeTSA Online Signature (KHÔNG chọn PDF), tải TimeStampResponse rồi nhập vào đây. PDF chờ được lưu cục bộ nếu thiết bị cho phép. Chỉ mã băm gửi tới FreeTSA.';
 const make=(name,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=fn;return b;};
 const link=document.createElement('a');link.href='https://freetsa.org/index_en_app.php';link.target='_blank';link.rel='noopener noreferrer';link.textContent='Mở FreeTSA chính thức';const input=document.createElement('input');input.type='file';input.accept='.tsr,application/timestamp-reply,application/octet-stream';input.hidden=true;input.onchange=async()=>{if(busy)return;busy=true;try{if(input.files[0]){if(input.files[0].size>131072)throw Error('TSR quá lớn');await complete(new Uint8Array(await input.files[0].arrayBuffer()),null);}}catch(e){status(e.message);}finally{busy=false;input.value='';}};
-const loadDraft=document.createElement('input');loadDraft.type='file';loadDraft.accept='.pdf,application/pdf';loadDraft.hidden=true;loadDraft.onchange=async()=>{try{if(!loadDraft.files[0])return;const f=loadDraft.files[0];if(f.size>64*1048576)throw Error('PDF quá lớn');const b=new Uint8Array(await f.arrayBuffer());if(DXCDPDFStamp.split(b).contents.some(x=>x))throw Error('PDF đã chứa token.');const expected=new TextEncoder().encode(DXCDTimestamp.manifest(r));let found=false;outer:for(let i=0;i<=b.length-expected.length;i++){if(b[i]!==expected[0])continue;for(let j=0;j<expected.length;j++)if(b[i+j]!==expected[j])continue outer;found=true;break;}if(!found)throw Error('PDF không chứa hồ sơ hiện tại.');draft=b;final=null;await DXCDPDFStamp.store(key,{draft});show();status('Đã mở PDF chờ dấu.');}catch(e){status(e.message);}finally{loadDraft.value='';}};
+const loadDraft=document.createElement('input');loadDraft.type='file';loadDraft.accept='.pdf,application/pdf';loadDraft.hidden=true;loadDraft.onchange=async()=>{try{if(!loadDraft.files[0])return;if(issuing.has(key)||(await DXCDPDFStamp.store(key))?.final)throw Error('Hồ sơ đã có dấu hoặc đang cấp dấu; không ghi đè.');const f=loadDraft.files[0];if(f.size>64*1048576)throw Error('PDF quá lớn');const b=new Uint8Array(await f.arrayBuffer());if(DXCDPDFStamp.split(b).contents.some(x=>x))throw Error('PDF đã chứa token.');const expected=new TextEncoder().encode(DXCDTimestamp.manifest(r));let found=false;outer:for(let i=0;i<=b.length-expected.length;i++){if(b[i]!==expected[0])continue;for(let j=0;j<expected.length;j++)if(b[i+j]!==expected[j])continue outer;found=true;break;}if(!found)throw Error('PDF không chứa hồ sơ hiện tại.');draft=b;final=null;await DXCDPDFStamp.store(key,{draft});show();status('Đã mở PDF chờ dấu.');}catch(e){status(e.message);}finally{loadDraft.value='';}};
 manual.append(summary,hint,make('Lưu dữ liệu ByteRange .bin',()=>{if(draft)saveFile(file(DXCDPDFStamp.split(draft).range,key+'-byterange.bin','application/octet-stream'));}),make('Lưu PDF chờ dấu',()=>{if(draft)saveFile(file(draft,reportName+'-CHO-DAU.pdf'));}),link,make('Nhập phản hồi TSR của PDF',()=>input.click()),input);
 box.append(manual);button('Mở lại PDF chờ dấu đã lưu',()=>loadDraft.click());box.append(loadDraft);button('Xuất phiếu PDF chưa cấp dấu trực tiếp',async()=>{if(busy)return;busy=true;try{const f=await build(r,false);DXCDTimestamp.file(f,f.name,f.type);}catch(e){status(e.message);}finally{busy=false;}});
 box.append(p);el.append(box);show();DXCDPDFStamp.store(key).then(x=>{if(!draft&&x?.draft){draft=new Uint8Array(x.draft);if(x.final){final=new Uint8Array(x.final);status('PDF đã lưu có token FreeTSA; kiểm tra lại qua QR.');}else status('Có PDF đang chờ dấu; có thể thử lại hoặc nhập TSR.');show();}}).catch(()=>{});
 }
-root.DXCDCertificate={mount,build,pdf};
+root.DXCDCertificate={mount,build,pdf,issue,isIssuing:()=>issuing.size>0};
 })(typeof window==='undefined'?globalThis:window);
