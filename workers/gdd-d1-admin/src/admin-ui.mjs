@@ -70,7 +70,7 @@ export const ADMIN_HTML=`<!doctype html>
 <option value="gdd_calendar_memorials">Lịch tưởng niệm</option></select>
 <button id="work-new" class="work-primary" type="button">Soạn bài mới</button></div>
 <div id="work-profile-section" class="work-profile-section" hidden><strong id="work-profile-heading"></strong><small id="work-profile-description"></small></div>
-<p id="work-status" role="status" aria-live="polite">Đang kết nối D1 làm việc…</p>
+<p id="work-status" role="status" aria-live="polite">Đang kết nối D1 làm việc…</p><button type="button" id="work-research-back-top" class="dx-research-back" hidden>← Về Kho Hồ Sơ Nội Bộ</button>
 <details id="work-archive-batch" class="work-record-panel" hidden>
 <summary>KIỂM KÊ VĂN KIỆN · Nhập và quản lý hàng loạt</summary>
 <div id="archive-inventory-panel"><h4>1. Kiểm kê văn kiện</h4><p>Chọn PDF, Word hoặc ảnh để kiểm tra SHA-256, sửa nhan đề, niên đại và nguồn. Tệp chỉ được đọc trên thiết bị trong bước này, không gửi lên máy chủ.</p>
@@ -121,7 +121,7 @@ export const ADMIN_HTML=`<!doctype html>
 <p id="work-attachment-status" role="status" aria-live="polite"></p>
 <details><summary>Tài liệu đã gắn vào bài <span id="work-attachment-count">· 0 tệp</span></summary><ul id="work-attachment-existing" class="records"></ul></details>
 </div>
-<div class="work-submit-actions"><div class="dx-compose-step"><span>04</span><strong>Lưu hoặc công bố</strong></div><p id="work-submit-status" role="status" aria-live="polite"></p><button id="work-publish" class="work-primary" type="button">Đăng bài lên website</button><button id="work-quick-next" class="work-primary" type="button" hidden>Đăng hồ sơ &amp; nhập tiếp</button><div class="controls"><button id="work-save" type="button">Lưu bản nháp</button><button id="work-cancel" type="button">Đóng biểu mẫu</button></div><small>Ảnh và tài liệu tự xử lý trong một lần đăng bài. Tệp gốc chỉ tải công khai khi được cho phép.</small></div>
+<div class="work-submit-actions"><div class="dx-compose-step"><span>04</span><strong>Lưu hoặc công bố</strong></div><p id="work-submit-status" role="status" aria-live="polite"></p><button type="button" id="work-research-back-bottom" class="dx-research-back" hidden>← Về Kho Hồ Sơ Nội Bộ</button><button id="work-publish" class="work-primary" type="button">Đăng bài lên website</button><button id="work-quick-next" class="work-primary" type="button" hidden>Đăng hồ sơ &amp; nhập tiếp</button><div class="controls"><button id="work-save" type="button">Lưu bản nháp</button><button id="work-cancel" type="button">Đóng biểu mẫu</button></div><small>Ảnh và tài liệu tự xử lý trong một lần đăng bài. Tệp gốc chỉ tải công khai khi được cho phép.</small></div>
 <details class="work-history"><summary>Lịch sử chỉnh sửa và phục hồi</summary><ul class="records" id="work-revisions"></ul></details>
 </div>
 <details id="work-list-details" class="work-record-panel">
@@ -850,6 +850,7 @@ const workLabels={
  solar_day:'Ngày dương',solar_month:'Tháng dương',death_year:'Năm qui vị',date_notes:'Ghi chú niên đại'
 };
 let workOffset=0,workCurrent=null,workFieldInputs=new Map();
+let workResearchOrigin=null;
 let workBusy=false;const workCoverQueue=new Map();const workCoverControls=new Map();let workAudioFile=null,workAudioPrepared=null;
 function workClearCovers(){for(const item of workCoverQueue.values())if(item.localUrl)URL.revokeObjectURL(item.localUrl);workCoverQueue.clear();workCoverControls.clear();workAudioFile=null;workAudioPrepared=null}
 const photoDraftKey='gdd-admin-photo-draft-v1';
@@ -1003,7 +1004,7 @@ function adminMarkKind(){
  $('work-list-heading').textContent=quick?'Danh sách Chức Sắc sơ lược':people?'Danh sách Chức Sắc – hồ sơ đầy đủ':'Danh sách bài viết và hồ sơ';
 }
 function workStatus(message){$('work-status').textContent=message;$('work-submit-status').textContent=message;}
-function workClose(){if(workCurrent)workForgetPhotoDraft();workClearCovers();window.GDDPhotoAlbum?.reset();workCurrent=null;workFieldInputs.clear();$('work-edit-area').hidden=true;$('work-fields').replaceChildren();$('work-revisions').replaceChildren();$('work-code-area').hidden=true;}
+function workClose(){if(workCurrent)workForgetPhotoDraft();workClearCovers();window.GDDPhotoAlbum?.reset();workCurrent=null;workFieldInputs.clear();$('work-edit-area').hidden=true;$('work-fields').replaceChildren();$('work-revisions').replaceChildren();$('work-code-area').hidden=true;workResearchBackRefresh();}
 async function workList(){
  const kind=$('work-kind').value,trash=workTrashMode,draft=workDraftMode,offset=workOffset,profile=workProfileMode;
  try{
@@ -1201,7 +1202,7 @@ function workBuild(kind,record){
   for(const [value,name] of [['download','Cho phép xem và tải về'],['view','Chỉ cho phép xem'],['protected','Chỉ xem – Bảo vệ tăng cường (watermark)']]){const opt=document.createElement('option');opt.value=value;opt.textContent=name;select.append(opt)}
   const note=document.createElement('small');note.textContent=kind==='media'?'Chỉ xem: không cấp bản tải tư liệu đính kèm hoặc bản in. Tăng cường: watermark trực tiếp trên bản xem. Trình xem ảnh hiện hữu không có nút tải ảnh gốc. Không thể ngăn chụp màn hình.':'Chỉ xem: khóa PDF/Word và bản in. Tăng cường: chữ chìm trực tiếp trên bản xem. Không thể thu hồi ảnh đã tải hoặc ngăn chụp màn hình.';
   fields.append(label,select,note);select.value='download';
-  if(record?.id){select.disabled=true;select.dataset.ready='no';api(workRoot+kind+'/'+record.id+'/record-access').then(x=>{if(!select.isConnected)return;select.value=x.mode;select.dataset.ready='yes';select.disabled=false}).catch(()=>{note.textContent='Chưa đọc được quyền tư liệu; không cập nhật bài khi chưa xác minh.'})}else select.dataset.ready='yes';
+  if(record?.id){select.disabled=true;select.dataset.ready='no';api(workRoot+kind+'/'+record.id+'/record-access').then(x=>{if(!select.isConnected)return;select.value=x.mode;select.dataset.savedMode=x.mode;select.dataset.ready='yes';select.disabled=false}).catch(()=>{note.textContent='Chưa đọc được quyền tư liệu; không cập nhật bài khi chưa xác minh.'})}else select.dataset.ready='yes';
  }
  for(const field of workFields[kind]||[]){
   const label=document.createElement('label');
@@ -1565,6 +1566,22 @@ async function workOpen(kind,id,{scroll=true}={}){
   window.GDDPhotoAlbum?.show(workCurrent);
  }catch(e){workStatus('Không đọc được chi tiết: '+e.message)}
 }
+function workResearchBackRefresh(){
+ const valid=!!(workResearchOrigin&&workCurrent?.kind==='people'&&workCurrent.id===workResearchOrigin.person);
+ for(const id of ['work-research-back-top','work-research-back-bottom'])$(id).hidden=!valid;
+}
+function workReturnToResearch(){
+ const origin=workResearchOrigin;
+ if(!origin||workCurrent?.kind!=='people'||workCurrent.id!==origin.person||workBusy||workTrashBusy)return;
+ let dirty=workHasLocalFiles();
+ try{dirty=dirty||Object.keys(workChanged()).some(k=>k!=='published')}catch{dirty=true}
+ const access=$('work-record-access');
+ if(access?.dataset.ready==='yes'&&access.dataset.savedMode!==undefined&&access.value!==access.dataset.savedMode)dirty=true;
+ if(dirty&&!confirm('Còn thay đổi hoặc tệp chưa lưu. Trở về kho nội bộ?'))return;
+ location.href='/admin/person-research?file='+encodeURIComponent(origin.source);
+}
+$('work-research-back-top').addEventListener('click',workReturnToResearch);
+$('work-research-back-bottom').addEventListener('click',workReturnToResearch);
 async function workOpenResearchLink(){
  const q=new URLSearchParams(location.search),source=q.get('research_file'),person=q.get('person');
  if(!/^[a-f0-9-]{36}$/i.test(source||'')||!/^[a-f0-9-]{36}$/i.test(person||''))return;
@@ -1572,11 +1589,13 @@ async function workOpenResearchLink(){
  try{
   const linked=await api(path+'/link');if(linked.link?.person_id!==person)throw Error('Liên kết tư liệu không hợp lệ.');
   if(workCurrent&&workCurrent.id!==person&&(workHasLocalFiles()||Object.keys(workChanged()).some(k=>k!=='published'))&&!confirm('Đang có bài khác chưa lưu. Mở hồ sơ liên kết?'))return;
+  workResearchOrigin={source,person};
   $('work-kind').value='people';workProfileMode='quick';adminMarkKind();
   if(workCurrent?.id!==person)await workOpen('people',person);
   if(workCurrent?.id!==person)return;
+  workResearchBackRefresh();
   const panel=document.createElement('div');panel.className='admin-help';const title=document.createElement('strong');title.textContent='Liên thông từ Kho hồ sơ Chức Sắc';panel.append(title);
-  const back=document.createElement('a');back.href='/admin/person-research?file='+encodeURIComponent(source);back.textContent='Trở về tư liệu nội bộ';panel.append(back);
+  const back=document.createElement('a');back.href='/admin/person-research?file='+encodeURIComponent(source);back.textContent='Trở về tư liệu nội bộ';back.addEventListener('click',event=>{event.preventDefault();workReturnToResearch()});panel.append(back);
   const note=document.createElement('p');note.textContent='Ảnh gốc vẫn nằm trong kho riêng. Chỉ ảnh anh chọn mới đi qua trình đăng, kiểm soát quyền xem/tải như bình thường.';panel.append(note);
   if(['image/jpeg','image/png','image/webp'].includes(linked.mime)){
    const choose=document.createElement('button');choose.type='button';choose.textContent='Dùng ảnh tư liệu này làm ảnh bìa 1';choose.onclick=async()=>{
@@ -1641,6 +1660,7 @@ async function workHistory(){
  if(!list.children.length)appendText(list,'li','Chưa có lịch sử sửa.');
 }
 function workUpdateIdentity(){
+ workResearchBackRefresh();
  const record=workCurrent?.record;
  $('work-save').textContent=record?.published?'Lưu nội dung':'Lưu bản nháp';
  $('work-save').hidden=!!record?.published;
@@ -1711,7 +1731,7 @@ async function workSave(mode='draft',nextQuick=false){
    window.GDDPhotoAlbum?.bindRecord(active);workUpdateIdentity();workKeepPhotoDraft();
   }else if(!active.record.published)await patch(changes);
   if(!publish){
-   const access=$('work-record-access');if(access&&active.record.published!==1&&active.record.published!==true){const saved=await workWrite(workRoot+kind+'/'+active.id+'/record-access','POST',{mode:access.value,version:active.record.gdd_version,draft:true});if(saved.mode!==access.value)throw Error('Chưa lưu được lựa chọn quyền bản nháp');}
+   const access=$('work-record-access');if(access&&active.record.published!==1&&active.record.published!==true){const saved=await workWrite(workRoot+kind+'/'+active.id+'/record-access','POST',{mode:access.value,version:active.record.gdd_version,draft:true});if(saved.mode!==access.value)throw Error('Chưa lưu được lựa chọn quyền bản nháp');access.dataset.savedMode=saved.mode;}
    progress(workHasLocalFiles()?'Đã lưu bản nháp. Tệp đang chọn còn ở trang này; nhấn Đăng bài để tải lên.':'Đã lưu bản nháp.');
    return;
   }

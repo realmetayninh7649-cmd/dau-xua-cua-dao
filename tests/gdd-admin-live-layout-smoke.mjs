@@ -39,6 +39,8 @@ const server=createServer(async(req,res)=>{
   }));
   body=JSON.stringify({data:people.slice(offset,offset+10),kind:'people'});
  }
+ else if(pathname==='/api/v1/admin/person-research/files/dddddddd-dddd-4ddd-8ddd-dddddddddddd/link')body=JSON.stringify({link:{person_id:'aaaaaaaa-aaaa-4aaa-8aaa-000000000002',published:1},case_id:'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',mime:'image/jpeg',name:'test.jpg'});
+ else if(pathname==='/admin/person-research'){type='text/html';body='<h1>Kho nội bộ thử nghiệm</h1>'}
  else if(pathname.startsWith('/api/v1/admin/work/people/')){
   const id=pathname.split('/').at(-1);
   const person={id,title:'HỒ SƠ SỐ 2',full_name:'HỒ SƠ SỐ 2',published:1,
@@ -348,6 +350,17 @@ try{
   assert.equal(await page.locator('.quick-professor-fields').count(),0);
   assert.equal(await page.locator('#work-quick-next').isVisible(),false);
   console.log('QUICK_PROFESSOR_FORM_'+label.toUpperCase()+'=PASS');
+  assert.equal(await page.locator('#work-research-back-top').isVisible(),false);
+  const source='dddddddd-dddd-4ddd-8ddd-dddddddddddd',person='aaaaaaaa-aaaa-4aaa-8aaa-000000000002';
+  await page.goto('http://127.0.0.1:'+port+'/admin?research_file='+source+'&person='+person,{waitUntil:'domcontentloaded'});
+  await page.locator('#work-research-back-top').waitFor({state:'visible',timeout:12000});
+  assert.equal(await page.locator('#work-research-back-bottom').isVisible(),true);
+  // Publishing rebuilds the editor using workOpen. Confirm the navigation survives that rebuild.
+  await page.evaluate(async id=>{await workOpen('people',id,{scroll:false});workStatus('Đã đăng bài thành công lên website.')},person);
+  await page.locator('#work-research-back-bottom').waitFor({state:'visible'});
+  await page.locator('#work-research-back-bottom').click();
+  await page.waitForURL('**/admin/person-research?file='+source,{timeout:12000});
+  console.log('RESEARCH_RETURN_'+label.toUpperCase()+'=PASS');
   assert.equal(errors.length,0,errors.join('; '));
   console.log('ADMIN_MULTIPHOTO_IPHONE_DESKTOP_'+label.toUpperCase()+'=PASS',
    JSON.stringify({selected:2,albumVisible:2,storageOriginalsPrivate:true,attachments:album.length}));
