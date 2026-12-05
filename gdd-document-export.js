@@ -42,7 +42,7 @@
       (r?.kind==='posts'&&r.slug===imageAlbumPost);
   }
   const accessApi='https://gdd-d1-api-staging.realmetayninh7649.workers.dev/api/v1/public/record-access';
-  function needsPolicy(r){return window.SITE_CONFIG?.publicReadProvider==='d1-staging'&&['people','documents'].includes(r?.kind)}
+  function needsPolicy(r){return window.SITE_CONFIG?.publicReadProvider==='d1-staging'&&['people','documents','posts'].includes(r?.kind)}
   async function readAccess(r){
     if(!needsPolicy(r))return 'download';
     const q=new URLSearchParams({kind:r.kind,slug:r.slug});
