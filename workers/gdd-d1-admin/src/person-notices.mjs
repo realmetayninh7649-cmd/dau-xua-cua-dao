@@ -15,21 +15,38 @@ async function pushKey(db){
  await db.prepare('INSERT OR IGNORE INTO gdd_private_ocr_push_key(id,public_key,private_jwk) VALUES(1,?,?)').bind(pub,priv).run();
  return db.prepare('SELECT public_key,private_jwk FROM gdd_private_ocr_push_key WHERE id=1').first();
 }
-async function sendPush(key,endpoint){
+// Return fixed diagnostic codes only; never return endpoint tokens, JWTs or private keys.
+export const pushDiagnostic=status=>({'-1':'push_signing_failed','-2':'push_timeout','-3':'push_network_failed','-4':'push_redirect_refused','-5':'push_request_invalid'}[status]||'push_service_HTTP_'+status);
+export async function sendPush(key,endpoint,fetcher=fetch){
  if(!allowedPushEndpoint(endpoint))return 400;
- const aud=new URL(endpoint).origin,head=b64(enc.encode(JSON.stringify({typ:'JWT',alg:'ES256'}))),payload=b64(enc.encode(JSON.stringify({aud,exp:Math.floor(Date.now()/1000)+3600,sub:'https://dauxuacuadao.info.vn/'})));
- const input=head+'.'+payload,priv=await crypto.subtle.importKey('jwk',JSON.parse(key.private_jwk),{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
- const signature=b64(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},priv,enc.encode(input)));
- // Empty payload per Web Push: service worker shows a generic visible alert.
- const r=await fetch(endpoint,{method:'POST',redirect:'error',headers:{Authorization:'vapid t='+input+'.'+signature+', k='+key.public_key,TTL:'3600',Urgency:'normal'},signal:AbortSignal.timeout(10000)});
- return r.status;
+ let authorization;
+ try{
+  const aud=new URL(endpoint).origin,head=b64(enc.encode(JSON.stringify({typ:'JWT',alg:'ES256'}))),payload=b64(enc.encode(JSON.stringify({aud,exp:Math.floor(Date.now()/1000)+3600,sub:'https://dauxuacuadao.info.vn/'})));
+  const input=head+'.'+payload;
+  const priv=await crypto.subtle.importKey('jwk',JSON.parse(key.private_jwk),{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
+  const signature=new Uint8Array(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},priv,enc.encode(input)));
+  if(signature.length!==64||!(/^[A-Za-z0-9_-]{87}$/.test(key.public_key)))return -1;
+  authorization='vapid t='+input+'.'+b64(signature)+', k='+key.public_key;
+ }catch{return -1}
+ // Apple allows an empty payload. Supply an explicit fixed-size body so the runtime
+ // constructs a zero-length POST. Never follow redirects carrying VAPID credentials.
+ let request;
+ const controller=new AbortController();
+ try{request=new Request(endpoint,{method:'POST',redirect:'manual',headers:{Authorization:authorization,TTL:'3600',Urgency:'normal'},body:new Uint8Array(0),signal:controller.signal})}catch{return -5}
+ const timer=setTimeout(()=>controller.abort(),15000);
+ try{
+  const r=await fetcher(request);
+  if(r.status>=300&&r.status<400)return -4;
+  return r.status;
+ }catch{return controller.signal.aborted?-2:-3}
+ finally{clearTimeout(timer)}
 }
 async function recordDelivery(db,endpoint,status){
  await db.prepare('INSERT INTO gdd_private_ocr_push_delivery(endpoint,last_status,last_at) VALUES(?,?,CURRENT_TIMESTAMP) ON CONFLICT(endpoint) DO UPDATE SET last_status=excluded.last_status,last_at=CURRENT_TIMESTAMP').bind(endpoint,status).run();
  if(status===404||status===410)await db.prepare('UPDATE gdd_private_ocr_push_devices SET enabled=0 WHERE endpoint=?').bind(endpoint).run();
 }
 async function sendAndRecord(db,key,endpoint){
- let status=0;try{status=await sendPush(key,endpoint)}catch{}
+ let status=-3;try{status=await sendPush(key,endpoint)}catch{}
  await recordDelivery(db,endpoint,status);return status;
 }
 async function notifyDevices(db){
@@ -92,8 +109,8 @@ export async function personNoticeAPI(req,env,path,json){
  if(path==='push/unsubscribe'){await db.prepare('UPDATE gdd_private_ocr_push_devices SET enabled=0 WHERE endpoint=?').bind(body.endpoint).run();return json({subscribed:false})}
  if(path==='push/test'){
   const d=await db.prepare('SELECT endpoint FROM gdd_private_ocr_push_devices WHERE endpoint=? AND enabled=1').bind(body.endpoint).first();if(!d)return json({error:'not_subscribed'},409);
-  const key=await pushKey(db);const s=await sendAndRecord(db,key,d.endpoint);if(s===0)return json({error:'push_delivery_failed'},502);
-  return s>=200&&s<300?json({accepted:true}):json({error:'push_service_HTTP_'+s},502);
+  const key=await pushKey(db);const s=await sendAndRecord(db,key,d.endpoint);if(s<=0)return json({error:pushDiagnostic(s)},502);
+  return s>=200&&s<300?json({accepted:true}):json({error:pushDiagnostic(s)},502);
  }
  return json({error:'not_found'},404);
 }
