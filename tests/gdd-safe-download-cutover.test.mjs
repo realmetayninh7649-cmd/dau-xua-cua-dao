@@ -19,9 +19,10 @@ test('cannot redirect unpublished or untrusted print paths',()=>{
 });
 test('no public original download via site image button; official output always marked',()=>{
  const source=fs.readFileSync(new URL('../image-viewer.js',import.meta.url),'utf8');
- assert.match(source,/const approvedUrl=window.GDDLegacyImages\?\.displayUrl\?\.\(url\)\|\|url/);
- assert.match(source,/const traceCode=window.GDDTrace\?\.validCode\(photoCode\)/);
- assert.match(source,/window.GDDTrace\.stampedBlob\(original,traceCode\)/);
+ assert.doesNotMatch(source,/id="gdd-image-(?:download|original)"|downloadImage|Tải ảnh có lưu dấu|Mở bản ảnh có lưu dấu/);
+ assert.match(source,/window.GDDTrace\?\.validCode\(item.photoCode\)/);
+ assert.match(source,/window.GDDTrace\.stampedBlob\(url,photoCode\)/);
+ assert.match(source,/const mustTrace=Boolean\(photoCode&&window.GDDTrace\?\.validCode\(photoCode\)/);
 });
 test('document export uses printable R2 derivatives and optimized photo previews',()=>{
  const source=fs.readFileSync(new URL('../gdd-document-export.js',import.meta.url),'utf8');

@@ -18,7 +18,8 @@ jobs:
       - name: Check syntax and additive contracts
         run: |
           node --check app.js
-          node --test tests/dxcd-heritage.test.mjs
+          node --test tests/dxcd-heritage.test.mjs tests/gdd-safe-download-cutover.test.mjs tests/fullscreen-view-only.test.mjs tests/digitized-image-only-pdf-smoke.mjs tests/gdd-private-publishing.test.mjs tests/gdd-r2-legacy-bridge.test.mjs
+          node --test workers/gdd-r2-gateway/test/*.test.mjs
       - name: Test public redesign on local copy (maintenance remains active on live site)
         run: |
           npm install --no-save playwright-core@1.56.1
@@ -40,8 +41,25 @@ jobs:
            for(const width of [390,1280]){
             const page=await browser.newPage({viewport:{width,height:844},isMobile:width===390,hasTouch:width===390});
             const errors=[];page.on('pageerror',e=>errors.push(e.message));
+            // Read-only local browser fixture; no changes to D1 or any public record.
+            const fs=await import('node:fs/promises');
+            const archive=JSON.parse(await fs.readFile('public-fallback.json','utf8'));
+            const sample=(kind,id,title,sources,published=true)=>({id,slug:id,title,full_name:title,sources,published,category:kind==='media'?'Tư liệu hình ảnh khác':'Biên khảo',summary:'Kiểm thử cục bộ',caption:'Kiểm thử cục bộ',created_at:'2026-12-05T00:00:00Z'});
+            const marker='Chuyên đề: Hoài niệm Ban Đạo Sử Tòa Thánh';
+            archive.posts.push(sample('posts','test-dx-post','KIỂM THỬ LỊCH SỬ',marker+'\nMốc lịch sử: 1969 – kiểm thử'));
+            archive.media.push(sample('media','test-dx-media','KIỂM THỬ HÌNH ẢNH',marker));
+            await page.route('https://gdd-d1-api-staging.realmetayninh7649.workers.dev/**',r=>r.abort());
+            await page.route('**/public-fallback.json*',r=>r.fulfill({contentType:'application/json',body:JSON.stringify(archive)}));
             await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded',timeout:45000});
             await page.locator('#dx-heritage-title').waitFor({state:'visible',timeout:15000});
+            await page.locator('#dx-heritage-posts [data-id="test-dx-post"]').waitFor({state:'visible',timeout:20000});
+            assert.equal(await page.locator('#dx-heritage-media [data-id="test-dx-media"]').count(),1);
+            assert.match(await page.locator('#dx-heritage-timeline').innerText(),/1969/);
+            await page.locator('#dx-heritage-posts [data-id="test-dx-post"]').click();
+            await page.locator('#detail-overlay').waitFor({state:'visible',timeout:10000});
+            assert.match(await page.locator('#detail-content').innerText(),/KIỂM THỬ LỊCH SỬ/);
+            await page.locator('#detail-overlay [data-close="detail"]').last().click();
+            await page.goto('http://127.0.0.1:8765/#hoai-niem-ban-dao-su',{waitUntil:'domcontentloaded'});
             await page.locator('a[href="#lich-su-ban-dao-su"]').click();
             await page.locator('#lich-su-ban-dao-su').waitFor({state:'visible'});
             await page.locator('a[href="#hinh-anh-ban-dao-su"]').click();
@@ -62,6 +80,9 @@ jobs:
            }
           }finally{await browser.close()}
           JS
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          node tests/image-viewer-gallery-smoke.mjs
+          node tests/dk014-reader-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: success()
         with:
