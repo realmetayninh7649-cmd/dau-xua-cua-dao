@@ -2151,7 +2151,7 @@ function adminRefreshBlockReason(){
  if(workHasLocalFiles())return 'Còn ảnh hoặc tệp chưa lưu. Hãy đăng bài hoặc bỏ tệp trước khi làm mới.';
  if(document.querySelector('#radio-recovery-file')?.files?.length||document.querySelector('#r2-managed-file')?.files?.length)return 'Còn tệp đang chọn trong công cụ R2 hoặc Radio. Hoàn tất và bỏ chọn tệp trước khi làm mới.';
  if(workCurrent){
-  const access=$('work-record-access');if(access?.dataset.ready==='yes'&&access.dataset.savedMode!==undefined&&access.value!==access.dataset.savedMode)return 'Quyền sử dụng tư liệu chưa lưu. Hãy lưu trước khi làm mới.';
+  const access=document.querySelector('#work-record-access');if(access?.dataset.ready==='yes'&&access.dataset.savedMode!==undefined&&access.value!==access.dataset.savedMode)return 'Quyền sử dụng tư liệu chưa lưu. Hãy lưu trước khi làm mới.';
   try{const fields=workChanged();delete fields.published;
    if(Object.keys(fields).length||!workCurrent.id)return 'Bài đang soạn chưa lưu. Hãy lưu bản nháp hoặc đăng bài trước khi làm mới.';
   }catch{return 'Bài đang soạn có thông tin chưa hoàn chỉnh. Hãy kiểm tra và lưu trước.'}

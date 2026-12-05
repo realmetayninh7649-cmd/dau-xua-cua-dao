@@ -141,7 +141,8 @@ test('manual app refresh blocks unsaved editor data and selected files before re
  const end=ADMIN_JS.indexOf("$('admin-app-refresh').addEventListener",start);
  const code=ADMIN_JS.slice(start,end);
  const check=new Function('workBusy','workTrashBusy','window','workHasLocalFiles','document','workCurrent','workChanged',code+';return adminRefreshBlockReason();');
- const run=(busy,files,current,fields)=>check(busy,false,{},()=>files,{querySelector:()=>null},current,()=>({...fields}));
+ const run=(busy,files,current,fields,access=null)=>check(busy,false,{},()=>files,{querySelector:s=>s==='#work-record-access'?access:null},current,()=>({...fields}));
+ assert.match(run(false,false,{id:'saved'},{},{dataset:{ready:'yes',savedMode:'download'},value:'view'}),/Quyền sử dụng tư liệu chưa lưu/);
  assert.ok(run(true,false,null,{}));
  assert.ok(run(false,true,null,{}));
  assert.ok(run(false,false,{id:null},{}));
