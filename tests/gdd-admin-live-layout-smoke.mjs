@@ -356,6 +356,7 @@ try{
   page.on('dialog',d=>d.accept());
   await page.goto('http://127.0.0.1:'+port+'/admin?research_file='+source+'&person='+person,{waitUntil:'domcontentloaded'});
   await page.locator('#work-research-back-top').waitFor({state:'visible',timeout:12000});
+  assert.equal(new URL(page.url()).search,'','Linked editor URL is consumed once');
   assert.equal(await page.locator('#work-research-back-bottom').isVisible(),true);
   // Publishing rebuilds the editor using workOpen. Confirm the navigation survives that rebuild.
   await page.evaluate(async id=>{await workOpen('people',id,{scroll:false});workStatus('Đã đăng bài thành công lên website.')},person);
@@ -363,6 +364,18 @@ try{
   await page.locator('#work-research-back-bottom').click();
   await page.waitForURL('**/admin/person-research?file='+source,{timeout:12000});
   console.log('RESEARCH_RETURN_'+label.toUpperCase()+'=PASS');
+  // Clean refresh must not reopen the source or restore a closed editor.
+  await page.goto('http://127.0.0.1:'+port+'/admin?research_file='+source+'&person='+person,{waitUntil:'domcontentloaded'});
+  await page.locator('#work-research-back-top').waitFor({state:'visible',timeout:12000});
+  await page.evaluate(()=>{workClose();window.scrollTo(0,500)});
+  const sourceRequests=requests.filter(x=>x.includes('/person-research/files/')).length;
+  await page.locator('#admin-app-refresh').click();
+  await page.waitForFunction(()=>location.pathname==='/admin'&&!location.search&&!document.getElementById('work-editor-panel').hidden,{},{timeout:12000});
+  assert.equal(await page.locator('#work-edit-area').isVisible(),false);
+  assert.equal(await page.locator('#work-research-back-top').isVisible(),false);
+  assert.equal(requests.filter(x=>x.includes('/person-research/files/')).length,sourceRequests);
+  assert.equal(await page.evaluate(()=>window.scrollY),0);
+  console.log('ADMIN_REFRESH_TOP_'+label.toUpperCase()+'=PASS');
   assert.equal(errors.length,0,errors.join('; '));
   console.log('ADMIN_MULTIPHOTO_IPHONE_DESKTOP_'+label.toUpperCase()+'=PASS',
    JSON.stringify({selected:2,albumVisible:2,storageOriginalsPrivate:true,attachments:album.length}));

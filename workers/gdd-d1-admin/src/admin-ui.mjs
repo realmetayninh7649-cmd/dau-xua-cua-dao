@@ -363,6 +363,7 @@ async function initAdmin(){
   $('work-editor-panel').hidden=session.working_editor_enabled!==true;
   $('r2-managed-panel').hidden=session.managed_r2_enabled!==true;
   if(session.working_editor_enabled===true){workList().catch(()=>{});await workRestorePhotoDraft();await workOpenResearchLink();}
+  if(new URLSearchParams(location.search).get('refresh')==='1'){history.replaceState(history.state,'','/admin');history.scrollRestoration='manual';window.scrollTo(0,0);requestAnimationFrame(()=>window.scrollTo(0,0));}
  }catch(e){workStatus('Không thể kết nối quản trị: '+e.message);$('work-editor-panel').hidden=false;$('work-new').disabled=true;}
 }
 async function overview(){
@@ -1590,6 +1591,8 @@ async function workOpenResearchLink(){
   const linked=await api(path+'/link');if(linked.link?.person_id!==person)throw Error('Liên kết tư liệu không hợp lệ.');
   if(workCurrent&&workCurrent.id!==person&&(workHasLocalFiles()||Object.keys(workChanged()).some(k=>k!=='published'))&&!confirm('Đang có bài khác chưa lưu. Mở hồ sơ liên kết?'))return;
   workResearchOrigin={source,person};
+  // The linked origin lives in editor state, not a repeatable navigation query.
+  history.replaceState(history.state,'','/admin');
   $('work-kind').value='people';workProfileMode='quick';adminMarkKind();
   if(workCurrent?.id!==person)await workOpen('people',person);
   if(workCurrent?.id!==person)return;
@@ -2148,6 +2151,7 @@ function adminRefreshBlockReason(){
  if(workHasLocalFiles())return 'Còn ảnh hoặc tệp chưa lưu. Hãy đăng bài hoặc bỏ tệp trước khi làm mới.';
  if(document.querySelector('#radio-recovery-file')?.files?.length||document.querySelector('#r2-managed-file')?.files?.length)return 'Còn tệp đang chọn trong công cụ R2 hoặc Radio. Hoàn tất và bỏ chọn tệp trước khi làm mới.';
  if(workCurrent){
+  const access=$('work-record-access');if(access?.dataset.ready==='yes'&&access.dataset.savedMode!==undefined&&access.value!==access.dataset.savedMode)return 'Quyền sử dụng tư liệu chưa lưu. Hãy lưu trước khi làm mới.';
   try{const fields=workChanged();delete fields.published;
    if(Object.keys(fields).length||!workCurrent.id)return 'Bài đang soạn chưa lưu. Hãy lưu bản nháp hoặc đăng bài trước khi làm mới.';
   }catch{return 'Bài đang soạn có thông tin chưa hoàn chỉnh. Hãy kiểm tra và lưu trước.'}
@@ -2157,9 +2161,12 @@ function adminRefreshBlockReason(){
 $('admin-app-refresh').addEventListener('click',()=>{
  const msg=$('admin-app-refresh-status'),reason=adminRefreshBlockReason();
  if(reason){msg.textContent=reason;return}
- if(workCurrent)workForgetPhotoDraft();
+ // Close the saved editor before navigation so pagehide cannot recreate a stale draft.
+ if(workCurrent)workClose();
+ workResearchOrigin=null;
  $('admin-app-refresh').disabled=true;msg.textContent='Đang làm mới ứng dụng…';
- location.reload();
+ history.scrollRestoration='manual';window.scrollTo(0,0);
+ location.replace('/admin?refresh=1');
 });
 $('work-fields').addEventListener('input',workKeepPhotoDraft);
 $('work-fields').addEventListener('change',workKeepPhotoDraft);
