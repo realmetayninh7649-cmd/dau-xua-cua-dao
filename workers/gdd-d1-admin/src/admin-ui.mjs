@@ -39,6 +39,13 @@ export const ADMIN_HTML=`<!doctype html>
   <button type="button" data-admin-kind="gdd_calendar_memorials"><span aria-hidden="true">▦</span>Lịch Đạo</button>
   <button type="button" data-admin-kind="videos"><span aria-hidden="true">▷</span>Video</button>
  </div>
+<div class="dx-admin-heritage" aria-labelledby="dx-admin-heritage-heading">
+ <small>CHUYÊN ĐỀ TƯỞNG NIỆM · ĐỘC LẬP</small>
+ <h3 id="dx-admin-heritage-heading">Hoài niệm Ban Đạo Sử Tòa Thánh</h3>
+ <p>Đăng bài lịch sử và hình ảnh xưa bằng trình biên tập hiện hữu. Không chuyển chuyên mục hoặc thay đổi bài đã có.</p>
+ <div class="dx-admin-heritage-actions"><button type="button" id="dx-heritage-new-post">＋ Lịch sử Ban Đạo Sử</button><button type="button" id="dx-heritage-new-media">＋ Hình ảnh Ban Đạo Sử</button></div>
+ <p>Hồ sơ Chức Sắc và Văn kiện liên quan cũng có thể chọn đưa vào chuyên đề từ biểu mẫu của từng bài.</p>
+</div>
  <div class="admin-home-tools">
   <button id="admin-home-drafts" type="button">Bản nháp</button>
   <button id="admin-home-trash" type="button">Thùng rác</button>
@@ -1435,6 +1442,26 @@ function workBuild(kind,record){
   phai.addEventListener('change',()=>{const lines=summary.value.split('\\n').filter(line=>!line.startsWith('Phái: '));if(phai.value){lines.unshift('Phái: '+phai.value);workFieldInputs.get('gender').value=phai.value==='Nữ'?'Nữ':'Nam'}summary.value=lines.join('\\n');workKeepPhotoDraft()});
   $('work-branch-rank-picker').addEventListener('change',refresh);workFieldInputs.get('branch').addEventListener('change',refresh);refresh();
  }
+ // Additive editorial tag in existing source metadata. No automatic changes to old records.
+ if(['posts','media','people','documents'].includes(kind)){
+  const source=workFieldInputs.get('sources');
+  if(source){
+   const marker='Chuyên đề: Hoài niệm Ban Đạo Sử Tòa Thánh';
+   const markerLine=v=>v.trim()===marker;
+   const dateLine=v=>/^Mốc lịch sử: /.test(v.trim());
+   const lines=()=>String(source.value||'').split('\\n');
+   const area=document.createElement('div');area.className='dx-heritage-edit';
+   const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=lines().some(markerLine);
+   label.append(check,document.createTextNode('Đưa tư liệu vào chuyên đề Hoài niệm Ban Đạo Sử'));
+   const date=document.createElement('input');date.type='text';date.placeholder='Ví dụ: 1969 – sự kiện có văn kiện chứng minh';date.maxLength=180;date.value=lines().find(dateLine)?.trim().slice('Mốc lịch sử: '.length)||'';
+   const dateLabel=document.createElement('label');dateLabel.textContent='Mốc lịch sử (không bắt buộc)';dateLabel.append(date);dateLabel.hidden=!check.checked;
+   const hint=document.createElement('small');hint.textContent='Chỉ chọn khi đã xác minh liên quan. Giữ nguyên chuyên mục, mã định danh, ảnh, nội dung và nguồn cũ. Mốc lịch sử chỉ nhập khi có căn cứ.';
+   const sync=()=>{const keep=lines().filter(v=>!markerLine(v)&&!dateLine(v));while(keep.length&&keep.at(-1)==='')keep.pop();if(check.checked){keep.push(marker);if(date.value.trim())keep.push('Mốc lịch sử: '+date.value.trim().replace(/[\\r\\n]+/g,' '))}source.value=keep.join('\\n');dateLabel.hidden=!check.checked;workKeepPhotoDraft()};
+   check.addEventListener('change',sync);date.addEventListener('input',sync);
+   area.append(label,dateLabel,hint);const sourceLabel=fields.querySelector('label[for="work-field-sources"]');if(sourceLabel)sourceLabel.before(area);else fields.append(area);
+   area.dataset.dxHeritage='1';check.dataset.dxHeritageToggle='1';
+  }
+ }
  const optional=['verified','sort_order','person_id','linked_person_id',...(!quick&&kind==='people'?['years','birthplace']:[])].filter(k=>workFieldInputs.has(k));
  if(optional.length){
   const extra=document.createElement('details');extra.className='admin-help work-extra';const summary=document.createElement('summary');summary.textContent='Thông tin bổ sung';extra.append(summary);
@@ -1767,6 +1794,22 @@ $('admin-home-grid').addEventListener('click',event=>{
  const quick=button.dataset.profileMode==='quick';
  void selectWorkSection(button.dataset.adminKind,quick?'quick':'full',{openNew:quick});
 });
+async function dxNewHeritage(kind){
+ if(workBusy||workTrashBusy)return;
+ if(workCurrent){if(workHasLocalFiles()||!workCurrent.id||Object.keys(workChanged()).some(k=>k!=='published')){if(!confirm('Bài đang soạn chưa lưu. Mở bài chuyên đề mới?'))return}}
+ await selectWorkSection(kind,'full');
+ if($('work-kind').value!==kind)return;
+ if(workHasLocalFiles()&&!confirm('Tệp đang chọn chưa được lưu. Mở bài chuyên đề mới?'))return;
+ await workNew();
+ if(workCurrent?.kind!==kind||workCurrent.id)return;
+ const check=$('work-fields').querySelector('[data-dx-heritage-toggle]');if(!check)return;
+ check.checked=true;check.dispatchEvent(new Event('change'));
+ if(kind==='posts'){const category=workFieldInputs.get('category');if(category&&!category.value)category.value='Lịch sử Ban Đạo Sử'}
+ workKeepPhotoDraft();
+ workStatus('Soạn tư liệu chuyên đề Hoài niệm Ban Đạo Sử. Chọn ảnh, nguồn và nhấn Đăng bài khi đã đối chiếu.');
+}
+$('dx-heritage-new-post').addEventListener('click',()=>void dxNewHeritage('posts'));
+$('dx-heritage-new-media').addEventListener('click',()=>void dxNewHeritage('media'));
 $('admin-home-drafts').addEventListener('click',()=>{if(!workBusy&&!workTrashBusy)adminSetListMode(workDraftMode?'all':'draft')});
 $('admin-home-trash').addEventListener('click',()=>{if(!workBusy&&!workTrashBusy)adminSetListMode(workTrashMode?'all':'trash')});
 $('admin-home-r2').addEventListener('click',async()=>{
