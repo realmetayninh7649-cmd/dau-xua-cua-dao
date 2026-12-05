@@ -1,4 +1,4 @@
-/* A4 evidence report: verified FreeTSA manifest, then PDF document timestamp. No simulated seal. */
+/* A4 evidence report: verified FreeTSA manifest then PDF timestamp. Red visual labels are explicitly DXCD-issued, not third-party seals. */
 (function(root){'use strict';
 const enc=s=>Uint8Array.from(s,c=>c.charCodeAt(0)&255),utf=s=>new TextEncoder().encode(s),un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),hex=a=>Array.from(a,x=>x.toString(16).padStart(2,'0')).join('');
 const digest=async b=>hex(new Uint8Array(await crypto.subtle.digest('SHA-256',b)));
@@ -39,13 +39,15 @@ function pagesFor(data){
  start(true);
  if(data.verifiedManifest){
  ensure(214);const top=y-20;
- ctx.fillStyle='#f1f6f3';ctx.fillRect(M,top,R-M,190);ctx.strokeStyle='#315e4c';ctx.lineWidth=2;ctx.strokeRect(M,top,R-M,190);
+ ctx.fillStyle='#f1f6f3';ctx.fillRect(M,top,R-M,218);ctx.strokeStyle='#315e4c';ctx.lineWidth=2;ctx.strokeRect(M,top,R-M,218);
  text('CHỨNG THỰC THỜI GIAN ĐỘC LẬP',M+22,top+32,23,'#315e4c',true);
  text('FreeTSA.org  |  RFC 3161',M+22,top+79,39,'#102c29',true);
  text('Thời gian hồ sơ: '+data.tsaTime,M+22,top+115,26,'#24332f');
- text('Chữ ký số TSA: khớp chứng thư ghim và mã băm hồ sơ',M+22,top+147,22,'#285b43',true);
- text('DXCD trình bày kết quả; chưa kiểm tra chuỗi CA và thu hồi.',M+22,top+176,20,'#52645a');
- y=top+232;
+ text('Chữ ký số TSA: khớp chứng thư ghim',M+22,top+147,23,'#285b43',true);
+ text('Mã băm hồ sơ: trùng khớp',M+22,top+177,23,'#285b43',true);
+ text('Chưa kiểm tra chuỗi CA và thu hồi.',M+22,top+203,19,'#52645a');
+ const red='#a22d33',sx=R-280,sy=top+24;ctx.strokeStyle=red;ctx.lineWidth=3;ctx.strokeRect(sx,sy,256,155);ctx.lineWidth=1.4;ctx.strokeRect(sx+6,sy+6,244,143);text('DXCD KIỂM TRA',sx+27,sy+33,22,red,true);text('CHỮ KÝ KHỚP',sx+25,sy+73,25,red,true);text('FreeTSA · RFC 3161',sx+23,sy+103,21,red);text('Nhãn kết quả nội bộ',sx+29,sy+132,19,red);
+ y=top+260;
  }block('Mã hồ sơ',data.id);block('Tên tư liệu / lô',data.title);block('Đơn vị đăng ký (tự khai)',data.unit||'Không ghi nhận / danh sách đính kèm');block('Thời điểm ghi nhận theo thiết bị',data.claimedDate);
  if(data.detail)block('Thông tin tư liệu',data.detail);
  section('01 / CHỨNG THỰC THỜI GIAN HỒ SƠ JSON');block('Nhà cung cấp dấu thời gian',data.provider);block('Thời gian chứng thực hồ sơ',data.tsaTime);block('Kết quả kiểm tra chữ ký hồ sơ',data.verification);if(data.certificatePin)block('SHA-256 ghim chứng thư TSA',data.certificatePin);block('SHA-256 hồ sơ JSON',data.manifestHash);
@@ -55,8 +57,8 @@ function pagesFor(data){
  section('03 / CHỮ KÝ VÀ KIỂM CHỨNG');
  block('Dấu thời gian trực tiếp của PDF',data.pdfStamp?'Kiểm tra dấu thời gian ETSI.RFC3161 trực tiếp trong tệp PDF qua mã QR hoặc trình đọc PDF hỗ trợ. Thời gian dấu PDF có thể muộn hơn thời gian chứng thực hồ sơ ghi ở mục 01.':'Bản phiếu chưa cấp dấu thời gian trực tiếp.');block('Chữ ký TSA',data.responseHash?'Tệp TSR gốc đính kèm PDF chứa dữ liệu chữ ký CMS. Chữ ký này áp dụng cho hồ sơ JSON, KHÔNG phải chữ ký trực tiếp trên PDF.':'Chưa có phản hồi TSA cho hồ sơ JSON.');
  block('Kiểm chứng độc lập','Mở phần Attachments / Tệp đính kèm bằng trình đọc PDF hỗ trợ. Trích xuất manifest.json và timestamp.tsr, dùng OpenSSL ts -verify -data manifest.json -in timestamp.tsr -CAfile cacert.pem -untrusted tsa.crt. Đối chiếu SHA-256 của tư liệu với manifest.json. Chứng thư và hướng dẫn: https://www.freetsa.org/index_en.php');
- block('Phạm vi chứng cứ','DXCD là đơn vị lập phiếu. FreeTSA là bên cung cấp dấu thời gian điện tử cho dữ liệu. Khung FreeTSA trên phiếu trình bày kết quả đối chiếu của DXCD, không phải mộc hoặc chữ ký hình ảnh do FreeTSA phát hành. Phiếu không phải văn bản do FreeTSA phát hành. Nếu có DocTimeStamp, token FreeTSA bảo vệ dữ liệu PDF; không phải chữ ký xác nhận danh tính hoặc con dấu hành chính. Dấu thời gian hợp lệ chứng minh thời điểm tồn tại của dữ liệu đã băm, không tự xác lập quyền sở hữu, tác giả hoặc ngày tạo tư liệu.');
- block('Thời điểm lập phiếu',data.reportDate+' (đồng hồ thiết bị)');ensure(265);const qr=DXCDQR.qr('https://dauxuacuadao.info.vn/dxcd/verify.html'),q=5,side=(qr.length+8)*q;ctx.fillStyle='#fff';ctx.fillRect(M,y,side,side);ctx.fillStyle='#000';for(let i=0;i<qr.length;i++)for(let j=0;j<qr.length;j++)if(qr[i][j])ctx.fillRect(M+(j+4)*q,y+(i+4)*q,q,q);text('QR mở công cụ đối chiếu PDF',M+side+24,y+40,25,'#102c29',true);text('Không chứa hồ sơ hay mã khóa.',M+side+24,y+80,23);text('Chọn PDF hoặc evidence.json',M+side+24,y+115,23);text('để kiểm tra tại thiết bị.',M+side+24,y+148,23);y+=side+24;
+ block('Phạm vi chứng cứ','DXCD là đơn vị lập phiếu. FreeTSA là bên cung cấp dấu thời gian điện tử cho dữ liệu. Khung FreeTSA và các dấu đỏ trên phiếu do DXCD trình bày; không phải mộc hoặc chữ ký hình ảnh do FreeTSA phát hành. Phiếu không phải văn bản do FreeTSA phát hành. Nếu có DocTimeStamp, token FreeTSA bảo vệ dữ liệu PDF; không phải chữ ký xác nhận danh tính hoặc con dấu hành chính. Dấu thời gian hợp lệ chứng minh thời điểm tồn tại của dữ liệu đã băm, không tự xác lập quyền sở hữu, tác giả hoặc ngày tạo tư liệu.');
+ block('Thời điểm lập phiếu',data.reportDate+' (đồng hồ thiết bị)');ensure(260);const sealTop=y;const red='#a22d33';ctx.save();ctx.translate(R-134,sealTop+102);ctx.strokeStyle=red;ctx.lineWidth=3;for(const rad of [94,86]){ctx.beginPath();ctx.arc(0,0,rad,0,Math.PI*2);ctx.stroke();}ctx.textAlign='center';text('ĐƠN VỊ LẬP PHIẾU',0,-40,15,red,true);text('DXCD',0,1,35,red,true);text('PROTECT',0,28,23,red,true);text('NHẬN DIỆN NỘI BỘ',0,53,14,red,true);ctx.restore();text('Đơn vị lập phiếu: DXCD Protect',M,sealTop+45,26,'#24332f',true);text('Dấu đỏ chỉ nhận diện đơn vị lập phiếu.',M,sealTop+84,23,'#52645a');text('Không phải dấu chính thức của FreeTSA.',M,sealTop+119,23,'#52645a');y=sealTop+237;ensure(265);const qr=DXCDQR.qr('https://dauxuacuadao.info.vn/dxcd/verify.html'),q=5,side=(qr.length+8)*q;ctx.fillStyle='#fff';ctx.fillRect(M,y,side,side);ctx.fillStyle='#000';for(let i=0;i<qr.length;i++)for(let j=0;j<qr.length;j++)if(qr[i][j])ctx.fillRect(M+(j+4)*q,y+(i+4)*q,q,q);text('QR mở công cụ đối chiếu PDF',M+side+24,y+40,25,'#102c29',true);text('Không chứa hồ sơ hay mã khóa.',M+side+24,y+80,23);text('Chọn PDF hoặc evidence.json',M+side+24,y+115,23);text('để kiểm tra tại thiết bị.',M+side+24,y+148,23);y+=side+24;
  finish();return pages;
 }
 async function build(r,stamp=false){
@@ -71,9 +73,9 @@ async function build(r,stamp=false){
  const data={id:'DXCD-'+r.id,title:r.title,unit:r.unit,claimedDate:formatDate(r.date),detail,provider,tsaTime,verification,manifestHash,rows,responseHash,reportDate:formatDate(new Date()),pdfStamp:stamp,verifiedManifest,certificatePin};
  const raw=pdf(pagesFor(data),attach,stamp);const bytes=stamp?DXCDPDFStamp.prepare(raw):raw;return new File([bytes],'DXCD-'+String(r.id).replace(/[^a-zA-Z0-9-]/g,'')+'-phieu-doi-chung.pdf',{type:'application/pdf'});
 }
-const issuing=new Set();const currentKey=r=>'DXCD-'+r.id+'-v22';
+const issuing=new Set();const currentKey=r=>'DXCD-'+r.id+'-v23';
 async function current(r){return await DXCDPDFStamp.store(currentKey(r));}
-async function previous(r){const v21=await DXCDPDFStamp.store('DXCD-'+r.id+'-v21');return v21?.final?v21:await DXCDPDFStamp.store('DXCD-'+r.id);}
+async function previous(r){for(const suffix of ['-v22','-v21','']){const old=await DXCDPDFStamp.store('DXCD-'+r.id+suffix);if(old?.final)return old;}return null;}
 async function issue(r,notify=()=>{}){if(root.DXCDRecordArchived?.(r.id))throw Error('Hồ sơ đã ngưng sử dụng.');
 const key=currentKey(r);
 if(issuing.has(key))throw Error('Hồ sơ đang được cấp dấu.');
@@ -114,7 +116,7 @@ const loadDraft=document.createElement('input');loadDraft.type='file';loadDraft.
 manual.append(summary,hint,make('Lưu dữ liệu ByteRange .bin',()=>{if(draft)saveFile(file(DXCDPDFStamp.split(draft).range,key+'-byterange.bin','application/octet-stream'));}),make('Lưu PDF chờ dấu',()=>{if(draft)saveFile(file(draft,reportName+'-CHO-DAU.pdf'));}),link,make('Nhập phản hồi TSR của PDF',()=>input.click()),input);
 box.append(manual);button('Xuất phiếu PDF chưa cấp dấu trực tiếp',async()=>{if(busy)return;busy=true;try{const f=await build(r,false);DXCDTimestamp.file(f,f.name,f.type);}catch(e){status(e.message);}finally{busy=false;}});
 const history=document.createElement('details'),historyTitle=document.createElement('summary');historyTitle.textContent='PDF phiên bản trước (lịch sử)';history.append(historyTitle);history.hidden=true;box.append(history);
-for(const [suffix,label] of [['-v21','v1.21'],['','Trước v1.21']])DXCDPDFStamp.store('DXCD-'+r.id+suffix).then(old=>{if(!old?.final&&!old?.draft)return;history.hidden=false;const bt=make('Lưu PDF '+label,()=>saveFile(file(old.final||old.draft,reportName+'-LICH-SU-'+label.replace(/[^0-9.]/g,'')+(old.final?'':'-CHO-DAU')+'.pdf')));history.append(bt);if(!final&&!draft&&old.final)status('Có PDF mẫu cũ. Bấm tạo & cấp dấu để cập nhật mẫu FreeTSA mới.');}).catch(()=>{});
+for(const [suffix,label] of [['-v22','v1.22'],['-v21','v1.21'],['','Trước v1.21']])DXCDPDFStamp.store('DXCD-'+r.id+suffix).then(old=>{if(!old?.final&&!old?.draft)return;history.hidden=false;const bt=make('Lưu PDF '+label,()=>saveFile(file(old.final||old.draft,reportName+'-LICH-SU-'+label.replace(/[^0-9.]/g,'')+(old.final?'':'-CHO-DAU')+'.pdf')));history.append(bt);if(!final&&!draft&&old.final)status('Có PDF mẫu cũ. Bấm tạo & cấp dấu để cập nhật mẫu FreeTSA mới.');}).catch(()=>{});
 box.append(p);el.append(box);show();DXCDPDFStamp.store(key).then(x=>{if(!draft&&x?.draft){draft=new Uint8Array(x.draft);if(x.final){final=new Uint8Array(x.final);status('PDF đã lưu có token FreeTSA; kiểm tra lại qua QR.');}else status('Có PDF đang chờ dấu; có thể thử lại hoặc nhập TSR.');show();}}).catch(()=>{});
 }
 root.DXCDCertificate={mount,build,pdf,issue,current,previous,isIssuing:()=>issuing.size>0};
