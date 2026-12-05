@@ -132,6 +132,9 @@ try{
     testEditorPresent:!!document.getElementById('sandbox-save'),
     workStatus:document.getElementById('work-status')?.textContent
   }));
+  assert.equal(await page.locator('.dx-work-group').count(),3);
+  assert.equal(await page.locator('#admin-home-grid [data-admin-kind]').count(),10);
+  assert.equal(await page.locator('.dx-admin-worknav>div').count(),4);
   assert.equal(info.editorVisible,true);
   assert.equal(info.r2Visible,true);
   assert.equal(info.technical,false);

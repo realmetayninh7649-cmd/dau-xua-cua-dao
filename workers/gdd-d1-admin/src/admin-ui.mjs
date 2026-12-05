@@ -24,20 +24,26 @@ export const ADMIN_HTML=`<!doctype html>
 <main class="wrap">
 <section class="notice" role="status"><strong>Website công khai đã hoạt động.</strong> · Bản gốc được giữ riêng.</section>
  <nav class="quick-links" aria-label="Liên kết"><button id="admin-app-refresh" type="button" class="admin-app-refresh"><span aria-hidden="true">↻</span> Làm mới ứng dụng</button><a href="/admin/person-research">Kho hồ sơ Chức Sắc nội bộ</a><a href="/admin/research">Trung tâm Sưu tầm &amp; Khảo chứng</a><a href="/admin/bo-tu-1952">Bộ Tử 1952 – Tra cứu &amp; bổ sung</a><a href="https://dauxuacuadao.info.vn/" target="_blank" rel="noopener noreferrer">Mở website công khai</a></nav><p id="admin-app-refresh-status" role="status" aria-live="polite"></p>
+<nav class="dx-admin-worknav" aria-label="Nhóm nghiệp vụ">
+ <div><small>01 · BIÊN TẬP</small><a href="#work-editor-panel">Soạn &amp; đăng tư liệu</a><a href="#work-list-details" data-dx-open-panel="work-list-details">Danh sách, bản nháp</a></div>
+ <div><small>02 · KHẢO CHỨNG</small><a href="/admin/person-research">Kho hồ sơ &amp; số hóa AI</a><a href="/admin/research">Sưu tầm &amp; khảo chứng</a><a href="/admin/bo-tu-1952">Bộ Tử 1952</a></div>
+ <div><small>03 · LƯU TRỮ &amp; TIẾP NHẬN</small><a href="#r2-managed-panel" data-dx-open-panel="r2-managed-panel">Kho nguyên mẫu R2</a><a href="#contribution-panel" data-dx-open-panel="contribution-panel">Hộp thư tư liệu</a><a href="/admin/people-export">Xuất danh sách Chức Sắc</a></div>
+ <div><small>04 · KIỂM TRA HỆ THỐNG</small><a href="#dx-archive-lookup" data-dx-open-panel="dx-archive-lookup">Tra cứu chỉ xem</a><a href="#dx-technical-panel" data-dx-open-panel="dx-technical-panel">Kiểm kê &amp; kỹ thuật</a><a href="https://dauxuacuadao.info.vn/" target="_blank" rel="noopener noreferrer">Website công khai ↗</a></div>
+</nav>
 <section aria-labelledby="work-title" id="work-editor-panel" hidden>
 <div class="heading"><h2 id="work-title">Soạn bài &amp; quản lý tư liệu</h2></div>
 <div class="admin-home" aria-label="Lối tắt quản trị">
- <div class="admin-home-grid" id="admin-home-grid">
-  <button type="button" data-admin-kind="people"><span aria-hidden="true">♙</span>Chức Sắc<br><small>Tiểu sử đầy đủ</small></button>
-  <button id="work-quick-professor" type="button" data-admin-kind="people" data-profile-mode="quick"><span aria-hidden="true">▤</span>Chức Sắc<br><small>Hồ sơ sơ lược</small></button>
-  <button type="button" data-admin-kind="posts"><span aria-hidden="true">▤</span>Biên Khảo</button>
-  <button type="button" data-admin-kind="media"><span aria-hidden="true">▧</span>Hình Ảnh</button>
-  <button type="button" data-admin-kind="documents"><span aria-hidden="true">▱</span>Số Hóa</button>
-  <button type="button" data-admin-kind="obituaries"><span aria-hidden="true">✧</span>Ai Tín</button>
-  <button type="button" data-admin-kind="gdd_audio_programs"><span aria-hidden="true">♫</span>Âm Thanh</button>
-  <button type="button" data-admin-kind="gdd_memorials"><span aria-hidden="true">✿</span>Tưởng Niệm</button>
-  <button type="button" data-admin-kind="gdd_calendar_memorials"><span aria-hidden="true">▦</span>Lịch Đạo</button>
-  <button type="button" data-admin-kind="videos"><span aria-hidden="true">▷</span>Video</button>
+ <div class="admin-home-grid dx-workspace-grid" id="admin-home-grid">
+ <div class="dx-work-group"><div class="dx-work-group-head"><span>01</span><div><strong>Hồ sơ &amp; văn khố</strong><small>Tạo, hiệu đính và bổ sung sử liệu</small></div></div><div class="dx-work-group-buttons"><button type="button" data-admin-kind="people"><span aria-hidden="true">♙</span>Chức Sắc<br><small>Tiểu sử đầy đủ</small></button>
+<button id="work-quick-professor" type="button" data-admin-kind="people" data-profile-mode="quick"><span aria-hidden="true">▤</span>Chức Sắc<br><small>Hồ sơ sơ lược</small></button>
+<button type="button" data-admin-kind="posts"><span aria-hidden="true">▤</span>Biên Khảo</button>
+<button type="button" data-admin-kind="documents"><span aria-hidden="true">▱</span>Số Hóa</button></div></div>
+ <div class="dx-work-group"><div class="dx-work-group-head"><span>02</span><div><strong>Truyền thông &amp; hình ảnh</strong><small>Bộ ảnh, video và âm thanh</small></div></div><div class="dx-work-group-buttons"><button type="button" data-admin-kind="media"><span aria-hidden="true">▧</span>Hình Ảnh</button>
+<button type="button" data-admin-kind="gdd_audio_programs"><span aria-hidden="true">♫</span>Âm Thanh</button>
+<button type="button" data-admin-kind="videos"><span aria-hidden="true">▷</span>Video</button></div></div>
+ <div class="dx-work-group"><div class="dx-work-group-head"><span>03</span><div><strong>Tưởng niệm &amp; Lịch Đạo</strong><small>Ai tín, tưởng niệm và ngày lễ</small></div></div><div class="dx-work-group-buttons"><button type="button" data-admin-kind="obituaries"><span aria-hidden="true">✧</span>Ai Tín</button>
+<button type="button" data-admin-kind="gdd_memorials"><span aria-hidden="true">✿</span>Tưởng Niệm</button>
+<button type="button" data-admin-kind="gdd_calendar_memorials"><span aria-hidden="true">▦</span>Lịch Đạo</button></div></div>
  </div>
 <div class="dx-admin-heritage" aria-labelledby="dx-admin-heritage-heading">
  <small>CHUYÊN ĐỀ TƯỞNG NIỆM · ĐỘC LẬP</small>
@@ -94,9 +100,10 @@ export const ADMIN_HTML=`<!doctype html>
 <div class="controls"><label class="sandbox-checkbox"><input id="work-code-confirm" type="checkbox"> Tôi đã đối chiếu Cơ quan, Phẩm vị và xác nhận mã định danh</label>
 <button id="work-code-assign" type="button" disabled>Cấp mã cho bản nháp</button></div>
 </div>
+<div class="dx-compose-step"><span>01</span><strong>Thông tin hồ sơ &amp; nội dung</strong></div>
 <div class="sandbox-form" id="work-fields"></div>
 <div id="work-photo-panel" class="work-photo-panel" hidden>
-<h4>Ảnh đính kèm</h4>
+<h4 class="dx-step-heading"><span>02</span> Ảnh đính kèm</h4>
 <p class="work-photo-explain">Chọn ảnh, thêm chú thích và sắp xếp. Bản gốc giữ riêng; chỉ công bố bản xem.</p>
 <label for="work-photo-files"><strong>Chọn nhiều ảnh từ điện thoại hoặc máy tính</strong></label>
 <input id="work-photo-files" type="file" accept="image/jpeg,image/png,image/webp" multiple>
@@ -106,7 +113,7 @@ export const ADMIN_HTML=`<!doctype html>
 <details id="work-photo-existing"><summary>Bộ ảnh đã gắn vào bài <span id="work-photo-count">· 0 ảnh</span></summary><div id="work-photo-album" class="work-photo-grid"></div></details>
 </div>
 <div id="work-attachment-panel" class="work-photo-panel" hidden>
-<h4>Tài liệu đính kèm</h4>
+<h4 class="dx-step-heading"><span>03</span> Tài liệu đính kèm</h4>
 <label for="work-attachment-files"><strong>Chọn nhiều tệp tài liệu</strong></label>
 <input id="work-attachment-files" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple>
 <small>PDF, Word · tối đa 45 MB/tệp. Tự xử lý khi đăng bài.</small><details class="admin-help"><summary>Lưu ý định dạng và quyền tải</summary><small>PDF đính kèm mới: chỉ một tệp giữ nguyên chất lượng, xem và tải cùng tệp khi bài công bố và được phép tải. DOCX: bản đọc chữ (không giữ ảnh và bố cục). DOC: chỉ tải nếu được cấp quyền. Tệp gốc mặc định riêng tư.</small></details>
@@ -114,7 +121,7 @@ export const ADMIN_HTML=`<!doctype html>
 <p id="work-attachment-status" role="status" aria-live="polite"></p>
 <details><summary>Tài liệu đã gắn vào bài <span id="work-attachment-count">· 0 tệp</span></summary><ul id="work-attachment-existing" class="records"></ul></details>
 </div>
-<div class="work-submit-actions"><p id="work-submit-status" role="status" aria-live="polite"></p><button id="work-publish" class="work-primary" type="button">Đăng bài lên website</button><button id="work-quick-next" class="work-primary" type="button" hidden>Đăng hồ sơ &amp; nhập tiếp</button><div class="controls"><button id="work-save" type="button">Lưu bản nháp</button><button id="work-cancel" type="button">Đóng biểu mẫu</button></div><small>Ảnh và tài liệu tự xử lý trong một lần đăng bài. Tệp gốc chỉ tải công khai khi được cho phép.</small></div>
+<div class="work-submit-actions"><div class="dx-compose-step"><span>04</span><strong>Lưu hoặc công bố</strong></div><p id="work-submit-status" role="status" aria-live="polite"></p><button id="work-publish" class="work-primary" type="button">Đăng bài lên website</button><button id="work-quick-next" class="work-primary" type="button" hidden>Đăng hồ sơ &amp; nhập tiếp</button><div class="controls"><button id="work-save" type="button">Lưu bản nháp</button><button id="work-cancel" type="button">Đóng biểu mẫu</button></div><small>Ảnh và tài liệu tự xử lý trong một lần đăng bài. Tệp gốc chỉ tải công khai khi được cho phép.</small></div>
 <details class="work-history"><summary>Lịch sử chỉnh sửa và phục hồi</summary><ul class="records" id="work-revisions"></ul></details>
 </div>
 <details id="work-list-details" class="work-record-panel">
@@ -149,7 +156,7 @@ export const ADMIN_HTML=`<!doctype html>
 <p id="contribution-status" role="status" aria-live="polite">Chưa tải hộp thư.</p>
 <ul class="records" id="contribution-list"></ul>
 </div></details>
-<details class="admin-technical work-archive-lookup"><summary>Tra cứu tư liệu (chỉ xem)</summary>
+<details id="dx-archive-lookup" class="admin-technical work-archive-lookup"><summary>Tra cứu tư liệu (chỉ xem)</summary>
 <section aria-labelledby="records-title"><div class="heading"><h2 id="records-title">Xem tư liệu đã công bố và bản nháp</h2><small>Bản nháp chỉ mở cho người quản trị đã xác thực; không hiển thị hồ sơ tài khoản hoặc tư liệu độc giả gửi về</small></div>
 <div class="controls"><label for="kind">Chuyên mục</label><select id="kind">
 <option value="people">Hồ sơ Chức sắc</option>
@@ -168,7 +175,7 @@ export const ADMIN_HTML=`<!doctype html>
 <ul id="record-list" class="records"></ul>
 <div class="pagination"><button id="previous" type="button">Trang trước</button><span id="page">Trang 1</span><button id="next" type="button">Trang sau</button></div>
 </section></details>
-<details class="admin-technical"><summary>Kiểm kê &amp; kỹ thuật</summary><div class="technical-content">
+<details class="admin-technical" id="dx-technical-panel"><summary>Kiểm kê &amp; kỹ thuật</summary><div class="technical-content">
 <section aria-labelledby="state-title"><div class="heading"><h2 id="state-title">Thống kê và đối chiếu dữ liệu</h2><button id="refresh" type="button">Làm mới</button></div>
 <p id="status" role="status" aria-live="polite">Đang kiểm tra phiên quản trị và dữ liệu D1…</p>
 <div id="overview" class="summary" aria-live="polite"></div>
@@ -1810,6 +1817,10 @@ async function dxNewHeritage(kind){
 }
 $('dx-heritage-new-post').addEventListener('click',()=>void dxNewHeritage('posts'));
 $('dx-heritage-new-media').addEventListener('click',()=>void dxNewHeritage('media'));
+for(const link of document.querySelectorAll('[data-dx-open-panel]'))link.addEventListener('click',event=>{
+ const panel=$(link.dataset.dxOpenPanel);if(!panel||panel.hidden)return;
+ event.preventDefault();panel.open=true;panel.scrollIntoView({behavior:'smooth',block:'start'});
+});
 $('admin-home-drafts').addEventListener('click',()=>{if(!workBusy&&!workTrashBusy)adminSetListMode(workDraftMode?'all':'draft')});
 $('admin-home-trash').addEventListener('click',()=>{if(!workBusy&&!workTrashBusy)adminSetListMode(workTrashMode?'all':'trash')});
 $('admin-home-r2').addEventListener('click',async()=>{
