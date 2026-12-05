@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {chromium} from 'playwright-core';
 import {ADMIN_HTML,ADMIN_CSS,ADMIN_JS} from '../workers/gdd-d1-admin/src/admin-ui.mjs';
+import {withAdminBuild,BUILD_CSS} from '../workers/gdd-d1-admin/src/admin-build-ui.mjs';
 import {PHOTO_JS} from '../workers/gdd-d1-admin/src/photo-album-ui.mjs';
 const summary={
  source_total:1892,total_records:1892,remaining_records:0,table_count:21,
@@ -22,7 +23,8 @@ const server=createServer(async(req,res)=>{
  const pathname=new URL(req.url,'http://127.0.0.1').pathname;
  requests.push(pathname);
  let body='',type='application/json; charset=utf-8',status=200;
- if(pathname==='/admin') {type='text/html; charset=utf-8';body=ADMIN_HTML}
+ if(pathname==='/admin') {type='text/html; charset=utf-8';body=withAdminBuild(ADMIN_HTML,{version:'v2026.12.05.1.1',date:'05/12/2026 12:45',commit:'1234abcd'})}
+ else if(pathname==='/admin/build.css'){type='text/css';body=BUILD_CSS}
  else if(pathname==='/admin/style.css'){type='text/css';body=ADMIN_CSS}
  else if(pathname==='/admin/app.js'){type='text/javascript';body=ADMIN_JS}
  else if(pathname==='/admin/photo-album.js'){type='text/javascript';body=PHOTO_JS}
@@ -211,9 +213,16 @@ try{
   console.log('ADMIN_COMPACT_CLASSIFICATION_AND_DATE_'+label.toUpperCase()+'=PASS');
   console.log('ADMIN_COMPACT_COMPOSE_FIRST_'+label.toUpperCase()+'=PASS',
     JSON.stringify({editorBeforeList:order,tenRowsPerPage:10,searchFilters:true,editAutoOpensForm:true,draftOnTop:true}));
-  await page.locator('#work-kind').selectOption('posts');
-  await page.waitForTimeout(120);
-  await page.locator('#work-new').click();
+  page.on('dialog',d=>d.accept());
+  await page.locator('#dx-heritage-new-media').click();
+  await page.locator('#work-field-caption').waitFor({state:'visible'});
+  assert.equal(await page.locator('[data-dx-heritage-toggle]').isChecked(),true);
+  assert.match(await page.locator('#work-field-sources').inputValue(),/Hoài niệm Ban Đạo Sử/);
+  await page.locator('#dx-heritage-new-post').click();
+  await page.locator('#work-field-title').waitFor({state:'visible'});
+  assert.equal(await page.locator('[data-dx-heritage-toggle]').isChecked(),true);
+  assert.equal(await page.locator('#work-field-category').inputValue(),'Lịch sử Ban Đạo Sử');
+  assert.match(await page.locator('#work-field-sources').inputValue(),/Hoài niệm Ban Đạo Sử/);
   await page.locator('#work-field-title').fill('BÀI KIỂM TRA ẢNH');
   await page.waitForFunction(()=>!document.getElementById('work-photo-panel').hidden);
   const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO6e5F8AAAAASUVORK5CYII=','base64');
