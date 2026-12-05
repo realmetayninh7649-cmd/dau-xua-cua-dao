@@ -81,3 +81,9 @@ CREATE TABLE IF NOT EXISTS gdd_private_person_public_link (
  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS gdd_private_person_public_link_person ON gdd_private_person_public_link(person_id);
+
+-- Push diagnostic history: one latest result per registered endpoint; no private OCR content.
+CREATE TABLE IF NOT EXISTS gdd_private_ocr_push_delivery (
+ endpoint TEXT PRIMARY KEY REFERENCES gdd_private_ocr_push_devices(endpoint),
+ last_status INTEGER NOT NULL, last_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

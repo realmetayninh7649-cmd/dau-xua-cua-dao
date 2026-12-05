@@ -24,13 +24,20 @@ async function sendPush(key,endpoint){
  const r=await fetch(endpoint,{method:'POST',redirect:'error',headers:{Authorization:'vapid t='+input+'.'+signature+', k='+key.public_key,TTL:'3600',Urgency:'normal'},signal:AbortSignal.timeout(10000)});
  return r.status;
 }
+async function recordDelivery(db,endpoint,status){
+ await db.prepare('INSERT INTO gdd_private_ocr_push_delivery(endpoint,last_status,last_at) VALUES(?,?,CURRENT_TIMESTAMP) ON CONFLICT(endpoint) DO UPDATE SET last_status=excluded.last_status,last_at=CURRENT_TIMESTAMP').bind(endpoint,status).run();
+ if(status===404||status===410)await db.prepare('UPDATE gdd_private_ocr_push_devices SET enabled=0 WHERE endpoint=?').bind(endpoint).run();
+}
+async function sendAndRecord(db,key,endpoint){
+ let status=0;try{status=await sendPush(key,endpoint)}catch{}
+ await recordDelivery(db,endpoint,status);return status;
+}
 async function notifyDevices(db){
  const key=await db.prepare('SELECT public_key,private_jwk FROM gdd_private_ocr_push_key WHERE id=1').first();
  if(!key)return {accepted:0};
  const devices=await db.prepare('SELECT endpoint FROM gdd_private_ocr_push_devices WHERE enabled=1 LIMIT 10').all();let accepted=0;
  for(const d of devices.results||[]){try{
- const s=await sendPush(key,d.endpoint);if(s>=200&&s<300)accepted++;
- if(s===404||s===410)await db.prepare('UPDATE gdd_private_ocr_push_devices SET enabled=0 WHERE endpoint=?').bind(d.endpoint).run();
+ const s=await sendAndRecord(db,key,d.endpoint);if(s>=200&&s<300)accepted++;
  }catch{/* Persistent notice remains visible even if push delivery fails. */}}
  return {accepted};
 }
@@ -73,6 +80,10 @@ export async function personNoticeAPI(req,env,path,json){
  const raw=await req.text();if(raw.length>4096)return json({error:'invalid_request'},400);
  let body;try{body=JSON.parse(raw)}catch{return json({error:'invalid_request'},400)}
  if(!allowedPushEndpoint(body?.endpoint))return json({error:'unsupported_push_endpoint'},400);
+ if(path==='push/status'){
+  const d=await db.prepare('SELECT d.enabled,s.last_status,s.last_at FROM gdd_private_ocr_push_devices d LEFT JOIN gdd_private_ocr_push_delivery s ON s.endpoint=d.endpoint WHERE d.endpoint=?').bind(body.endpoint).first();
+  return json({enabled:Boolean(d?.enabled),last_status:d?.last_status??null,last_at:d?.last_at??null});
+ }
  if(path==='push/subscribe'){
   const r=await db.prepare('SELECT COUNT(*) AS n FROM gdd_private_ocr_push_devices WHERE enabled=1 AND endpoint<>?').bind(body.endpoint).first();
   if(Number(r?.n||0)>=10)return json({error:'device_limit'},409);
@@ -81,9 +92,9 @@ export async function personNoticeAPI(req,env,path,json){
  if(path==='push/unsubscribe'){await db.prepare('UPDATE gdd_private_ocr_push_devices SET enabled=0 WHERE endpoint=?').bind(body.endpoint).run();return json({subscribed:false})}
  if(path==='push/test'){
   const d=await db.prepare('SELECT endpoint FROM gdd_private_ocr_push_devices WHERE endpoint=? AND enabled=1').bind(body.endpoint).first();if(!d)return json({error:'not_subscribed'},409);
-  const key=await pushKey(db);let s;try{s=await sendPush(key,d.endpoint)}catch{return json({error:'push_delivery_failed'},502)}
+  const key=await pushKey(db);const s=await sendAndRecord(db,key,d.endpoint);if(s===0)return json({error:'push_delivery_failed'},502);
   return s>=200&&s<300?json({accepted:true}):json({error:'push_service_HTTP_'+s},502);
  }
  return json({error:'not_found'},404);
 }
-export const PERSON_NOTICE_SW="self.addEventListener('push',event=>{event.waitUntil(self.registration.showNotification('Dấu Xưa Cửa Đạo',{body:'Có cập nhật về tiến độ số hóa. Mở Quản trị để xem chi tiết.',tag:'gdd-private-ocr',icon:'/admin/icon-192.png'}))});self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil((async()=>{const target=new URL('/admin/person-research',self.location.origin).href;const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const c of clients){if(c.url===target){await c.focus();return}}await self.clients.openWindow(target)})())});";
+export const PERSON_NOTICE_SW="self.addEventListener('push',event=>{event.waitUntil(self.registration.showNotification('Dấu Xưa Cửa Đạo',{body:'Có cập nhật về tiến độ số hóa. Mở Quản trị để xem chi tiết.',tag:'gdd-private-ocr-'+Date.now(),icon:'/admin/icon-192.png'}))});self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil((async()=>{const target=new URL('/admin/person-research',self.location.origin).href;const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const c of clients){if(c.url===target){await c.focus();return}}await self.clients.openWindow(target)})())});";
