@@ -19,6 +19,7 @@ import {recoverRadio} from './radio-recovery.mjs';
  * Admin UI is intentionally separate from production R2 and public API Workers.
  */
 import {ADMIN_HTML,ADMIN_CSS,ADMIN_JS} from './admin-ui.mjs';
+import {withAdminBuild,BUILD_CSS} from './admin-build-ui.mjs';
 import {PHOTO_JS} from './photo-album-ui.mjs';
 import {handleEditorSandbox} from './editor-sandbox.mjs';
 import {handleR2Sandbox} from './r2-sandbox.mjs';
@@ -322,14 +323,14 @@ export default {
    // Validate runtime identity on EVERY admin page and data endpoint.
    if(!await isAdministrator(env,ctx))
      return json({authenticated:false,error:'unauthorized'},403);
-   if(path==='/admin/bo-tu-1952')return reply(BO_HTML,200,'text/html; charset=utf-8',{'Content-Security-Policy':"default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://cdn.jsdelivr.net; img-src 'self' blob: data:; worker-src 'self' blob: https://cdn.jsdelivr.net; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",'X-Frame-Options':'DENY'});
+   if(path==='/admin/bo-tu-1952')return reply(withAdminBuild(BO_HTML),200,'text/html; charset=utf-8',{'Content-Security-Policy':"default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://cdn.jsdelivr.net; img-src 'self' blob: data:; worker-src 'self' blob: https://cdn.jsdelivr.net; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",'X-Frame-Options':'DENY'});
    if(path==='/admin/bo-tu-1952.css')return reply(BO_CSS,200,'text/css; charset=utf-8');
    if(path==='/admin/bo-tu-1952.js')return reply(BO_JS,200,'application/javascript; charset=utf-8');
    if(path==='/admin/person-notices-sw.js')return reply(PERSON_NOTICE_SW,200,'application/javascript; charset=utf-8',{'Service-Worker-Allowed':'/admin/','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'"});
-   if(path==='/admin/person-research')return reply(PERSON_HTML,200,'text/html; charset=utf-8',{'Content-Security-Policy':"default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",'X-Frame-Options':'DENY'});
+   if(path==='/admin/person-research')return reply(withAdminBuild(PERSON_HTML),200,'text/html; charset=utf-8',{'Content-Security-Policy':"default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",'X-Frame-Options':'DENY'});
    if(path==='/admin/person-research.css')return reply(PERSON_CSS,200,'text/css; charset=utf-8');
    if(path==='/admin/person-research.js')return reply(PERSON_JS,200,'application/javascript; charset=utf-8');
-   if(path==='/admin/people-export')return reply(PEOPLE_EXPORT_HTML,200,'text/html; charset=utf-8',{'Content-Security-Policy':"default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",'X-Frame-Options':'DENY'});
+   if(path==='/admin/people-export')return reply(withAdminBuild(PEOPLE_EXPORT_HTML),200,'text/html; charset=utf-8',{'Content-Security-Policy':"default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",'X-Frame-Options':'DENY'});
    if(path==='/admin/people-export.css')return reply(PEOPLE_EXPORT_CSS,200,'text/css; charset=utf-8');
    if(path==='/admin/people-export.js')return reply(PEOPLE_EXPORT_JS,200,'application/javascript; charset=utf-8');
    if(path==='/api/v1/admin/people-export'){
@@ -337,7 +338,7 @@ export default {
      try{return json(await readPeopleExport(env.DB));}
      catch{return json({error:'people_export_unavailable'},503);}
    }
-   if(path==='/admin/research')return reply(RESEARCH_HTML,200,'text/html; charset=utf-8',{'Content-Security-Policy':"default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",'X-Frame-Options':'DENY'});
+   if(path==='/admin/research')return reply(withAdminBuild(RESEARCH_HTML),200,'text/html; charset=utf-8',{'Content-Security-Policy':"default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",'X-Frame-Options':'DENY'});
    if(path==='/admin/research.css')return reply(RESEARCH_CSS,200,'text/css; charset=utf-8');
    if(path==='/admin/research.js')return reply(RESEARCH_JS,200,'application/javascript; charset=utf-8');
    if(path==='/api/v1/admin/r2/inventory'){
@@ -389,7 +390,7 @@ export default {
        managed_r2_enabled:env.ENABLE_MANAGED_R2==='enabled',
        working_editor_is_separate_database:true});
    if(path==='/'||path==='/admin')
-     return reply(ADMIN_HTML,200,'text/html; charset=utf-8',{
+     return reply(withAdminBuild(ADMIN_HTML),200,'text/html; charset=utf-8',{
        'Content-Security-Policy':"default-src 'none'; manifest-src 'self'; style-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/ https://cdn.jsdelivr.net/npm/mammoth@1.13.0/; connect-src 'self' https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/; worker-src 'self' blob:; media-src 'self' blob:; img-src 'self' blob: data: https://gdd-r2-gateway.realmetayninh7649.workers.dev; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
        'X-Frame-Options':'DENY'
      });
@@ -399,6 +400,7 @@ export default {
      const size=path.includes('512')?512:path.includes('192')?192:180;
      return reply(iconPng(size),200,'image/png');
    }
+   if(path==='/admin/build.css')return reply(BUILD_CSS,200,'text/css; charset=utf-8');
    if(path==='/admin/style.css')return reply(ADMIN_CSS,200,'text/css; charset=utf-8');
    if(path==='/admin/app.js')return reply(ADMIN_JS,200,'application/javascript; charset=utf-8');
    if(path==='/admin/photo-album.js')return reply(PHOTO_JS,200,'application/javascript; charset=utf-8');

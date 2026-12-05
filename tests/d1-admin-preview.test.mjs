@@ -320,3 +320,6 @@ test('Chưởng Pháp precede Đầu Sư and all lower ranks regardless of missi
  const sorted=filterPeople(people,{sort:'hierarchy'}).map(x=>x.id);
  assert.equal(sorted[0],'gt');assert.deepEqual(new Set(sorted.slice(1,4)),new Set(['thuong','ngoc','thai']));assert.deepEqual(sorted.slice(4),['ds','gs']);
 });
+
+import {withAdminBuild,BUILD_CSS} from '../workers/gdd-d1-admin/src/admin-build-ui.mjs';
+test('admin release label is server rendered, escaped by strict validation and assets use the same version',()=>{const html=withAdminBuild(ADMIN_HTML,{version:'v2026.12.05.123.1',date:'05/12/2026 12:15',commit:'1234abcd'});assert.match(html,/Phiên bản v2026\.12\.05\.123\.1/);assert.match(html,/Cập nhật 05\/12\/2026 12:15/);assert.match(html,/app\.js\?v=v2026\.12\.05\.123\.1/);assert.match(html,/build\.css\?v=v2026\.12\.05\.123\.1/);assert.match(withAdminBuild(ADMIN_HTML,{version:'<script>bad</script>',date:'',commit:''}),/Bản kiểm thử nội bộ/);assert.doesNotMatch(withAdminBuild(ADMIN_HTML,{version:'<script>bad</script>',date:'',commit:''}),/<script>bad/);assert.match(BUILD_CSS,/admin-build-line/)});

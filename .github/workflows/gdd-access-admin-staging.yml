@@ -216,6 +216,16 @@ jobs:
           set -euo pipefail
           test -n "$CLOUDFLARE_API_TOKEN"
           test -n "$CLOUDFLARE_ACCOUNT_ID"
+          # Stamp the actual packaged release, not a manually maintained UI label.
+          python3 - <<'PY'
+          import datetime, json, os, pathlib
+          from zoneinfo import ZoneInfo
+          now=datetime.datetime.now(ZoneInfo('Asia/Ho_Chi_Minh'))
+          version='v'+now.strftime('%Y.%m.%d')+'.'+os.environ['GITHUB_RUN_NUMBER']+'.'+os.environ['GITHUB_RUN_ATTEMPT']
+          build={'version':version,'date':now.strftime('%d/%m/%Y %H:%M'),'commit':os.environ['GITHUB_SHA'][:8]}
+          pathlib.Path('workers/gdd-d1-admin/src/admin-build.mjs').write_text('export const ADMIN_BUILD=Object.freeze('+json.dumps(build)+');\n')
+          print('ADMIN_RELEASE='+version+' | '+build['date']+' (VN) | '+build['commit'])
+          PY
           npx --yes wrangler@4.159.0 deploy --config workers/gdd-d1-admin/wrangler.jsonc
       - name: "Check unauthenticated public requests denied by real Cloudflare Access"
         shell: bash
@@ -226,7 +236,7 @@ jobs:
           class NoRedirect(urllib.request.HTTPRedirectHandler):
               def redirect_request(self,req,fp,code,msg,headers,newurl):return None
           opener=urllib.request.build_opener(NoRedirect())
-          for path in ['/','/admin','/admin/app.js','/api/v1/admin/session','/api/v1/admin/summary','/api/v1/admin/r2/inventory','/api/v1/admin/r2/staging-uploads','/api/v1/admin/r2/managed/v1/uploads/start','/api/v1/admin/contributions','/api/v1/admin/sandbox','/api/v1/admin/work/people','/admin/person-research','/api/v1/admin/person-research/cases','/api/v1/admin/person-research/notices','/admin/person-notices-sw.js']:
+          for path in ['/','/admin','/admin/app.js','/api/v1/admin/session','/api/v1/admin/summary','/api/v1/admin/r2/inventory','/api/v1/admin/r2/staging-uploads','/api/v1/admin/r2/managed/v1/uploads/start','/api/v1/admin/contributions','/api/v1/admin/sandbox','/api/v1/admin/work/people','/admin/person-research','/api/v1/admin/person-research/cases','/api/v1/admin/person-research/notices','/admin/person-notices-sw.js','/admin/build.css']:
               status=0
               for attempt in range(6):
                   req=urllib.request.Request(base+path,
