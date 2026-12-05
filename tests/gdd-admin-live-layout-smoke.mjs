@@ -352,6 +352,8 @@ try{
   console.log('QUICK_PROFESSOR_FORM_'+label.toUpperCase()+'=PASS');
   assert.equal(await page.locator('#work-research-back-top').isVisible(),false);
   const source='dddddddd-dddd-4ddd-8ddd-dddddddddddd',person='aaaaaaaa-aaaa-4aaa-8aaa-000000000002';
+  page.removeAllListeners('dialog');
+  page.on('dialog',d=>d.accept());
   await page.goto('http://127.0.0.1:'+port+'/admin?research_file='+source+'&person='+person,{waitUntil:'domcontentloaded'});
   await page.locator('#work-research-back-top').waitFor({state:'visible',timeout:12000});
   assert.equal(await page.locator('#work-research-back-bottom').isVisible(),true);
