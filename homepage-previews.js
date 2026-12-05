@@ -190,7 +190,8 @@
     ['bien-khao','Biên khảo','Những bài khảo cứu, đối chiếu sử liệu'],
     ['hinh-anh','Hình ảnh','Di ảnh, kỷ vật và tư liệu lịch sử'],
     ['gui-tu-lieu','Gửi tư liệu','Góp phần gìn giữ những dấu xưa'],
-    ['gioi-thieu','Giới thiệu','Tôn chỉ và phương pháp lưu trữ']
+    ['gioi-thieu','Giới thiệu','Tôn chỉ và phương pháp lưu trữ'],
+    ['hoai-niem-ban-dao-su','Hoài niệm Ban Đạo Sử','Chuyên đề tưởng niệm độc lập']
   ];
   // Video vẫn có chuyên mục riêng, không đưa vào khối giới thiệu Trang Chủ.
   const homeSections=sectionList.slice(0,6).filter(([id])=>id!=='video-dao-su');
@@ -387,6 +388,7 @@
     try{value=decodeURIComponent(location.hash.slice(1));}catch{value=location.hash.slice(1);}
     const [name,sub]=value.split('/');
     if(sub&&detailKinds[name])return detailKinds[name];
+    if(name==='lich-su-ban-dao-su'||name==='hinh-anh-ban-dao-su')return 'hoai-niem-ban-dao-su';
     return routeIds.has(name)?name:'trang-chu';
   };
   let active='';
@@ -398,14 +400,16 @@
     for(const section of main.querySelectorAll(':scope > section')){
       if(section===directory)continue;
       if(section===stats){section.hidden=!isHome;continue;}
-      if(section.id){section.hidden=isHome?!['trang-chu','gioi-thieu'].includes(section.id):section.id!==route;continue;}
+      if(section.id){section.hidden=isHome?!['trang-chu','gioi-thieu','hoai-niem-ban-dao-su'].includes(section.id):section.id!==route;continue;}
       // Phần bổ sung không định danh được giữ nguyên để không tác động chức năng khác.
     }
     directory.hidden=!isHome;trail.hidden=isHome;
     const found=sectionList.find(x=>x[0]===route);
     path.textContent=' / '+(found?found[1]:'');
     document.body.classList.toggle('gdd-separate-sections',!isHome);
-    if(changed){
+    const heritageAnchor=['lich-su-ban-dao-su','hinh-anh-ban-dao-su'].includes(location.hash.slice(1))?location.hash.slice(1):'';
+    if(heritageAnchor){requestAnimationFrame(()=>find('#'+heritageAnchor)?.scrollIntoView({behavior:'instant',block:'start'}));}
+    else if(changed){
       requestAnimationFrame(()=>{
         if(route==='gioi-thieu')find('#gioi-thieu')?.scrollIntoView({behavior:'instant',block:'start'});
         else if(!location.hash.includes('/'))window.scrollTo({top:0,behavior:'instant'});

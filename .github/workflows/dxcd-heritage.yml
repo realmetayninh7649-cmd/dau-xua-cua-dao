@@ -2,7 +2,7 @@ name: "DXCD Heritage - visual regression and original feature integrity"
 on:
   push:
     branches: [main]
-    paths: ['index.html','app.js','dxcd-heritage.css','dxcd-reader-heritage.css','r2-xem.html','tests/dxcd-heritage.test.mjs','.github/workflows/dxcd-heritage.yml']
+    paths: ['index.html','app.js','homepage-previews.js','dxcd-heritage.css','dxcd-reader-heritage.css','r2-xem.html','tests/dxcd-heritage.test.mjs','.github/workflows/dxcd-heritage.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -42,7 +42,10 @@ jobs:
             const errors=[];page.on('pageerror',e=>errors.push(e.message));
             await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded',timeout:45000});
             await page.locator('#dx-heritage-title').waitFor({state:'visible',timeout:15000});
-            await page.locator('#lich-su-ban-dao-su').scrollIntoViewIfNeeded();
+            await page.locator('a[href="#lich-su-ban-dao-su"]').click();
+            await page.locator('#lich-su-ban-dao-su').waitFor({state:'visible'});
+            await page.locator('a[href="#hinh-anh-ban-dao-su"]').click();
+            await page.locator('#hinh-anh-ban-dao-su').waitFor({state:'visible'});
             assert.equal(await page.locator('#dx-heritage-posts').count(),1);
             assert.equal(await page.locator('#dx-heritage-media').count(),1);
             assert.equal(await page.locator('#people-search').count(),1);
@@ -50,6 +53,10 @@ jobs:
             const dimensions=await page.locator('.dx-heritage-shell').boundingBox();
             assert.ok(dimensions&&dimensions.x>=-1&&dimensions.x+dimensions.width<=width+1,'heritage horizontal overflow');
             await page.locator('.dx-heritage-shell').screenshot({path:'/tmp/dxcd-heritage-'+width+'.png'});
+            await page.goto('http://127.0.0.1:8765/#chuc-sac',{waitUntil:'domcontentloaded'});
+            await page.locator('#people-search').waitFor({state:'visible',timeout:15000});
+            await page.goto('http://127.0.0.1:8765/#hinh-anh',{waitUntil:'domcontentloaded'});
+            await page.locator('#gallery-grid').waitFor({state:'visible',timeout:15000});
             assert.ok(!errors.some(e=>/renderHeritage|heritageLines|heritageSelected/.test(e)),errors.join('\n'));
             await page.close();
            }
