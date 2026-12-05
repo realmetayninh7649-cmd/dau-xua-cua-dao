@@ -192,6 +192,11 @@ jobs:
           node --check workers/gdd-d1-admin/src/person-research-ui.mjs
           node --test tests/d1-person-research.test.mjs
           echo "D1_ADMIN_UNIT_TESTS=PASS"
+      - name: Verify and expand record policy schema (original policies retained)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 scripts/gdd-record-access-v2.py
       - name: "Create reversible editorial trash table in working D1 only"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}

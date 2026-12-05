@@ -122,3 +122,5 @@ test('approved inline PDF supports byte ranges only after existing permission ch
  assert.equal((await go('bytes=10-20')).status,416);assert.equal((await go('bytes=0-1','https://other.invalid')).headers.get('Access-Control-Allow-Origin'),null);
  allowed=false;assert.equal((await go('bytes=0-1')).status,404);
 });
+
+test('Biên Khảo and Hình Ảnh public access checks reject restricted attachment downloads',async()=>{const id='11111111-1111-4111-a111-111111111111',asset='22222222-2222-4222-a222-222222222222';for(const kind of ['posts','media']){const env={RECORD_ACCESS_REQUIRED:'yes',DB:{prepare(sql){return {bind:()=>({first:async()=>{assert.match(sql,/gdd_record_access/);return {mode:'protected'}})}}}},SUBMISSIONS_BUCKET:{get:async()=>{throw Error('restricted original must not be read')}}};const res=await worker.fetch(new Request('https://test.invalid/api/v1/public/attachments/'+kind+'/'+id+'/'+asset+'/download'),env,{});assert.equal(res.status,404)}});

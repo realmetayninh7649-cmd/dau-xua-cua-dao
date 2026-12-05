@@ -52,6 +52,7 @@ const server=createServer(async(req,res)=>{
    postRecord={...payload.fields,id:postId,published:0,gdd_version:1,archive_code:null};status=201;body=JSON.stringify({data:postRecord});
   }else body=JSON.stringify({data:postRecord?[postRecord]:[],kind:'posts'});
  }
+ else if(/\/record-access$/.test(pathname)){let mode='download';if(req.method==='POST'){let raw='';for await(const chunk of req)raw+=chunk;mode=JSON.parse(raw).mode}body=JSON.stringify({mode});}
  else if(pathname==='/api/v1/admin/work/posts/'+postId+'/covers'){
   if(req.method==='POST'){
    let raw='';for await(const chunk of req)raw+=chunk;const p=JSON.parse(raw);
@@ -219,10 +220,12 @@ try{
   page.on('dialog',d=>d.accept());
   await page.locator('#dx-heritage-new-media').click();
   await page.locator('#work-field-caption').waitFor({state:'visible'});
+  assert.equal(await page.locator('#work-record-access option').count(),3);
   assert.equal(await page.locator('[data-dx-heritage-toggle]').isChecked(),true);
   assert.match(await page.locator('#work-field-sources').inputValue(),/Hoài niệm Ban Đạo Sử/);
   await page.locator('#dx-heritage-new-post').click();
   await page.locator('#work-field-title').waitFor({state:'visible'});
+  assert.equal(await page.locator('#work-record-access option').count(),3);
   assert.equal(await page.locator('[data-dx-heritage-toggle]').isChecked(),true);
   assert.equal(await page.locator('#work-field-category').inputValue(),'Lịch sử Ban Đạo Sử');
   assert.match(await page.locator('#work-field-sources').inputValue(),/Hoài niệm Ban Đạo Sử/);

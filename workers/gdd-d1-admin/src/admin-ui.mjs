@@ -1196,10 +1196,10 @@ function workBuild(kind,record){
  $('work-quick-next').hidden=!quick;
  if(quick&&workCurrent)workCurrent.quickProfessor=true;
  if(quick&&!record)record={...lastQuickClassification,summary:quickProfessorMarker};
- if(['people','documents'].includes(kind)){
+ if(['people','documents','posts','media'].includes(kind)){
   const label=document.createElement('label');label.textContent='Quyền sử dụng tư liệu';const select=document.createElement('select');select.id='work-record-access';
   for(const [value,name] of [['download','Cho phép xem và tải về'],['view','Chỉ cho phép xem'],['protected','Chỉ xem – Bảo vệ tăng cường (watermark)']]){const opt=document.createElement('option');opt.value=value;opt.textContent=name;select.append(opt)}
-  const note=document.createElement('small');note.textContent='Chỉ xem: khóa PDF/Word và bản in. Tăng cường: chữ chìm trực tiếp trên bản xem. Không thể thu hồi ảnh đã tải hoặc ngăn chụp màn hình.';
+  const note=document.createElement('small');note.textContent=kind==='media'?'Chỉ xem: không cấp bản tải tư liệu đính kèm hoặc bản in. Tăng cường: watermark trực tiếp trên bản xem. Trình xem ảnh hiện hữu không có nút tải ảnh gốc. Không thể ngăn chụp màn hình.':'Chỉ xem: khóa PDF/Word và bản in. Tăng cường: chữ chìm trực tiếp trên bản xem. Không thể thu hồi ảnh đã tải hoặc ngăn chụp màn hình.';
   fields.append(label,select,note);select.value='download';
   if(record?.id){select.disabled=true;select.dataset.ready='no';api(workRoot+kind+'/'+record.id+'/record-access').then(x=>{if(!select.isConnected)return;select.value=x.mode;select.dataset.ready='yes';select.disabled=false}).catch(()=>{note.textContent='Chưa đọc được quyền tư liệu; không cập nhật bài khi chưa xác minh.'})}else select.dataset.ready='yes';
  }
