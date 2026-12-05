@@ -157,7 +157,7 @@ async function duplicateProfessor(db,entry,excludeId=''){
 }
 const duplicateMessage=row=>({error:'Trùng cả Thánh danh, Thế danh và Ngày qui vị với hồ sơ đã có'+(row.archive_code?' ('+row.archive_code+')':'')+'. Hãy bổ sung hồ sơ đó.',duplicate_id:row.id});
 
-export async function handleWorkingEditor(request,db,path){
+export async function handleWorkingEditor(request,db,path,{researchFileId=null}={}){
  if(!db)return response({error:'working_database_unconfigured'},503);
  const parts=path.slice(ROOT.length).split('/').filter(Boolean);
  if(parts.length<1||parts.length>3)return response({error:'not_found'},404);
@@ -185,7 +185,13 @@ export async function handleWorkingEditor(request,db,path){
      }
      const fields=cols.map(x=>'"'+x+'"').join(',');
      const sql='INSERT INTO "'+kind+'" ('+fields+') VALUES('+cols.map(()=>'?').join(',')+') RETURNING *';
-     const row=await db.prepare(sql).bind(...values).first();
+     let row;
+     if(researchFileId){
+       if(kind!=='people'||!UUID.test(researchFileId))return response({error:'invalid_research_link'},400);
+       // Atomic draft + link; competing attempts cannot create a second draft for this file.
+       const result=await db.batch([db.prepare(sql).bind(...values),db.prepare('INSERT INTO gdd_private_person_public_link(file_id,person_id) VALUES(?,?)').bind(researchFileId,id)]);
+       row=result[0]?.results?.[0];
+     }else row=await db.prepare(sql).bind(...values).first();
      return response({data:row,mode:'working-d1',published:false},201);
    }
    const id=parts[1];

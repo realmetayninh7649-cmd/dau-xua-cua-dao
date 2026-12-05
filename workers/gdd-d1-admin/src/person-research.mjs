@@ -1,3 +1,4 @@
+import {handleWorkingEditor} from './working-editor.mjs';
 import {personNoticeAPI} from './person-notices.mjs';
 // Private-only research storage. Worker caller must authenticate Access and enforce same-origin.
 const PREFIX='__gdd_internal__/person-research-v1/';
@@ -20,6 +21,18 @@ export function sourceSuggestions(obj,transcript){
    if(v&&v.length>=2&&!/\[|\]|\?|không rõ|khong ro|unknown/i.test(v)&&t.includes(norm(v)))out[k]=v;
  }
  return out;
+}
+const REVIEW_KEYS=['phai','name','secular_name','branch','rank','birth','hometown','death','age','burial','notes'];
+export function reviewFields(input){
+ const out={};for(const k of REVIEW_KEYS)out[k]=clean(input?.[k],k==='notes'?1000:k==='name'?180:k==='secular_name'?160:k==='rank'?120:k==='birth'?80:k==='hometown'?200:220);
+ if(!['','Thái','Thượng','Ngọc','Nữ'].includes(out.phai))throw Error('invalid_phai');
+ if(!['','Cửu Trùng Đài','Hiệp Thiên Đài','Phước Thiện','Hành chánh Đạo'].includes(out.branch))throw Error('invalid_branch');
+ return out;
+}
+export function draftFromReview(r){
+ const oneLine=v=>v.replace(/[\r\n]+/g,' ').trim();
+ return {full_name:r.name,secular_name:r.secular_name,rank:r.rank,branch:r.branch,gender:r.phai==='Nữ'?'Nữ':r.phai?'Nam':'',years:r.birth,birthplace:r.hometown,
+ summary:['HỒ SƠ CHỨC SẮC RÚT GỌN','Phái: '+r.phai,'Qui vị: '+oneLine(r.death),'Hưởng thọ: '+oneLine(r.age),'An táng tại: '+oneLine(r.burial),'Ghi chú: '+r.notes].join('\n'),published:false};
 }
 const fields=b=>[clean(b.name)||'Chưa xác định',nameKey(clean(b.name)||'Chưa xác định'),clean(b.secular_name),clean(b.rank),clean(b.birth,120),clean(b.death,120),clean(b.notes,20000),['pending','research','reviewed'].includes(b.status)?b.status:'pending'];
 function mimeOf(b){if(b[0]===255&&b[1]===216&&b[2]===255)return 'image/jpeg';if(b[0]===137&&b[1]===80&&b[2]===78&&b[3]===71)return 'image/png';const t=new TextDecoder().decode(b.slice(0,32));if(t.startsWith('RIFF')&&t.slice(8,12)==='WEBP')return 'image/webp';if(t.startsWith('%PDF-'))return 'application/pdf';if(t.slice(4,8)==='ftyp'&&/heic|heix|hevc|hevx|mif1|msf1/.test(t))return 'image/heic';return ''}
@@ -135,7 +148,7 @@ export async function handlePersonResearch(req,env,path,json,internal=false){
  }
  if(p[0]==='cases'&&UUID.test(p[1]||'')&&p.length===2){
   const c=await one(p[1]);if(!c)return json({error:'not_found'},404);
-  if(method==='GET'){const rows=await db.prepare('SELECT f.*,o.suggestions AS ocr_suggestions,q.state AS queue_state,q.last_error AS queue_error FROM gdd_private_person_files f LEFT JOIN gdd_private_person_ocr o ON o.file_id=f.id LEFT JOIN gdd_private_person_queue q ON q.file_id=f.id WHERE f.case_id=? ORDER BY f.created_at,f.id').bind(c.id).all();return json({case:c,files:rows.results||[]})}
+  if(method==='GET'){const rows=await db.prepare('SELECT f.*,o.suggestions AS ocr_suggestions,q.state AS queue_state,q.last_error AS queue_error,r.fields_json AS review_fields,l.person_id AS linked_person_id,p.published AS linked_published FROM gdd_private_person_files f LEFT JOIN gdd_private_person_ocr o ON o.file_id=f.id LEFT JOIN gdd_private_person_queue q ON q.file_id=f.id LEFT JOIN gdd_private_person_review r ON r.file_id=f.id LEFT JOIN gdd_private_person_public_link l ON l.file_id=f.id LEFT JOIN people p ON p.id=l.person_id WHERE f.case_id=? ORDER BY f.created_at,f.id').bind(c.id).all();return json({case:c,files:rows.results||[]})}
   if(method==='PUT'){const b=await body(req),v=fields(b);await db.prepare('UPDATE gdd_private_person_cases SET name=?,name_key=?,secular_name=?,rank=?,birth=?,death=?,notes=?,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?').bind(...v,c.id).run();return json({id:c.id})}
  }
  if(p[0]==='cases'&&UUID.test(p[1]||'')&&p[2]==='files'&&p.length===3&&method==='POST'){
@@ -157,6 +170,30 @@ export async function handlePersonResearch(req,env,path,json,internal=false){
  }
  if(p[0]==='files'&&UUID.test(p[1]||'')){
   const f=await file(p[1]);if(!f||!HASH.test(f.sha256))return json({error:'not_found'},404);
+  if(p.length===3&&p[2]==='link'&&method==='GET'){
+   const link=await db.prepare('SELECT l.person_id,p.published FROM gdd_private_person_public_link l JOIN people p ON p.id=l.person_id WHERE l.file_id=?').bind(f.id).first();
+   return json({link,case_id:f.case_id,file_id:f.id,name:f.name,mime:f.mime,size:f.size});
+  }
+  if(p.length===3&&p[2]==='draft'&&method==='POST'){
+   const data=await body(req);if(data.confirmed!==true)return json({error:'confirm_required'},400);
+   const getLink=()=>db.prepare('SELECT person_id FROM gdd_private_person_public_link WHERE file_id=?').bind(f.id).first();
+   const existing=await getLink();if(existing)return json({person_id:existing.person_id,existing:true});
+   const saved=await db.prepare('SELECT fields_json FROM gdd_private_person_review WHERE file_id=?').bind(f.id).first();
+   if(!saved||f.ai_status!=='edited')return json({error:'Hãy lưu trích lục đã hiệu đính trước.'},409);
+   const review=reviewFields(JSON.parse(saved.fields_json));
+   if(!review.name||!review.rank||!review.branch)return json({error:'Nhập Thánh danh, Cơ quan và Phẩm vị trước.'},400);
+   if(data.existing_id){
+    const id=clean(data.existing_id);if(!UUID.test(id))return json({error:'invalid_person'},400);
+    const target=await db.prepare("SELECT id FROM people WHERE id=? AND NOT EXISTS(SELECT 1 FROM gdd_editor_trash t WHERE t.kind='people' AND t.record_id=people.id AND t.trashed=1)").bind(id).first();
+    if(!target)return json({error:'not_found'},404);
+    await db.prepare('INSERT OR IGNORE INTO gdd_private_person_public_link(file_id,person_id) VALUES(?,?)').bind(f.id,id).run();
+    const linked=await getLink();return json({person_id:linked.person_id,existing:true});
+   }
+   const response=await handleWorkingEditor(new Request('https://internal.invalid/api/v1/admin/work/people',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:draftFromReview(review)})}),db,'/api/v1/admin/work/people',{researchFileId:f.id});
+   const result=await response.json();
+   if(!response.ok){const linked=await getLink();if(linked)return json({person_id:linked.person_id,existing:true});return json(result,response.status)}
+   return json({person_id:result.data.id,published:false},201);
+  }
   if(p.length===2&&method==='GET'){
    const o=await bucket.get(key(f.sha256));if(!o)return json({error:'original_missing'},404);
    return new Response(o.body,{headers:{'Content-Type':f.mime,'Content-Disposition':url.searchParams.get('download')==='1'||f.mime==='application/pdf'?"attachment; filename*=UTF-8''"+encodeURIComponent(f.name):'inline','Content-Length':String(o.size??f.size),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':"default-src 'none'; sandbox"}});
@@ -164,7 +201,10 @@ export async function handlePersonResearch(req,env,path,json,internal=false){
   if(p.length===2&&method==='PUT'){
    const b=await body(req),target=clean(b.case_id)||f.case_id;if(!UUID.test(target)||!await one(target))return json({error:'invalid_case'},400);
    const dup=await db.prepare('SELECT id FROM gdd_private_person_files WHERE case_id=? AND sha256=? AND id<>?').bind(target,f.sha256,f.id).first();if(dup)return json({error:'duplicate_in_target'},409);
-   await db.prepare('UPDATE gdd_private_person_files SET case_id=?,category=?,transcription=?,suggested_name=?,ai_status=? WHERE id=?').bind(target,CATS.has(b.category)?b.category:f.category,clean(b.transcription,20000),clean(b.suggested_name), 'edited',f.id).run();return json({id:f.id});
+   const reviewed=b.review===undefined?null:reviewFields(b.review);
+   const update=db.prepare('UPDATE gdd_private_person_files SET case_id=?,category=?,transcription=?,suggested_name=?,ai_status=? WHERE id=?').bind(target,CATS.has(b.category)?b.category:f.category,clean(b.transcription,20000),reviewed?reviewed.name:clean(b.suggested_name),'edited',f.id);
+   if(reviewed)await db.batch([update,db.prepare('INSERT INTO gdd_private_person_review(file_id,fields_json) VALUES(?,?) ON CONFLICT(file_id) DO UPDATE SET fields_json=excluded.fields_json,updated_at=CURRENT_TIMESTAMP').bind(f.id,JSON.stringify(reviewed))]);else await update.run();
+   return json({id:f.id,review:reviewed});
   }
   if(p[2]==='ocr'&&p.length===3&&method==='POST'){
    if(!internal){

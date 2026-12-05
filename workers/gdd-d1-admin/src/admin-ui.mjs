@@ -348,7 +348,7 @@ async function initAdmin(){
   if(session.authenticated!==true||session.write_enabled!==false)throw Error('Phiên quản trị chưa hợp lệ');
   $('work-editor-panel').hidden=session.working_editor_enabled!==true;
   $('r2-managed-panel').hidden=session.managed_r2_enabled!==true;
-  if(session.working_editor_enabled===true){workList().catch(()=>{});await workRestorePhotoDraft();}
+  if(session.working_editor_enabled===true){workList().catch(()=>{});await workRestorePhotoDraft();await workOpenResearchLink();}
  }catch(e){workStatus('Không thể kết nối quản trị: '+e.message);$('work-editor-panel').hidden=false;$('work-new').disabled=true;}
 }
 async function overview(){
@@ -1416,6 +1416,7 @@ function workBuild(kind,record){
   const picker=$('work-branch-rank-picker');
   for(const key of hide){const el=workFieldInputs.get(key);if(el){el.hidden=true;const l=labelFor(key);if(l)l.hidden=true}}
   labelFor('image_url').before(form);
+  const phaiLabel=inputs.get('Phái').closest('label');labelFor('full_name').before(phaiLabel);
   const upgrade=document.createElement('button');upgrade.type='button';upgrade.textContent='Chuyển sang hồ sơ tiểu sử đầy đủ';upgrade.addEventListener('click',()=>{
    if(workHasLocalFiles()){workStatus('Hãy lưu ảnh đang chọn trước khi chuyển hồ sơ.');return}
    summary.value=[...inputs].map(([key,input])=>input.value.trim()?key+': '+input.value.trim():'').filter(Boolean).join('\\n');
@@ -1423,6 +1424,16 @@ function workBuild(kind,record){
    for(const key of ['summary','biography','subgroup']){workFieldInputs.get(key).hidden=false;labelFor(key).hidden=false}
    picker.removeEventListener('change',updateQuickPhai);workFieldInputs.get('branch').removeEventListener('change',updateQuickPhai);picker.dispatchEvent(new Event('change'));workKeepPhotoDraft();workStatus('Đã chuyển biểu mẫu. Nhấn cập nhật để lưu, mã hồ sơ được giữ nguyên.');
   });form.after(upgrade);updateQuickPhai();
+ }
+ if(kind==='people'&&!quick){
+  const summary=workFieldInputs.get('summary'),full=fields.querySelector('label[for="work-field-full_name"]');
+  const label=document.createElement('label'),phai=document.createElement('select');label.textContent='Phái (không bắt buộc)';label.append(phai);
+  const currentPhai=String(summary.value||'').split('\\n').find(line=>line.startsWith('Phái: '))?.slice(6)||'';
+  workSelectFill(phai,['Thái','Thượng','Ngọc','Nữ'],currentPhai,'Chưa xác định / không áp dụng');
+  full.before(label);
+  const refresh=()=>{label.hidden=workFieldInputs.get('branch').value!=='Cửu Trùng Đài';phai.disabled=label.hidden};
+  phai.addEventListener('change',()=>{const lines=summary.value.split('\\n').filter(line=>!line.startsWith('Phái: '));if(phai.value){lines.unshift('Phái: '+phai.value);workFieldInputs.get('gender').value=phai.value==='Nữ'?'Nữ':'Nam'}summary.value=lines.join('\\n');workKeepPhotoDraft()});
+  $('work-branch-rank-picker').addEventListener('change',refresh);workFieldInputs.get('branch').addEventListener('change',refresh);refresh();
  }
  const optional=['verified','sort_order','person_id','linked_person_id',...(!quick&&kind==='people'?['years','birthplace']:[])].filter(k=>workFieldInputs.has(k));
  if(optional.length){
@@ -1519,6 +1530,38 @@ async function workOpen(kind,id,{scroll=true}={}){
   await workLoadExtraCovers();
   window.GDDPhotoAlbum?.show(workCurrent);
  }catch(e){workStatus('Không đọc được chi tiết: '+e.message)}
+}
+async function workOpenResearchLink(){
+ const q=new URLSearchParams(location.search),source=q.get('research_file'),person=q.get('person');
+ if(!/^[a-f0-9-]{36}$/i.test(source||'')||!/^[a-f0-9-]{36}$/i.test(person||''))return;
+ const path='/api/v1/admin/person-research/files/'+source;
+ try{
+  const linked=await api(path+'/link');if(linked.link?.person_id!==person)throw Error('Liên kết tư liệu không hợp lệ.');
+  if(workCurrent&&workCurrent.id!==person&&(workHasLocalFiles()||Object.keys(workChanged()).some(k=>k!=='published'))&&!confirm('Đang có bài khác chưa lưu. Mở hồ sơ liên kết?'))return;
+  $('work-kind').value='people';workProfileMode='quick';adminMarkKind();
+  if(workCurrent?.id!==person)await workOpen('people',person);
+  if(workCurrent?.id!==person)return;
+  const panel=document.createElement('div');panel.className='admin-help';const title=document.createElement('strong');title.textContent='Liên thông từ Kho hồ sơ Chức Sắc';panel.append(title);
+  const back=document.createElement('a');back.href='/admin/person-research?file='+encodeURIComponent(source);back.textContent='Trở về tư liệu nội bộ';panel.append(back);
+  const note=document.createElement('p');note.textContent='Ảnh gốc vẫn nằm trong kho riêng. Chỉ ảnh anh chọn mới đi qua trình đăng, kiểm soát quyền xem/tải như bình thường.';panel.append(note);
+  if(['image/jpeg','image/png','image/webp'].includes(linked.mime)){
+   const choose=document.createElement('button');choose.type='button';choose.textContent='Dùng ảnh tư liệu này làm ảnh bìa 1';choose.onclick=async()=>{
+    if(workBusy||workCurrent?.id!==person)return;
+    if((workCoverQueue.has('image_url')||workCoverControls.get('image_url')?.saved)&&!confirm('Thay ảnh bìa 1 đang có?'))return;
+    if(!confirm('Chọn bản sao ảnh nội bộ làm ảnh bìa bài công khai? Ảnh chưa đăng cho đến khi bấm Đăng bài.'))return;
+    choose.disabled=true;
+    try{
+     const r=await fetch(path,{credentials:'same-origin',cache:'no-store',redirect:'error'});if(!r.ok)throw Error('Không đọc được ảnh nguồn');
+     const blob=await r.blob(),file=new File([blob],linked.name,{type:linked.mime});const error=window.GDDPhotoAlbum.imageError(file,'people');if(error)throw Error(error);
+     if(workCurrent?.id!==person)throw Error('Đã chuyển hồ sơ');
+     const old=workCoverQueue.get('image_url');if(old?.localUrl)URL.revokeObjectURL(old.localUrl);
+     workCoverQueue.set('image_url',{file,localUrl:URL.createObjectURL(file)});workCoverControls.get('image_url')?.render();await workKeepCoverFiles();workStatus('Đã chọn bản sao ảnh tư liệu. Kiểm tra nội dung, quyền sử dụng và bấm Đăng bài.');
+    }catch(e){workStatus('Chưa chọn được ảnh: '+e.message)}finally{choose.disabled=false}
+   };panel.append(choose);
+  }
+  $('work-fields').prepend(panel);
+  workStatus('Đã mở hồ sơ liên kết. Kiểm tra Cơ quan, Phẩm vị, ngày qui vị, ảnh và quyền tư liệu trước khi Đăng bài.');
+ }catch(e){workStatus('Chưa mở được hồ sơ liên kết: '+e.message)}
 }
 async function workNew(options={}){
  if(workBusy)return;if(workHasLocalFiles()&&!confirm('Tệp đang chọn chưa được lưu. Mở bài mới?'))return;

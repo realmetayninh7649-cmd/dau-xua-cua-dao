@@ -68,3 +68,16 @@ CREATE TABLE IF NOT EXISTS gdd_private_person_repairs (id TEXT PRIMARY KEY);
 UPDATE gdd_private_person_queue_control SET pause_until=0 WHERE id=1 AND NOT EXISTS (SELECT 1 FROM gdd_private_person_repairs WHERE id='ocr-format-v2') AND EXISTS (SELECT 1 FROM gdd_private_person_queue WHERE last_error IN ('ocr_invalid_format_original_safe','ocr_empty_original_safe') AND state='queued') AND NOT EXISTS (SELECT 1 FROM gdd_private_person_queue WHERE state='queued' AND last_error<>'' AND last_error NOT IN ('ocr_invalid_format_original_safe','ocr_empty_original_safe'));
 UPDATE gdd_private_person_queue SET next_at=0 WHERE state='queued' AND last_error IN ('ocr_invalid_format_original_safe','ocr_empty_original_safe') AND NOT EXISTS (SELECT 1 FROM gdd_private_person_repairs WHERE id='ocr-format-v2');
 INSERT OR IGNORE INTO gdd_private_person_repairs(id) VALUES('ocr-format-v2');
+
+-- Human-confirmed fields and explicit linkage are separate from the original OCR and images.
+CREATE TABLE IF NOT EXISTS gdd_private_person_review (
+ file_id TEXT PRIMARY KEY REFERENCES gdd_private_person_files(id),
+ fields_json TEXT NOT NULL,
+ updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS gdd_private_person_public_link (
+ file_id TEXT PRIMARY KEY REFERENCES gdd_private_person_files(id),
+ person_id TEXT NOT NULL REFERENCES people(id),
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS gdd_private_person_public_link_person ON gdd_private_person_public_link(person_id);
