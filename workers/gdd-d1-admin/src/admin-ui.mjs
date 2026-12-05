@@ -27,7 +27,7 @@ export const ADMIN_HTML=`<!doctype html>
 <nav class="dx-admin-worknav" aria-label="Nhóm nghiệp vụ">
  <div><small>01 · BIÊN TẬP</small><a href="#work-editor-panel">Soạn &amp; đăng tư liệu</a><a href="#work-list-details" data-dx-open-panel="work-list-details">Danh sách, bản nháp</a></div>
  <div><small>02 · KHẢO CHỨNG</small><a href="/admin/person-research">Kho hồ sơ &amp; số hóa AI</a><a href="/admin/research">Sưu tầm &amp; khảo chứng</a><a href="/admin/bo-tu-1952">Bộ Tử 1952</a></div>
- <div><small>03 · LƯU TRỮ &amp; TIẾP NHẬN</small><a href="#r2-managed-panel" data-dx-open-panel="r2-managed-panel">Kho nguyên mẫu R2</a><a href="#contribution-panel" data-dx-open-panel="contribution-panel">Hộp thư tư liệu</a><a href="/admin/people-export">Xuất danh sách Chức Sắc</a></div>
+ <div><small>03 · LƯU TRỮ &amp; TIẾP NHẬN</small><a href="#r2-managed-panel" data-dx-open-panel="r2-managed-panel">Kho nguyên mẫu R2</a><a href="#contribution-panel" data-dx-open-panel="contribution-panel">Hộp thư tư liệu</a></div>
  <div><small>04 · KIỂM TRA HỆ THỐNG</small><a href="#dx-archive-lookup" data-dx-open-panel="dx-archive-lookup">Tra cứu chỉ xem</a><a href="#dx-technical-panel" data-dx-open-panel="dx-technical-panel">Kiểm kê &amp; kỹ thuật</a><a href="https://dauxuacuadao.info.vn/" target="_blank" rel="noopener noreferrer">Website công khai ↗</a></div>
 </nav>
 <section aria-labelledby="work-title" id="work-editor-panel" hidden>
@@ -175,7 +175,7 @@ export const ADMIN_HTML=`<!doctype html>
 <ul id="record-list" class="records"></ul>
 <div class="pagination"><button id="previous" type="button">Trang trước</button><span id="page">Trang 1</span><button id="next" type="button">Trang sau</button></div>
 </section></details>
-<details class="admin-technical" id="dx-technical-panel"><summary>Kiểm kê &amp; kỹ thuật</summary><div class="technical-content">
+<details class="admin-technical"><summary id="dx-technical-panel">Kiểm kê &amp; kỹ thuật</summary><div class="technical-content">
 <section aria-labelledby="state-title"><div class="heading"><h2 id="state-title">Thống kê và đối chiếu dữ liệu</h2><button id="refresh" type="button">Làm mới</button></div>
 <p id="status" role="status" aria-live="polite">Đang kiểm tra phiên quản trị và dữ liệu D1…</p>
 <div id="overview" class="summary" aria-live="polite"></div>
@@ -1818,7 +1818,7 @@ async function dxNewHeritage(kind){
 $('dx-heritage-new-post').addEventListener('click',()=>void dxNewHeritage('posts'));
 $('dx-heritage-new-media').addEventListener('click',()=>void dxNewHeritage('media'));
 for(const link of document.querySelectorAll('[data-dx-open-panel]'))link.addEventListener('click',event=>{
- const panel=$(link.dataset.dxOpenPanel);if(!panel||panel.hidden)return;
+ const target=$(link.dataset.dxOpenPanel),panel=target?.closest('details');if(!panel||panel.hidden)return;
  event.preventDefault();panel.open=true;panel.scrollIntoView({behavior:'smooth',block:'start'});
 });
 $('admin-home-drafts').addEventListener('click',()=>{if(!workBusy&&!workTrashBusy)adminSetListMode(workDraftMode?'all':'draft')});
