@@ -58,6 +58,15 @@
     return pending;
   }
   async function refresh(){pending=null;return load()}
+  // Fresh public rows for the six counters only; no image or gallery downloads.
+  async function statisticsSources(){
+    const kinds=['people','posts','media','videos','obituaries','documents','placements'];
+    if(window.SITE_CONFIG?.publicReadProvider==='d1-staging'){
+      const rows=await Promise.all(kinds.map(async kind=>[kind,await pages(kind)]));
+      return {backend:'d1',...Object.fromEntries(rows)};
+    }
+    return {...await staticArchive(),backend:'snapshot'};
+  }
   async function utilitySources(){
     const result=await Promise.allSettled([pages('documents'),pages('posts')]);
     return {documents:result[0].status==='fulfilled'?result[0].value:[],posts:result[1].status==='fulfilled'?result[1].value:[]};
@@ -84,5 +93,5 @@
         ||String(a.created_at||'').localeCompare(String(b.created_at||'')))
       ;
   }
-  window.GDDPublicReadOnly=Object.freeze({load,refresh,rows,find,album,calendarSources,utilitySources});
+  window.GDDPublicReadOnly=Object.freeze({load,refresh,rows,find,album,calendarSources,utilitySources,statisticsSources});
 })();
