@@ -411,10 +411,66 @@ function videoSource(raw){
     const chronology=document.getElementById('dx-heritage-chronology'),timeline=document.getElementById('dx-heritage-timeline');
     if(chronology&&timeline){chronology.hidden=!milestones.length;timeline.replaceChildren();for(const x of milestones){const li=document.createElement('li'),link=document.createElement('a');link.href='#'+prefixNames[x.kind]+'/'+encodeURIComponent(x.r.slug);link.textContent=x.label+' · '+recordTitle(x.kind,x.r);li.append(link);timeline.append(li)}}
   }
+  // The counters describe all published entries in their displayed categories, not DOM cards.
+  let statisticsArchive=null,statisticsBusy=false,statisticsChecked=0;
+  function archiveCounts(data,placements){
+    const counts={people:0,posts:0,media:0,videos:0,obituaries:0,documents:0};
+    const targets=new Map();
+    for(const p of placements||[])targets.set(p.owner_kind+':'+p.owner_id,p.target_kind);
+    for(const kind of Object.keys(counts)){
+      const seen=new Set();
+      for(const row of data[kind]||[]){
+        if(row.published!==true||!row.id||seen.has(row.id))continue;
+        seen.add(row.id);
+        const target=kind==='people'?kind:targets.get(kind+':'+row.id)||kind;
+        counts[Object.hasOwn(counts,target)&&target!=='people'?target:kind]++;
+      }
+    }
+    return counts;
+  }
+  function renderArchiveCounts(){
+    if(config.publicReadProvider==='d1-staging'&&!statisticsArchive)return;
+    const source=statisticsArchive||state.data;
+    const counts=archiveCounts(source,statisticsArchive?statisticsArchive.placements:state.placements);
+    for(const [kind,n] of Object.entries(counts)){
+      const cell=document.getElementById('count-'+kind),value=n.toLocaleString('vi-VN');
+      if(cell&&cell.textContent!==value)cell.textContent=value;
+    }
+    const note=document.getElementById('gdd-archive-count-source');
+    if(note){
+      const status=statisticsArchive?.backend==='snapshot'?'Bản sao dự phòng · Số liệu có thể chưa mới nhất.':statisticsArchive?.backend==='d1'?'Dữ liệu công khai Cloudflare D1.':'Tư liệu đã công bố.';
+      const value=status+' Mỗi bộ ảnh tính là một mục.';
+      if(note.textContent!==value)note.textContent=value;
+    }
+  }
+  function acceptArchiveStatistics(archive){
+    statisticsArchive=archive;statisticsChecked=Date.now();renderArchiveCounts();
+  }
+  async function refreshArchiveStatistics(force=false){
+    if(config.publicReadProvider!=='d1-staging'||statisticsBusy||document.hidden||!window.GDDPublicReadOnly?.statisticsSources)return;
+    const grid=document.querySelector('.number-band .number-grid');
+    if(!grid)return;
+    const r=grid.getBoundingClientRect();
+    if(!force&&(!r.height||r.bottom<=0||r.top>=innerHeight||Date.now()-statisticsChecked<120000))return;
+    statisticsBusy=true;statisticsChecked=Date.now();
+    try{acceptArchiveStatistics(await window.GDDPublicReadOnly.statisticsSources())}
+    catch(e){const note=document.getElementById('gdd-archive-count-source');if(note)note.textContent='Chưa đồng bộ được số liệu mới · Giữ số liệu lần tải trước.';}
+    finally{statisticsBusy=false}
+  }
+  function startArchiveStatistics(){
+    const grid=document.querySelector('.number-band .number-grid');if(!grid)return;
+    renderArchiveCounts();
+    if('IntersectionObserver' in window){
+      const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))refreshArchiveStatistics()});
+      observer.observe(grid);
+    }
+    setInterval(()=>refreshArchiveStatistics(),30000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshArchiveStatistics()});
+  }
   function render(){
     renderHeritage();
     const people=publicRows('people'),posts=displayedEntries('posts'),media=displayedEntries('media');
-    $('#count-people').textContent=people.length;$('#count-posts').textContent=posts.length;$('#count-media').textContent=media.length;
+    renderArchiveCounts();
     const q=norm($('#people-search').value.trim()),branch=$('#branch-filter').value,subgroup=$('#subgroup-filter').value;
     const matching=people.filter(p=>(branch==='all'||(p.branch||'Khác')===branch)&&(subgroup==='all'||p.subgroup===subgroup)&&norm([p.archive_code,p.archive_legacy_code,...(p.archive_code_aliases||[]),p.full_name,p.secular_name,p.rank,p.branch,p.birthplace,p.summary,p.biography].join(' ')).includes(q));
     const shown=state.peopleExpanded?matching:matching.slice(0,6);
@@ -1323,6 +1379,7 @@ if(type==='lunar-day'||type==='lunar-month')return `<label>${escape(label)}<inpu
             !kinds.every(k=>Array.isArray(archive[k])&&archive[k].every(r=>r.published===true)))
           throw Error('Dữ liệu nguồn D1 không hợp lệ');
         for(const kind of kinds)state.data[kind]=archive[kind];
+        acceptArchiveStatistics(archive);
         state.data.submissions=[];
         state.placements=Array.isArray(archive.placements)?archive.placements:[];
         state.galleryImages=Array.isArray(archive.gallery)?archive.gallery:[];
@@ -1641,9 +1698,10 @@ if(type==='lunar-day'||type==='lunar-month')return `<label>${escape(label)}<inpu
     const kinds=['people','posts','media','videos','obituaries','documents'];
     if(archive?.source!=='public-published-read-only-backup'||!kinds.every(k=>Array.isArray(archive[k])&&archive[k].every(r=>r.published===true)))throw Error('Dữ liệu công khai không hợp lệ');
     for(const k of kinds)state.data[k]=archive[k];
+    acceptArchiveStatistics(archive);
     state.placements=Array.isArray(archive.placements)?archive.placements:[];
     state.galleryImages=Array.isArray(archive.gallery)?archive.gallery:[];
     updateSubgroupFilter();render();
   };
-  bindEvents();initSupabase();
+  bindEvents();startArchiveStatistics();initSupabase();
 })();
