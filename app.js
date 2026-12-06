@@ -327,9 +327,70 @@ function videoSource(raw){
   const heritageMarker='Chuyên đề: Hoài niệm Ban Đạo Sử Tòa Thánh';
   const heritageLines=r=>String(r?.sources||'').split(/\r?\n/).map(s=>s.trim());
   const heritageSelected=r=>r?.published===true&&heritageLines(r).includes(heritageMarker);
+  // Hoài niệm: album chỉ đọc bản xem của ảnh đã công bố, không thay đổi hồ sơ.
+  let heritageAlbumCleanup=null,heritageAlbumKey='';
+  function renderHeritageAlbum(records){
+    const root=document.getElementById('dx-heritage-album');if(!root)return;
+    const slides=[],seen=new Set();
+    const add=(record,raw,caption,code)=>{
+      const src=displayImageUrl(raw);if(!src||seen.has(src))return;
+      try{const u=new URL(src);if(/\.(pdf|docx?|zip)(?:$)/i.test(u.pathname)||/\/r2-xem\.html$/i.test(u.pathname))return;}catch{return;}
+      seen.add(src);slides.push({src,id:record.id,title:recordTitle('media',record)||'Ảnh tư liệu',caption:String(caption||'').replace(/\s+/g,' ').slice(0,220),code:code||''});
+    };
+    for(const record of records){
+      if(record.published!==true)continue;
+      add(record,imageFromRecord(record,'media'),'',record.archive_code);
+      for(const photo of state.galleryImages.filter(x=>x.owner_kind==='media'&&x.owner_id===record.id&&x.image_url).sort((a,b)=>(a.sort_order??0)-(b.sort_order??0)).slice(0,200)){
+        add(record,photo.image_url,photo.caption,photo.photo_code||record.archive_code);
+      }
+    }
+    const key=JSON.stringify(slides);if(key===heritageAlbumKey&&root.childElementCount)return;
+    heritageAlbumKey=key;heritageAlbumCleanup?.();heritageAlbumCleanup=null;root.replaceChildren();
+    if(!slides.length){root.hidden=true;return;}root.hidden=false;
+    const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt)n.textContent=txt;return n};
+    const button=(cls,txt,label)=>{const b=el('button',cls,txt);b.type='button';b.setAttribute('aria-label',label||txt);return b};
+    const header=el('div','dx-album-heading');header.append(el('div','dx-album-kicker','◇  HOÀI NIỆM QUA HÌNH ẢNH  ◇'),el('h3','','Album tưởng niệm'),el('p','','Ban Đạo Sử Tòa Thánh Tây Ninh'));root.append(header);
+    const frame=el('div','dx-album-frame'),picture=el('div','dx-album-picture'),open=button('dx-album-open','','Mở bộ ảnh tư liệu'),img=el('img');img.decoding='async';img.draggable=false;open.append(img);picture.append(open);
+    const prev=button('dx-album-arrow dx-album-prev','‹','Ảnh trước'),next=button('dx-album-arrow dx-album-next','›','Ảnh kế tiếp');picture.append(prev,next);frame.append(picture);
+    const copy=el('div','dx-album-caption'),title=el('strong'),note=el('small'),link=button('dx-album-link','Xem bộ ảnh ↗','Mở bài hình ảnh gốc');copy.append(title,note,link);frame.append(copy);root.append(frame);
+    const controls=el('div','dx-album-controls'),toggle=button('dx-album-toggle','Ⅱ Tạm dừng','Tạm dừng tự động chuyển ảnh'),counter=el('span','dx-album-count');controls.append(counter,toggle);root.append(controls);
+    const progress=el('div','dx-album-progress'),bar=el('span');progress.append(bar);progress.setAttribute('aria-hidden','true');root.append(progress);
+    const thumbs=el('div','dx-album-thumbs');thumbs.setAttribute('aria-label','Chọn ảnh trong album');root.append(thumbs);
+    const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');let index=0,playing=!reduced.matches,visible=false,hover=false,focused=false,timer=null,observer=null,failed=new Set(),touchX=null;
+    const multi=slides.length>1;prev.hidden=next.hidden=toggle.hidden=progress.hidden=thumbs.hidden=!multi;
+    const thumbButtons=slides.map((s,i)=>{const b=button('dx-album-thumb','','Xem ảnh '+(i+1)+': '+s.title);const t=el('img');t.src=s.src;t.loading='lazy';t.decoding='async';t.alt='';t.draggable=false;b.append(t);b.addEventListener('click',()=>show(i,true));thumbs.append(b);return b});
+    function stop(){if(timer!==null)clearTimeout(timer);timer=null;bar.style.animation='none';bar.style.width='0%'}
+    function sync(){stop();toggle.textContent=playing?'Ⅱ Tạm dừng':'▶ Tự động chuyển';toggle.setAttribute('aria-label',playing?'Tạm dừng tự động chuyển ảnh':'Bật tự động chuyển ảnh');if(!multi||!playing||!visible||hover||focused||document.hidden)return;bar.style.animation='none';void bar.offsetWidth;bar.style.animation='dx-album-progress-fill 5s linear forwards';timer=setTimeout(()=>show(index+1,false),5000);}
+    function show(i,manual){
+      if(!slides.length)return;let candidate=(i%slides.length+slides.length)%slides.length,steps=0;while(failed.has(candidate)&&steps<slides.length){candidate=(candidate+1)%slides.length;steps++}
+      if(steps===slides.length){stop();root.hidden=true;return;}index=candidate;const s=slides[index];
+      img.src=s.src;img.alt=s.caption||s.title;img.dataset.photoCode=s.code;
+      for(const b of [open,link]){b.dataset.openKind='media';b.dataset.id=s.id;}
+      title.textContent=s.title;note.textContent=s.caption;note.hidden=!s.caption;counter.textContent='Ảnh '+(index+1)+' / '+slides.length;
+      thumbButtons.forEach((b,j)=>{b.classList.toggle('is-active',j===index);b.setAttribute('aria-current',j===index?'true':'false')});
+      if(manual&&thumbs.clientWidth){const b=thumbButtons[index];thumbs.scrollLeft=b.offsetLeft-thumbs.offsetLeft-(thumbs.clientWidth-b.offsetWidth)/2;}
+      if(!reduced.matches&&img.animate)img.animate([{opacity:.25},{opacity:1}],{duration:450,easing:'ease-out'});
+      sync();
+    }
+    img.addEventListener('error',()=>{failed.add(index);show(index+1,false)});
+    prev.addEventListener('click',()=>show(index-1,true));next.addEventListener('click',()=>show(index+1,true));toggle.addEventListener('click',()=>{playing=!playing;focused=false;hover=false;sync()});
+    root.addEventListener('pointerenter',onEnter);root.addEventListener('pointerleave',onLeave);
+    function onEnter(e){if(e.pointerType==='mouse'){hover=true;sync()}}
+    function onLeave(e){if(e.pointerType==='mouse'){hover=false;sync()}}
+    function onFocus(){focused=true;sync()}function onBlur(e){if(!root.contains(e.relatedTarget)){focused=false;sync()}}
+    root.addEventListener('focusin',onFocus);root.addEventListener('focusout',onBlur);
+    picture.addEventListener('touchstart',e=>{touchX=e.changedTouches[0]?.clientX??null;},{passive:true});
+    picture.addEventListener('touchend',e=>{const x=e.changedTouches[0]?.clientX;if(touchX!==null&&typeof x==='number'&&Math.abs(x-touchX)>45)show(index+(x<touchX?1:-1),true);touchX=null;},{passive:true});
+    function onReduced(){if(reduced.matches)playing=false;sync()}
+    document.addEventListener('visibilitychange',sync);reduced.addEventListener?.('change',onReduced);
+    if('IntersectionObserver' in window){observer=new IntersectionObserver(entries=>{visible=entries.some(e=>e.isIntersecting);sync()},{threshold:.15});observer.observe(root);}else visible=true;
+    heritageAlbumCleanup=()=>{stop();observer?.disconnect();document.removeEventListener('visibilitychange',sync);reduced.removeEventListener?.('change',onReduced);root.removeEventListener('pointerenter',onEnter);root.removeEventListener('pointerleave',onLeave);root.removeEventListener('focusin',onFocus);root.removeEventListener('focusout',onBlur);};
+    show(0,false);
+  }
   function renderHeritage(){
     const target=document.getElementById('dx-heritage-posts');if(!target)return;
     const all={};for(const kind of ['posts','media','people','documents'])all[kind]=publicRows(kind).filter(heritageSelected);
+    renderHeritageAlbum(all.media);
     for(const kind of Object.keys(all)){
       const box=document.getElementById('dx-heritage-'+kind);if(!box)continue;box.replaceChildren();
       for(const record of all[kind]){
