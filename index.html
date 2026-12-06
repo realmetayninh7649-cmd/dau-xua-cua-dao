@@ -106,10 +106,10 @@
 <script defer src="vendor/qrcode.min.js?v=20261113-local"></script>
 <script defer src="gdd-document-router.js?v=20261127-protected-screen-03"></script>
 <script defer src="gdd-legacy-r2-images.js?v=20261119-privacy-cutover-01"></script>
-<script defer src="gdd-public-readonly.js?v=20261127-soft-refresh-11"></script>
+<script defer src="gdd-public-readonly.js?v=20261206-archive-statistics-01"></script>
 <script defer src="gdd-public-attachments.js?v=20261127-inline-viewer-03"></script>
 <script defer src="/gdd-text-links.js?v=20261204-font-sitewide-02"></script>
-<script defer src="app.js?v=20261206-heritage-album-02"></script>
+<script defer src="app.js?v=20261206-archive-statistics-01"></script>
 <script defer src="gdd-section-mastheads.js?v=20261118-01"></script>
 <script defer src="gdd-content-metrics.js?v=20261124-d1-covers-stats-02"></script>
 <script defer src="gdd-archive-qr.js?v=20261204-qr-full-title-01"></script>
@@ -493,8 +493,11 @@ body.gdd-p1-ready #gdd-p1-aside #am-thanh-dai-dao .gdd-radio-status:empty{displa
       <div><strong id="count-people">—</strong><span>Hồ sơ Chức sắc</span></div>
       <div><strong id="count-posts">—</strong><span>Bài biên khảo</span></div>
       <div><strong id="count-media">—</strong><span>Ảnh tư liệu</span></div>
+      <div><strong id="count-videos">—</strong><span>Video Đạo Sử</span></div>
+      <div><strong id="count-obituaries">—</strong><span>Ai Tín</span></div>
+      <div><strong id="count-documents">—</strong><span>Tài liệu số hóa</span></div>
       <div class="number-message"><i>“Kẻ trước vun bồi,<br>người sau gìn giữ.”</i></div>
-    </div></section>
+    </div><p id="gdd-archive-count-source" style="margin:4px auto 9px;padding:0 8px;text-align:center;color:#646f66;font-size:11px;line-height:1.5">Đang đồng bộ số liệu tư liệu…</p></section>
 
 <!-- DXCD HERITAGE: independent remembrance section; existing collections unchanged -->
 <section id="hoai-niem-ban-dao-su" class="dx-heritage wrap section-anchor" aria-labelledby="dx-heritage-title">
@@ -1211,30 +1214,6 @@ body #trang-chu .hero-foot .gdd-temple-symbol {
   const start=()=>{
     const grid=document.querySelector('.number-band .number-grid');
     if(!grid)return;
-    const message=grid.querySelector('.number-message');
-    const categories=[
-      {id:'count-videos',label:'Video Đạo Sử',list:'video-grid'},
-      {id:'count-obituaries',label:'Ai Tín',list:'obituary-grid'},
-      {id:'count-documents',label:'Tài liệu số hóa',list:'document-grid'}
-    ];
-    for(const item of categories){
-      let counter=document.getElementById(item.id);
-      if(!counter){
-        const cell=document.createElement('div');
-        counter=document.createElement('strong');counter.id=item.id;counter.textContent='0';
-        const label=document.createElement('span');label.textContent=item.label;
-        cell.append(counter,label);
-        if(message)grid.insertBefore(cell,message);else grid.append(cell);
-      }
-      const source=document.getElementById(item.list);
-      if(!source)continue;
-      // Đếm các thẻ tư liệu mà website hiện đã nạp, không thay đổi cơ sở dữ liệu.
-      const refresh=()=>{
-        counter.textContent=String([...source.children].filter(x=>x.classList.contains('archive-card')).length);
-      };
-      new MutationObserver(refresh).observe(source,{childList:true});
-      refresh();
-    }
     const oldIcon=document.querySelector('#trang-chu .hero-foot .hollow-star');
     if(oldIcon&&!document.querySelector('#trang-chu .gdd-temple-symbol')){
       const icon=document.createElement('img');
