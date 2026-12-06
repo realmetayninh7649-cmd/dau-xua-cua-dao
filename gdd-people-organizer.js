@@ -453,6 +453,12 @@
     // đang mở chi tiết, hoặc đang tương tác bằng chuột/bàn phím với thẻ.
     setInterval(()=>{
       if(!s.ready||document.hidden||preview.closest('#gdd-directory')?.hidden)return;
+      // Không dựng lại khối Chức sắc ngoài vùng nhìn: Safari có thể mất neo cuộn ở chân trang.
+      const rect=preview.getBoundingClientRect();
+      const viewportHeight=window.visualViewport?.height||window.innerHeight;
+      if(!rect.width||!rect.height||rect.bottom<=0||rect.top>=viewportHeight)return;
+      // Không tự thay nội dung khi người đọc đang xem danh sách mở rộng.
+      if(preview.querySelector('details[open]'))return;
       if(document.querySelector('#detail-overlay')?.hidden===false)return;
       if(preview.contains(document.activeElement)&&document.activeElement?.matches?.(':focus-visible'))return;
       if(window.matchMedia('(hover:hover) and (pointer:fine)').matches&&preview.matches(':hover'))return;
