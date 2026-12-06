@@ -1020,9 +1020,10 @@ async function workList(){
   workStatus(trash?'Thùng rác của chuyên mục hiện tại. Khôi phục bài về bản nháp.':draft?'Bản nháp của chuyên mục hiện tại.':'Đã kết nối D1 làm việc · Chọn Soạn bài mới để viết hoặc mở danh sách để sửa.');
  }catch(e){workStatus('Lỗi tải danh sách D1: '+e.message)}
 }
+const workBaoQuanRanks=["Bảo Sanh Quân","Bảo Cô Quân","Bảo Văn Pháp Quân","Bảo Học Quân","Bảo Y Quân","Bảo Huyền Linh Quân","Bảo Thiên Văn Quân","Bảo Địa Lý Quân","Bảo Sĩ Quân","Bảo Nông Quân","Bảo Công Quân","Bảo Thương Quân"];
 const workPersonRanks={
  'Cửu Trùng Đài':['Giáo Tông','Quyền Giáo Tông','Chưởng Pháp','Ngọc Chưởng Pháp','Thượng Chưởng Pháp','Thái Chưởng Pháp','Đầu Sư','Quyền Đầu Sư','Nữ Đầu Sư','Chánh Phối Sư','Thượng Chánh Phối Sư','Ngọc Chánh Phối Sư','Thái Chánh Phối Sư','Quyền Chánh Phối Sư','Phối Sư','Giáo Sư','Giáo Hữu','Lễ Sanh'],
- 'Hiệp Thiên Đài':['Hộ Pháp','Thượng Phẩm','Thượng Sanh','Bảo Pháp','Bảo Đạo','Bảo Thế','Bảo Văn Pháp Quân','Hiến Pháp','Hiến Đạo','Hiến Thế','Khai Pháp','Khai Đạo','Khai Thế','Tiếp Pháp','Tiếp Đạo','Tiếp Thế','Tiếp Sanh','Thời Quân','Chức Sắc Bộ Pháp Chánh','Chức Sắc Bộ Nhạc','Ban Thế Đạo'],
+ 'Hiệp Thiên Đài':['Hộ Pháp','Thượng Phẩm','Thượng Sanh','Bảo Pháp','Bảo Đạo','Bảo Thế','Hiến Pháp','Hiến Đạo','Hiến Thế','Khai Pháp','Khai Đạo','Khai Thế','Tiếp Pháp','Tiếp Đạo','Tiếp Thế','Tiếp Sanh','Thời Quân','Chức Sắc Bộ Pháp Chánh','Chức Sắc Bộ Nhạc','Ban Thế Đạo'],
  'Phước Thiện':['Thánh Nhơn','Chơn Nhơn','Hiền Nhơn','Đạo Nhơn','Giáo Thiện','Chí Thiện','Thừa Sử'],
  'Hành chánh Đạo':['Chánh Trị Sự','Phó Trị Sự','Thông Sự','Chức Việc','Đạo Hữu'],
  'Khác':[]
@@ -1338,6 +1339,11 @@ function workBuild(kind,record){
    const optgroup=document.createElement('optgroup');optgroup.label=b;
    for(const r of ranks){entries.push({branch:b,rank:r});add(optgroup,String(entries.length-1),b+' – '+r)}
    picker.append(optgroup);
+   if(b==='Hiệp Thiên Đài'){
+    const baoGroup=document.createElement('optgroup');baoGroup.label='Hiệp Thiên Đài – Thập Nhị Bảo Quân (Hàn Lâm Viện)';
+    for(const r of workBaoQuanRanks){entries.push({branch:b,rank:r});add(baoGroup,String(entries.length-1),b+' – '+r)}
+    picker.append(baoGroup);
+   }
   }
   const CUSTOM='custom';add(picker,CUSTOM,'Khác / Tự nhập Phẩm vị…');
   const found=entries.findIndex(e=>e.branch===branch.value&&e.rank===rank.value);
@@ -1360,6 +1366,9 @@ function workBuild(kind,record){
     }
    }else{branch.value='';rank.value=''}
    if(branch.value!==prevBranch)refreshGroup(prevGroup);
+   if(branch.value==='Hiệp Thiên Đài'&&workBaoQuanRanks.includes(rank.value)){
+    group.value='Chức Sắc Đại Thiên Phong Nam/Nữ';toggleGroup();
+   }
    toggleCustom();workInvalidateCode();
   });
   branch.addEventListener('change',()=>{refreshGroup('');workInvalidateCode()});
