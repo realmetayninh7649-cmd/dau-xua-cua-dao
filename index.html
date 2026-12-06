@@ -319,6 +319,51 @@ body.gdd-p1-ready #gdd-p1-aside #am-thanh-dai-dao .gdd-radio-status:empty{displa
 @media(max-width:480px){#hoai-niem-ban-dao-su{width:calc(100% - 16px);margin:14px auto}#hoai-niem-ban-dao-su .dx-heritage-banner h2{font-size:25px}#dx-heritage-album .dx-album-open img{height:clamp(200px,60vw,290px)}}
 @media(prefers-reduced-motion:reduce){#dx-heritage-album .dx-album-open img{transition:none}}
 </style>
+<script id="dxcd-footer-reading-position">
+/* Keep the visible footer paragraph in place only when background layout resizes.
+   Never lock scrolling, intercept gestures, or restore across navigation. */
+(()=>{
+  'use strict';
+  function init(){
+    const panel=document.getElementById('dxcd-protection-panel'),main=document.querySelector('main');
+    if(!panel||!main||!('ResizeObserver' in window))return;
+    let anchor=null,lastIntent=-Infinity,captureTimer=0,hash=location.hash;
+    const heights=new WeakMap();
+    const headerGap=()=>{const header=document.querySelector('.site-header');return header?Math.max(0,Math.min(innerHeight/2,header.getBoundingClientRect().bottom)):0};
+    function capture(){
+      const p=panel.getBoundingClientRect(),top=headerGap(),bottom=window.visualViewport?.height||innerHeight;
+      if(document.hidden||p.bottom<=top||p.top>=bottom||document.body.classList.contains('modal-open')){anchor=null;return}
+      const items=[...panel.querySelectorAll('#dxcd-copyright > p, #dxcd-copyright > strong')];
+      const node=items.find(n=>{const r=n.getBoundingClientRect();return r.bottom>top+12&&r.top<bottom-12})||panel;
+      anchor={node,top:node.getBoundingClientRect().top,width:innerWidth,hash:location.hash};
+    }
+    function intent(e){if(e.isTrusted){lastIntent=performance.now();anchor=null}}
+    for(const type of ['touchstart','touchmove','touchend','pointerdown','wheel','keydown'])window.addEventListener(type,intent,{capture:true,passive:true});
+    window.addEventListener('scroll',()=>{
+      clearTimeout(captureTimer);
+      if(performance.now()-lastIntent<650){lastIntent=performance.now();capture()}
+      else captureTimer=setTimeout(capture,100);
+    },{passive:true});
+    window.addEventListener('hashchange',()=>{hash=location.hash;anchor=null;lastIntent=performance.now();clearTimeout(captureTimer)},{passive:true});
+    window.addEventListener('resize',()=>{if(anchor&&anchor.width!==innerWidth)anchor=null;},{passive:true});
+    const observer=new ResizeObserver(entries=>{
+      let changed=false;
+      for(const entry of entries){
+        const h=entry.contentRect.height,previous=heights.get(entry.target);
+        heights.set(entry.target,h);
+        if(previous!==undefined&&Math.abs(h-previous)>1)changed=true;
+      }
+      if(!changed||!anchor||!anchor.node.isConnected||document.hidden||document.body.classList.contains('modal-open')||anchor.hash!==location.hash||hash!==location.hash||anchor.width!==innerWidth||performance.now()-lastIntent<450)return;
+      const delta=anchor.node.getBoundingClientRect().top-anchor.top;
+      if(Math.abs(delta)>2)window.scrollTo({top:Math.max(0,window.scrollY+delta),left:window.scrollX,behavior:'instant'});
+      capture();
+    });
+    observer.observe(main);observer.observe(document.body);
+    capture();
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
 </head>
 <body>
   <div class="thin-bar"><div class="wrap top-bar-inner"><span>ĐẠI ĐẠO TAM KỲ PHỔ ĐỘ</span><span>TƯ LIỆU · BIÊN KHẢO · DI SẢN</span></div></div>
@@ -1736,7 +1781,7 @@ body #trang-chu .hero-foot .gdd-temple-symbol {
 <script defer src="gdd-calendar-festivals.js?v=20261109-nam-am-01"></script>
 <script defer src="gdd-memorial.js?v=20261127-unified-photo-02"></script>
 <script defer src="gdd-people-form-simple.js?v=20261114-simple-people-01"></script>
-<script defer src="gdd-people-organizer.js?v=20261201-all-person-avatars1"></script>
+<script defer src="gdd-people-organizer.js?v=20261206-reading-stable-01"></script>
 <!-- CHỈNH HIỂN THỊ PHÂN LOẠI CHỨC SẮC -->
 
 <style>
