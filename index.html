@@ -109,7 +109,7 @@
 <script defer src="gdd-public-readonly.js?v=20261127-soft-refresh-11"></script>
 <script defer src="gdd-public-attachments.js?v=20261127-inline-viewer-03"></script>
 <script defer src="/gdd-text-links.js?v=20261204-font-sitewide-02"></script>
-<script defer src="app.js?v=20261205-heritage-01"></script>
+<script defer src="app.js?v=20261206-heritage-album-01"></script>
 <script defer src="gdd-section-mastheads.js?v=20261118-01"></script>
 <script defer src="gdd-content-metrics.js?v=20261124-d1-covers-stats-02"></script>
 <script defer src="gdd-archive-qr.js?v=20261204-qr-full-title-01"></script>
@@ -285,6 +285,47 @@ body.gdd-p1-ready #gdd-p1-aside #am-thanh-dai-dao .gdd-radio-status:empty{displa
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600;700&amp;display=swap">
 <link rel="stylesheet" href="/dxcd-heritage.css?v=20261205-01">
+<style id="dx-heritage-album-20261206">
+#hoai-niem-ban-dao-su{width:calc(100% - 28px);max-width:1100px;box-sizing:border-box;margin:24px auto}
+#hoai-niem-ban-dao-su .dx-heritage-shell{width:100%;box-sizing:border-box;padding:5px;border-radius:12px;overflow:hidden}
+#hoai-niem-ban-dao-su .dx-heritage-banner{border-radius:8px;padding:clamp(20px,4vw,44px) 14px}
+#hoai-niem-ban-dao-su .dx-heritage-banner h2{font-size:clamp(28px,5vw,48px);line-height:1.16;color:#fff3d9!important}
+#hoai-niem-ban-dao-su .dx-heritage-doors{padding:10px;gap:8px}
+#hoai-niem-ban-dao-su .dx-heritage-doors a{min-height:100px;border-radius:8px;gap:5px}
+#hoai-niem-ban-dao-su .dx-heritage-doors strong{font-size:clamp(15px,2.7vw,22px)}
+#hoai-niem-ban-dao-su .dx-heritage-content{padding:0 10px 10px}
+#hoai-niem-ban-dao-su .dx-heritage-list .dx-item:only-child{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);align-items:center;width:100%}
+#hoai-niem-ban-dao-su .dx-heritage-list .dx-item:only-child img{height:auto;aspect-ratio:4/3;object-fit:contain}
+#hoai-niem-ban-dao-su .dx-heritage-list .dx-item:only-child:not(:has(img)){display:block}
+#dx-heritage-album[hidden],#dx-heritage-album [hidden]{display:none!important}
+#dx-heritage-album{box-sizing:border-box;margin:5px 10px 12px;padding:clamp(12px,2.5vw,24px);background:radial-gradient(ellipse at 50% 0%,#295443,#12372d 80%);border:1px solid #c5a46a;border-radius:12px;color:#f7ead1;box-shadow:inset 0 0 0 3px #173e32,inset 0 0 0 4px #b9975b70}
+#dx-heritage-album .dx-album-heading{text-align:center;margin:0 0 12px}
+#dx-heritage-album .dx-album-kicker{font-size:10px;font-weight:700;letter-spacing:.12em;color:#e8c98d}
+#dx-heritage-album h3{font:700 clamp(27px,4.2vw,40px)/1.12 var(--dx-display,Georgia,serif);margin:7px 0;color:#fff0d0!important}
+#dx-heritage-album .dx-album-heading p{font-size:12px;line-height:1.5;margin:0;color:#e9d7b3}
+#dx-heritage-album .dx-album-frame{overflow:hidden;border:2px solid #d5b57b;border-radius:9px;background:#fbf5e8;box-shadow:0 4px 16px #0003}
+#dx-heritage-album .dx-album-picture{position:relative;touch-action:pan-y}
+#dx-heritage-album .dx-album-open{display:block;width:100%;padding:0;border:0;background:#e7dfce;cursor:pointer}
+#dx-heritage-album .dx-album-open img{display:block;width:100%;aspect-ratio:16/10;max-height:460px;object-fit:contain;background:#e7dfce}
+#dx-heritage-album .dx-album-arrow{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border:1px solid #e7c57d;border-radius:50%;background:#173e32e8;color:#fff4dc!important;font-size:27px;line-height:1;padding:0;z-index:2;cursor:pointer}
+#dx-heritage-album .dx-album-prev{left:7px}#dx-heritage-album .dx-album-next{right:7px}
+#dx-heritage-album .dx-album-caption{text-align:center;padding:10px 9px;color:#173e32}
+#dx-heritage-album .dx-album-caption strong{display:block;font:700 clamp(17px,2.8vw,23px)/1.2 var(--dx-display,Georgia,serif);color:#173e32!important;overflow-wrap:anywhere}
+#dx-heritage-album .dx-album-caption small{display:block;color:#655f52;font-size:12px;line-height:1.5;margin:5px 0}
+#dx-heritage-album .dx-album-link{background:none;border:0;color:#80602f!important;font-size:12px;font-weight:700;padding:7px 0 0;cursor:pointer}
+#dx-heritage-album .dx-album-controls{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 2px 7px;font-size:11px;color:#f4e6c8}
+#dx-heritage-album .dx-album-toggle{border:1px solid #c6a66e99;background:#284f40;color:#f7ebd1!important;border-radius:6px;padding:7px 9px;font-size:11px;cursor:pointer}
+#dx-heritage-album .dx-album-progress{height:3px;background:#fff3d844;border-radius:9px;overflow:hidden;margin-bottom:10px}
+#dx-heritage-album .dx-album-progress span{display:block;height:100%;width:0;background:#dfb970}
+@keyframes dx-album-progress-fill{from{width:0}to{width:100%}}
+#dx-heritage-album .dx-album-thumbs{display:flex;gap:7px;overflow:auto;scrollbar-width:thin;padding:2px 1px 5px}
+#dx-heritage-album .dx-album-thumb{flex:0 0 clamp(65px,19%,125px);border:2px solid #d4c5a2;border-radius:6px;background:#e7dfce;padding:0;overflow:hidden;cursor:pointer;opacity:.7}
+#dx-heritage-album .dx-album-thumb.is-active{border-color:#f5c875;opacity:1;box-shadow:0 0 0 1px #f5c875}
+#dx-heritage-album .dx-album-thumb img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain}
+#dx-heritage-album button:focus-visible{outline:2px solid #f4d28a;outline-offset:2px}
+@media(max-width:480px){#hoai-niem-ban-dao-su{width:calc(100% - 18px);margin:18px auto}#hoai-niem-ban-dao-su .dx-heritage-doors a{min-height:92px;padding:9px 4px}#hoai-niem-ban-dao-su .dx-heritage-doors svg{width:24px;height:24px}#hoai-niem-ban-dao-su .dx-heritage-banner p{font-size:13px}#dx-heritage-album{margin:4px 6px 10px;padding:10px}#dx-heritage-album .dx-album-open img{aspect-ratio:4/3}}
+@media(prefers-reduced-motion:reduce){#dx-heritage-album .dx-album-progress span{animation:none!important}}
+</style>
 </head>
 <body>
   <div class="thin-bar"><div class="wrap top-bar-inner"><span>ĐẠI ĐẠO TAM KỲ PHỔ ĐỘ</span><span>TƯ LIỆU · BIÊN KHẢO · DI SẢN</span></div></div>
@@ -430,6 +471,7 @@ body.gdd-p1-ready #gdd-p1-aside #am-thanh-dai-dao .gdd-radio-status:empty{displa
   <a href="#lich-su-ban-dao-su"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 5c-3-3-7-3-10-1v15c3-2 7-2 10 1 3-3 7-3 10-1V4c-3-2-7-2-10 1v15"/></svg><strong>LỊCH SỬ BAN ĐẠO SỬ</strong><small>Hình thành và công nghiệp</small></a>
   <a href="#hinh-anh-ban-dao-su"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m3 17 5-5 4 4 4-6 5 7"/></svg><strong>HÌNH ẢNH BAN ĐẠO SỬ</strong><small>Những dấu tích năm xưa</small></a>
  </nav>
+ <section id="dx-heritage-album" aria-label="Album tưởng niệm Ban Đạo Sử" hidden></section>
  <div class="dx-heritage-content">
   <section id="lich-su-ban-dao-su" aria-labelledby="dx-history-title"><h3 id="dx-history-title">Lịch sử Ban Đạo Sử</h3><div id="dx-heritage-posts" class="dx-heritage-list" aria-live="polite"><p class="dx-heritage-empty">Đang tải tư liệu chuyên đề…</p></div></section>
   <section id="hinh-anh-ban-dao-su" aria-labelledby="dx-photo-title"><h3 id="dx-photo-title">Hình ảnh Ban Đạo Sử xưa</h3><div id="dx-heritage-media" class="dx-heritage-list" aria-live="polite"><p class="dx-heritage-empty">Đang tải hình ảnh chuyên đề…</p></div></section>
