@@ -1,4 +1,4 @@
 {
-  "version": "1.25",
-  "release": "rfc3161-status-diagnostics-bounded-retry-and-proof-refresh"
+  "version": "1.26",
+  "release": "relay-upstream-diagnostics-signed-synthetic-preflight"
 }

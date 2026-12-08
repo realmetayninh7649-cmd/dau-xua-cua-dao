@@ -32,33 +32,45 @@ function getAll(){const x=JSON.parse(localStorage.getItem(CACHE)||'{}');return x
 function get(r){return getAll()[r.id]||null;}
 function put(r,p){const a=getAll();a[r.id]=p;localStorage.setItem(CACHE,JSON.stringify(a));}
 function file(data,name,type='application/octet-stream'){const b=new Blob([data],{type});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
-const RELAY='https://gwpdgubxoquhrfbolftq.supabase.co/functions/v1/dxcd-timestamp-relay', PUBLIC_ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd3cGRndWJ4b3F1aHJmYm9sZnRxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM2OTMyMzIsImV4cCI6MjEwOTI2OTIzMn0.17-e87eIMHKYdYNsgg4f8GF3tlo0-4q62dp_6IgcFd0";
 const RENDER_RELAY='https://dxcd-freetsa-relay.onrender.com/timestamp';
 async function fetchTSA(url,x){const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),url===RENDER_RELAY?90000:15000);try{
- const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/timestamp-query',...(url===RELAY?{Authorization:'Bearer '+PUBLIC_ANON,apikey:PUBLIC_ANON}:{})},body:un64(x.request),signal:ctl.signal});
+ const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/timestamp-query',},body:un64(x.request),signal:ctl.signal});
  if(!res.ok||!String(res.headers.get('content-type')).toLowerCase().includes('application/timestamp-reply')){
   const e=Error('HTTP '+res.status+(res.status===429?' – giới hạn lượt yêu cầu; thử lại sau, không chuyển đường để né giới hạn':res.ok?' – không phải phản hồi RFC 3161':''));
-  e.http=res.status;e.limited=res.status===429;e.temporary=[408,500,502,503,504].includes(res.status);throw e;
+  e.http=res.status;e.limited=res.status===429;e.temporary=[408,500,502,503,504].includes(res.status);
+  if(url===RENDER_RELAY&&String(res.headers.get('content-type')).includes('application/json'))try{const d=await res.json();if(d.relayVersion==='1.26'&&['relay','upstream','upstream_connection'].includes(d.stage)&&/^[A-Za-z0-9_]{1,64}$/.test(d.code)){e.message+=' · '+({relay:'Render',upstream:'FreeTSA',upstream_connection:'Render → FreeTSA'}[d.stage])+' · '+d.code+(Number.isInteger(d.upstreamStatus)?' (HTTP '+d.upstreamStatus+')':'');e.upstream=d.stage!=='relay';}}catch(_){}
+  throw e;
  }
  const bytes=new Uint8Array(await res.arrayBuffer());if(bytes.length>131072)throw Error('Phản hồi quá lớn.');return bytes;
  }catch(e){if(e.name==='AbortError'||e instanceof TypeError){const n=Error(e.name==='AbortError'?'Kết nối quá thời hạn':'Không kết nối được (mạng hoặc CORS)');n.temporary=true;throw n;}throw e;}finally{clearTimeout(timer);}}
 async function requestRaw(bytes,notify=()=>{}){
  const x={request:b64(bytes)},errors=[],q=kids(top(bytes,48)),imp=kids(tag(q[1],48)),alg=kids(tag(imp[0],48)),hash=tag(imp[1],4).body,nonce=q.slice(2).find(n=>n.tag===2)?.body||null,algorithm=hex(tag(alg[0],6).body);
  let retryUsed=false;
- for(const [url,label] of [[RENDER_RELAY,'FreeTSA qua Render'],['https://freetsa.org/tsr','FreeTSA trực tiếp'],['./timestamp','Website'],[RELAY,'Máy chủ chuyển tiếp cũ']]){
+ for(const [url,label] of [[RENDER_RELAY,'FreeTSA qua Render'],['https://freetsa.org/tsr','FreeTSA trực tiếp']]){
   for(;;){
    try{notify('Đang kết nối '+label+'…');const reply=await fetchTSA(url,x);inspect(reply,hash,nonce,algorithm);return reply;}
    catch(e){errors.push(label+': '+e.message);
     if(e.limited){e.network=true;throw e;}
     if(e.tsa&&!e.temporary){e.network=true;throw e;}
     if(e.temporary&&!retryUsed){retryUsed=true;notify(label+': '+e.message+'. Tự thử lại một lần…');await new Promise(r=>setTimeout(r,5000));continue;}
-    if(e.tsa){e.network=true;throw e;}
+    if(e.tsa||e.upstream){e.network=true;throw e;}
     if(e.http===undefined&&!e.temporary){throw e;}
     break;
    }
   }
  }
  const e=Error(errors.join(' | '));e.network=true;throw e;
+}
+let probeRunning=null;
+async function probe(notify=()=>{}){
+ if(probeRunning)return probeRunning;
+ const work=(async()=>{const manifest='DXCD FreeTSA synthetic availability check v1.26\n',nonce=crypto.getRandomValues(new Uint8Array(16));nonce[0]=(nonce[0]&127)||1;const h=await digest(manifest);
+ notify('Đang xin một dấu thử bằng dữ liệu mẫu, không dùng hồ sơ ảnh…');
+ const response=await requestRaw(query(h,nonce),notify);
+ notify('Đã nhận TSR thử; đang xác minh chữ ký…');
+ return DXCDTSAVerifier.verify({manifest,nonce:hex(nonce),response:b64(response)});
+ })();
+ probeRunning=work;try{return await work;}finally{probeRunning=null;}
 }
 function mount(el,r){el.replaceChildren();const title=document.createElement('h3');title.textContent='Dấu thời gian độc lập – FreeTSA';const p=document.createElement('p');p.className='muted';p.textContent='Chỉ gửi SHA-256 của hồ sơ và nonce. Không gửi ảnh, tên hồ sơ hay mã khóa. DXCD thử kiểm tra chữ ký với chứng thư FreeTSA đã ghim. Kiểm chứng chuỗi CA và thu hồi cần công cụ độc lập.';const state=document.createElement('p');state.className='status';const actions=document.createElement('div');actions.className='timestamp-actions';const btn=(name,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=fn;actions.append(b);return b;};const base='DXCD-'+r.id;let busy=false;
 function status(s){state.textContent=s;}
@@ -89,5 +101,5 @@ const verified=await DXCDTSAVerifier.verify(proof);
 const current=get(r);if(current?.response){if(current.manifest!==m)throw Error('Hồ sơ đã thay đổi.');return DXCDTSAVerifier.verify(current);}
 put(r,proof);return verified;
 }
-root.DXCDTimestamp={mount,manifest,query,inspect,getAll,get,file,requestRaw,ensureVerified};
+root.DXCDTimestamp={mount,manifest,query,inspect,getAll,get,file,requestRaw,ensureVerified,probe};
 })(typeof window==='undefined'?globalThis:window);

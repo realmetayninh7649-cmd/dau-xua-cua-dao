@@ -187,6 +187,7 @@ document.addEventListener('dxcd-proof-updated',e=>{const id=e.detail?.id;if(!id)
 $('search').oninput=()=>render();$('record-filter').onchange=()=>render();$('record-sort').onchange=()=>render();$('export').onclick=()=>{try{download(new Blob([JSON.stringify(read(),null,2)],{type:'application/json'}),'DXCD-so-nhan-dien.json');}catch(e){$('registry-status').hidden=false;$('registry-status').textContent=e.message;}};
 $('import-button').onclick=()=>{if(!vaultPanel?.isBusy())$('import-file').click();};$('import-file').onchange=async()=>{const s=$('registry-status');s.hidden=false;try{const f=$('import-file').files[0];if(!f)return;if(f.size>10000000)throw Error('Sổ quá lớn.');const a=JSON.parse(await f.text());if(!Array.isArray(a)||!a.every(valid))throw Error('Sổ không hợp lệ.');const m=new Map(read().map(r=>[r.id,r]));for(const r of a)if(!m.has(r.id))m.set(r.id,r);save([...m.values()]);s.textContent='Đã nhập sổ. '+m.size+' hồ sơ.';render();}catch(e){s.textContent=e.message;}finally{$('import-file').value='';}};
 let bulkRunning=false,bulkStop=false;
+$('tsa-health').onclick=async()=>{if(busy||DXCDCertificate.isIssuing())return;busy=true;const b=$('tsa-health'),s=$('tsa-health-status');b.disabled=true;s.hidden=false;try{const v=await DXCDTimestamp.probe(msg=>s.textContent=msg);s.textContent='CẤP DẤU THỬ THÀNH CÔNG · Chữ ký khớp chứng thư ghim · '+v.localTime+' (giờ Việt Nam).';}catch(e){s.textContent='CHƯA SẴN SÀNG: '+e.message;}finally{b.disabled=false;busy=false;}};
 $('bulk-stop').onclick=()=>{bulkStop=true;$('bulk-stop').disabled=true;$('bulk-status').textContent='Sẽ dừng sau hồ sơ đang xử lý. Các PDF đã lưu vẫn được giữ.';};
 $('bulk-issue').onclick=async()=>{
 if(busy||bulkRunning||vaultPanel?.isBusy()||DXCDCertificate.isIssuing())return;
@@ -196,18 +197,22 @@ if(!rows.length){state.hidden=false;state.textContent='Chưa có hồ sơ.';retu
 bulkRunning=true;bulkStop=false;busy=true;start.disabled=true;stop.hidden=false;stop.disabled=false;state.hidden=false;progress.hidden=false;progress.max=rows.length;progress.value=0;results.replaceChildren();$('records').inert=true;
 const tools=[...$('registry').querySelectorAll('.registry-tools')];tools.forEach(x=>x.inert=true);
 const filters=[$('search'),$('record-filter'),$('record-sort')];filters.forEach(x=>x.disabled=true);
-const tally={verified:0,unverified:0,skip:0,error:0};let processed=0,networkFailures=0;
+const tally={verified:0,unverified:0,skip:0,error:0};let processed=0,networkFailures=0,preflightError='';
 const report=(s)=>{const p=document.createElement('p');p.textContent=s;results.append(p);};
-try{for(const r of rows){if(bulkStop)break;state.textContent='Hồ sơ '+(processed+1)+'/'+rows.length+': '+r.title;
+try{
+ let needsTSA=false;
+ for(const r of rows){if(bulkStop)break;if(!(await DXCDCertificate.current(r))?.final){needsTSA=true;break;}}
+ if(needsTSA&&!bulkStop){state.textContent='Kiểm tra cấp dấu thử trước khi xử lý hồ sơ…';try{await DXCDTimestamp.probe(msg=>{if(!bulkStop)state.textContent=msg;});}catch(e){preflightError=e.message;report('Chưa chạy hồ sơ nào: '+e.message);return;}}
+ for(const r of rows){if(bulkStop)break;state.textContent='Hồ sơ '+(processed+1)+'/'+rows.length+': '+r.title;
 try{const x=await DXCDCertificate.issue(r,msg=>{if(!bulkStop)state.textContent=(processed+1)+'/'+rows.length+' · '+r.title+'\n'+msg;});tally[x.kind]++;networkFailures=0;
 if(x.kind!=='skip')report((x.kind==='verified'?'Đã cấp, chữ ký khớp chứng thư ghim: ':'Đã nhúng dấu, cần kiểm tra chữ ký: ')+r.title);
 }catch(e){tally.error++;report('Chưa hoàn tất: '+r.title+' — '+e.message);networkFailures=e.network?networkFailures+1:0;}
 processed++;progress.value=processed;
 if(networkFailures>=2){report('Tạm dừng do 2 lỗi kết nối liên tiếp. Bấm lại để tiếp tục các hồ sơ còn thiếu.');break;}
 if(processed<rows.length&&!bulkStop)await new Promise(r=>setTimeout(r,3200));}
-}finally{bulkRunning=false;busy=false;start.disabled=false;stop.hidden=true;$('records').inert=false;tools.forEach(x=>x.inert=false);filters.forEach(x=>x.disabled=false);state.textContent='Đã xử lý '+processed+'/'+rows.length+' hồ sơ.\nCấp mới, chữ ký khớp chứng thư ghim: '+tally.verified+' · Đã nhúng, chưa xác minh: '+tally.unverified+' · Bỏ qua PDF mẫu mới đã có dấu: '+tally.skip+' · Lỗi: '+tally.error+(processed<rows.length?' · Còn '+(rows.length-processed)+' hồ sơ chưa chạy.':'')+'\nPDF đã cấp được lưu trong kho thiết bị.';render(false);}
+}catch(e){preflightError=e.message;report('Dừng kiểm tra: '+e.message);}finally{bulkRunning=false;busy=false;start.disabled=false;stop.hidden=true;$('records').inert=false;tools.forEach(x=>x.inert=false);filters.forEach(x=>x.disabled=false);state.textContent='Đã xử lý '+processed+'/'+rows.length+' hồ sơ.\nCấp mới, chữ ký khớp chứng thư ghim: '+tally.verified+' · Đã nhúng, chưa xác minh: '+tally.unverified+' · Bỏ qua PDF mẫu mới đã có dấu: '+tally.skip+' · Lỗi: '+tally.error+(processed<rows.length?' · Còn '+(rows.length-processed)+' hồ sơ chưa chạy.':'')+'\nPDF đã cấp được lưu trong kho thiết bị.'+(preflightError?'\nDừng trước khi cấp dấu: '+preflightError:'');render(false);}
 };
-const APP_VERSION='1.25';
+const APP_VERSION='1.26';
 let refreshing=false;
 let swRegistration=null;
 function refreshStatus(message,error=false){const el=$('refresh-status');el.textContent=message;el.hidden=!message;el.classList.toggle('error',error);}
