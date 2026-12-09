@@ -1,4 +1,4 @@
-name: Read-only admin Worker access check
+name: Encrypted read-only Worker source export
 on:
   push:
     branches: [ops/admin-worker-read-probe-20261209]
@@ -6,21 +6,62 @@ on:
 permissions:
   contents: read
 jobs:
-  probe:
+  export:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
-      - name: Check existing scoped access without exposing content
+      - name: Read relevant Worker scripts and encrypt locally on runner
         env:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_WORKER_READ_TOKEN }}
           CF_ACCOUNT: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         shell: bash
         run: |
           set -eu
-          if [ -z "$CF_TOKEN" ] || [ -z "$CF_ACCOUNT" ]; then
-            echo "Connection configuration missing"
-            exit 1
-          fi
-          code=$(curl --silent --show-error --max-time 30 --output /dev/null --write-out '%{http_code}' --header "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/gdd-d1-admin-staging")
-          echo "Worker read permission HTTP $code"
-          test "$code" = 200
+          umask 077
+          test -n "$CF_TOKEN"
+          test -n "$CF_ACCOUNT"
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          mkdir -p "$tmp/source" "$RUNNER_TEMP/dxcd-encrypted"
+          cat > "$tmp/recipient.pem" <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIELTCCApWgAwIBAgIUUQqLLxHA4UhDiDQGQlAITrbdlZ0wDQYJKoZIhvcNAQEL
+          BQAwJjEkMCIGA1UEAwwbRFhDRCBvbmUtdGltZSBzb3VyY2UgZXhwb3J0MB4XDTI2
+          MTIwOTE0MzEwNFoXDTI2MTIxMTE0MzEwNFowJjEkMCIGA1UEAwwbRFhDRCBvbmUt
+          dGltZSBzb3VyY2UgZXhwb3J0MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKC
+          AYEA2TSa8aIvnXmGOPizcGr2Mn7Pz0aj95Fm30HD7854Q2eOZnDPkJGbtGeXo3Fi
+          lIurawYhJnjI1x6ztgfXOru6SZYpVCRZR78YUT8qx/dXR3VtQZRuU5VGXXG5aGl1
+          cnSJmHZsPIOSKgDziPzVUeWaDn2xVfsMP5sqV3c48+nTecoqm2iPUAgW5ETERwZV
+          E2iLtJpqSZ1neCS0Xive29K1a9jkuJAOe/j9vEhRwG3Ak9Y6zzdii2Wchho/+N6D
+          gQvge038aXKAFDuWWObTMliNKGekbbXKLQCxX57cl3ZscV4yerbnWO/fX31QMffv
+          FfGD2oq2fgrOlBop7HPN+NSm0IFHJ4oPL/9HJvPTBljGTNiDGXn7M8PF3Oo1Z/8j
+          vuwvAXHwHD98Qyqc+Wn00tqD0Npbl6JeW2UwW9wdByVwfhkHcbZGy0LYgpWJMpuI
+          5CR+KNN3nPK6FZddmkvj5WD3uGuYzuBKNWayu4SeJaNrUAXuG9zAJGd0+kbA+TQs
+          +k1ZAgMBAAGjUzBRMB0GA1UdDgQWBBTIRbLdGv+jL2sTLRFGeE+sL5e7tTAfBgNV
+          HSMEGDAWgBTIRbLdGv+jL2sTLRFGeE+sL5e7tTAPBgNVHRMBAf8EBTADAQH/MA0G
+          CSqGSIb3DQEBCwUAA4IBgQBBgE9aZgrXGp33fD4DC8wNZGVk/ZBDEAbqV1hJOZ06
+          WeTZfCSblFNuiQaJicJmEIsz9u8yfFNM5MCgNEkqW50wbzl40q8zUDT4VG0szJd9
+          RjxqLUBNcA7NIzVWYbLrQ9OgbOh/lVRnSDA3o6kGPMkvkEHx6k9gl7xIBq16PNTB
+          YtlR0hE2DdOqGxDmYggZH8SoejxI/C8E9Of8jcsgk+G7YRvNT8VIzj9/aP+fZzEd
+          0oqEgJIvrkFsgjsP96dSrNMLBODGW5edo6U997BFSkYMOrzu8IUmysMltQwdMHqt
+          IPr0x/WIDWf/T8/B3pZrmBeKjbNd/y8uNUBgICyUKFiYzOUBFLQkrIrJn7JfhK3d
+          W5lOLdI+UeEH6J2qWmz1Tz0OlfgPX7IchOftyrsgb0kuFqf/aPI/Q32BCpk6NSJb
+          t91UdQzp8JDWLneBBg9ss+dBJXDxxoBBM39Z7NwpRkaQ1tCQenrCGyb7ngFHDxjW
+          ELI6osJer0QX9gp06FaaDvE=
+          -----END CERTIFICATE-----
+          CERT
+          for worker in gdd-d1-admin-staging gdd-d1-api-staging; do
+            code=$(curl --silent --show-error --max-time 45 --max-filesize 30000000 --output "$tmp/source/$worker.body" --write-out '%{http_code}' --header "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/$worker")
+            echo "$worker HTTP $code"
+            test "$code" = 200
+            test -s "$tmp/source/$worker.body"
+          done
+          tar -czf "$tmp/source.tar.gz" -C "$tmp/source" .
+          openssl cms -encrypt -binary -aes-256-gcm -in "$tmp/source.tar.gz" -outform DER -out "$RUNNER_TEMP/dxcd-encrypted/source.cms" "$tmp/recipient.pem"
+      - name: Upload encrypted source only
+        uses: actions/upload-artifact@v4
+        with:
+          name: dxcd-encrypted-worker-source
+          path: ${{ runner.temp }}/dxcd-encrypted/source.cms
+          retention-days: 1
+          if-no-files-found: error
