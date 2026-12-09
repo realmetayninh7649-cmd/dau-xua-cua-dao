@@ -50,7 +50,7 @@ function pagesFor(data){
  y=top+260;
  }block('Mã hồ sơ',data.id);block('Tên tư liệu / lô',data.title);block('Đơn vị đăng ký (tự khai)',data.unit||'Không ghi nhận / danh sách đính kèm');block('Thời điểm ghi nhận theo thiết bị',data.claimedDate);
  if(data.detail)block('Thông tin tư liệu',data.detail);
- section('01 / CHỨNG THỰC THỜI GIAN HỒ SƠ JSON');block('Nhà cung cấp dấu thời gian',data.provider);block('Thời gian chứng thực hồ sơ',data.tsaTime);block('Kết quả kiểm tra chữ ký hồ sơ',data.verification);if(data.certificatePin)block('SHA-256 ghim chứng thư TSA',data.certificatePin);block('SHA-256 hồ sơ JSON',data.manifestHash);
+ section('01 / CHỨNG THỰC THỜI GIAN HỒ SƠ JSON');block('Nhà cung cấp dấu thời gian',data.provider);block('Thời gian chứng thực hồ sơ',data.tsaTime);block('Kết quả kiểm tra chữ ký hồ sơ',data.verification);if(data.certificatePin)block('SHA-256 chứng thư / CA đã ghim',data.certificatePin);block('SHA-256 hồ sơ JSON',data.manifestHash);
  section('02 / DẤU VÂN TAY TƯ LIỆU');
  for(const row of data.rows){block(row.label,row.value);}
  if(data.responseHash)block('SHA-256 tệp phản hồi TSR',data.responseHash);

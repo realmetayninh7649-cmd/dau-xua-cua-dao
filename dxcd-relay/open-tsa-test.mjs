@@ -1,5 +1,6 @@
 // Diagnostic only: does not issue or store any user evidence.
 import {createHash,randomBytes,X509Certificate} from 'node:crypto';
+import {OPEN_PIN,verifyOpen} from './open-tsa-verify.mjs';
 import {mkdtemp,writeFile,rm,mkdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -22,7 +23,7 @@ export async function openTsaTest(){
   const root=new X509Certificate(a.data);
   if(!root.ca||!root.checkIssued(root)||!root.verify(root.publicKey))throw Error('ROOT_NOT_SELF_SIGNED_CA');
   const chain=b.data.toString('utf8');if(!/-----BEGIN CERTIFICATE-----/.test(chain))throw Error('CHAIN_NOT_PEM');
-  const rootFingerprint=root.fingerprint256;
+  const rootFingerprint=root.fingerprint256;if(rootFingerprint.replace(/:/g,'').toLowerCase()!==OPEN_PIN)throw Error('OPEN_CA_PIN_MISMATCH');
   const hash=createHash('sha256').update('DXCD Open TSA synthetic diagnostic v1.27\n').digest();
   const nonce=randomBytes(16);nonce[0]=(nonce[0]&127)||1;
   const q=Buffer.concat([Buffer.from('304b0201013031300d060960864801650304020105000420','hex'),hash,Buffer.from('0210','hex'),nonce,Buffer.from('0101ff','hex')]);
@@ -38,7 +39,8 @@ export async function openTsaTest(){
   if(/(?:^|\s)-CAstore\s/m.test(help.stdout+'\n'+help.stderr))opts.push('-CAstore',files.ca);
   const result=await exec('openssl',opts,{timeout:8000,maxBuffer:32768,env});
   if(!/Verification:\s*OK/.test(result.stdout))throw Error('VERIFY_NOT_OK');
-  return {ok:true,stage:'verified-against-downloaded-ca',rootFingerprint,rootSubject:root.subject.slice(0,400),rootValidTo:root.validTo,bytes:x.data.length,testedAt:new Date().toISOString(),productionEnabled:false};
+  stage='verify-production-path';await verifyOpen(x.data,hash.toString('hex'),q);await verifyOpen(x.data,hash.toString('hex'));
+  return {ok:true,stage:'verified-pinned-ca-query-and-digest',rootFingerprint,rootSubject:root.subject.slice(0,400),rootValidTo:root.validTo,bytes:x.data.length,testedAt:new Date().toISOString(),productionEnabled:false};
  }catch(e){
   const code=e?.cause?.code||e?.code||e?.name||'UNKNOWN';
   return {ok:false,stage:e.stage||stage,code:String(code).slice(0,64),http:Number.isInteger(e.http)?e.http:undefined,detail:String(e.stderr||e.message||'').replace(/[\x00-\x1f\x7f]/g,' ').replace(/\/tmp\/dxcd-opentsa-[A-Za-z0-9]+/g,'[temp]').slice(0,300),testedAt:new Date().toISOString(),productionEnabled:false};

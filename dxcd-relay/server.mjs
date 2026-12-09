@@ -35,7 +35,7 @@ const type=String(r.headers.get('content-type')||'').split(';')[0].toLowerCase()
 if(!r.ok){if(r.body)await r.body.cancel().catch(()=>{});return fail(r.status===429?429:502,'upstream','HTTP_ERROR',{upstreamStatus:r.status,elapsedMs:Date.now()-started});}
 if(type!=='application/timestamp-reply'){if(r.body)await r.body.cancel().catch(()=>{});return fail(502,'upstream','UNEXPECTED_CONTENT_TYPE',{upstreamStatus:r.status,contentType:type,elapsedMs:Date.now()-started});}
 const rd=r.body.getReader();let chunks=[],size=0;for(;;){const {done,value}=await rd.read();if(done)break;size+=value.length;if(size>131072){await rd.cancel();return fail(502,'upstream','RESPONSE_TOO_LARGE');}chunks.push(Buffer.from(value));}const reply=Buffer.concat(chunks);
-if(isOpen){try{await verifyOpen(reply,body.subarray(22,54).toString('hex'),body);}catch(e){return fail(422,'relay','OPEN_VERIFY_FAILED');}}
+if(isOpen){try{await verifyOpen(reply,body.subarray(24,56).toString('hex'),body);}catch(e){return fail(422,'relay','OPEN_VERIFY_FAILED');}}
 log('upstream_reply',{provider:isOpen?'Open TSA':'FreeTSA',upstreamStatus:r.status,bytes:size,elapsedMs:Date.now()-started});return send(200,reply,'application/timestamp-reply');
 }catch(e){if(!res.headersSent)return fail(502,'upstream_connection',safeCode(e),{elapsedMs:Date.now()-started});}finally{inflight--;}
 }catch(e){if(!res.headersSent)fail(500,'relay',safeCode(e));}

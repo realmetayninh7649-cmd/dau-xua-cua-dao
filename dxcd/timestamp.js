@@ -38,7 +38,7 @@ async function fetchTSA(url,x){const ctl=new AbortController(),timer=setTimeout(
  if(!res.ok||!String(res.headers.get('content-type')).toLowerCase().includes('application/timestamp-reply')){
   const e=Error('HTTP '+res.status+(res.status===429?' – giới hạn lượt yêu cầu; thử lại sau, không chuyển đường để né giới hạn':res.ok?' – không phải phản hồi RFC 3161':''));
   e.http=res.status;e.limited=res.status===429;e.temporary=[408,500,502,503,504].includes(res.status);
-  if(url.startsWith('https://dxcd-freetsa-relay.onrender.com/')&&String(res.headers.get('content-type')).includes('application/json'))try{const d=await res.json();if(['1.26','1.27','1.28'].includes(d.relayVersion)&&['relay','upstream','upstream_connection'].includes(d.stage)&&/^[A-Za-z0-9_]{1,64}$/.test(d.code)){e.message+=' · '+({relay:'Render',upstream:'FreeTSA',upstream_connection:'Render → FreeTSA'}[d.stage])+' · '+d.code+(Number.isInteger(d.upstreamStatus)?' (HTTP '+d.upstreamStatus+')':'');e.upstream=d.stage!=='relay';}}catch(_){}
+  if(url.startsWith('https://dxcd-freetsa-relay.onrender.com/')&&String(res.headers.get('content-type')).includes('application/json'))try{const d=await res.json();if(['1.26','1.27','1.28'].includes(d.relayVersion)&&['relay','upstream','upstream_connection'].includes(d.stage)&&/^[A-Za-z0-9_]{1,64}$/.test(d.code)){e.message+=' · '+({relay:'Render',upstream:url.endsWith('/open-timestamp')?'Open TSA':'FreeTSA',upstream_connection:url.endsWith('/open-timestamp')?'Render → Open TSA':'Render → FreeTSA'}[d.stage])+' · '+d.code+(Number.isInteger(d.upstreamStatus)?' (HTTP '+d.upstreamStatus+')':'');e.upstream=d.stage!=='relay';}}catch(_){}
   throw e;
  }
  const bytes=new Uint8Array(await res.arrayBuffer());if(bytes.length>131072)throw Error('Phản hồi quá lớn.');return bytes;
@@ -68,7 +68,7 @@ async function probe(notify=()=>{}){
  notify('Đang xin một dấu thử bằng dữ liệu mẫu, không dùng hồ sơ ảnh…');
  const response=await requestRaw(query(h,nonce),notify);
  notify('Đã nhận TSR thử; đang xác minh chữ ký…');
- return DXCDTSAVerifier.verify({manifest,nonce:hex(nonce),response:b64(response)});
+ return DXCDTSAVerifier.verify({provider:'FreeTSA',manifest,nonce:hex(nonce),response:b64(response)});
  })();
  probeRunning=work;try{return await work;}finally{probeRunning=null;}
 }
@@ -81,7 +81,7 @@ async function requestProvider(req,provider,notify=()=>{}){
 async function issueNewProof(x,notify=()=>{}){
  const req=un64(x.request),h=fromHex(x.manifestSHA256),n=fromHex(x.nonce);
  for(const provider of ['Open TSA','FreeTSA']){
-  let bytes;try{bytes=await requestProvider(req,provider,notify);}catch(e){if(provider==='Open TSA'&&(e.temporary||e.tsa||e.http===404)&&!e.limited){notify('Open TSA chưa sẵn sàng; chuyển FreeTSA…');continue;}throw e;}
+  let bytes;try{bytes=await requestProvider(req,provider,notify);}catch(e){if(provider==='Open TSA'&&(e.temporary||e.http===404)&&!e.limited){notify('Open TSA chưa sẵn sàng; chuyển FreeTSA…');continue;}throw e;}
   const proof={...x,provider,response:b64(bytes),claimedTime:inspect(bytes,h,n)};
   const v=await DXCDTSAVerifier.verify(proof);if(v.provider!==provider)throw Error('Sai nhà cung cấp');
   if(v.caPem){proof.caPem=v.caPem;proof.chainPem=v.chainPem;proof.certificatePin=v.certificatePin;}
