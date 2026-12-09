@@ -10,3 +10,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node --check gdd-text-links.js && node tests/smart-drive-viewer.cjs
+      - name: Check public site version without changing data
+        shell: bash
+        run: |
+          set -eu
+          for i in 1 2 3 4; do
+            if curl -fsSL --max-time 15 "https://dauxuacuadao.info.vn/?drive_check=$GITHUB_RUN_ID-$i" -o /tmp/dxcd-home.html && grep -Fq '20261209-smart-drive-01' /tmp/dxcd-home.html && curl -fsSL --max-time 15 'https://dauxuacuadao.info.vn/gdd-text-links.js?v=20261209-smart-drive-01' -o /tmp/dxcd-links.js && cmp -s /tmp/dxcd-links.js gdd-text-links.js; then
+              echo 'PUBLIC VERIFIED: deployed HTML references new version and JavaScript matches repository'
+              exit 0
+            fi
+            sleep 3
+          done
+          echo 'Public site version not verified'
+          exit 1
