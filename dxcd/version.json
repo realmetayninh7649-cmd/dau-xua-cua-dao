@@ -1,4 +1,5 @@
 {
-  "version": "1.29",
-  "release": "compact-provider-specific-evidence-pdf-preserve-previous"
+  "version": "1.30",
+  "release": "bulk-pdf-template-update-preserve-original-evidence",
+  "pdfTemplate": "1.29"
 }

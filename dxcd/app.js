@@ -198,30 +198,55 @@ $('open-tsa-health').onclick=async()=>{
 };
 $('tsa-health').onclick=async()=>{if(busy||DXCDCertificate.isIssuing())return;busy=true;const b=$('tsa-health'),s=$('tsa-health-status');b.disabled=true;s.hidden=false;try{const v=await DXCDTimestamp.probe(msg=>s.textContent=msg);s.textContent='CẤP DẤU THỬ THÀNH CÔNG · Chữ ký khớp chứng thư ghim · '+v.localTime+' (giờ Việt Nam).';}catch(e){s.textContent='CHƯA SẴN SÀNG: '+e.message;}finally{b.disabled=false;busy=false;}};
 $('bulk-stop').onclick=()=>{bulkStop=true;$('bulk-stop').disabled=true;$('bulk-status').textContent='Sẽ dừng sau hồ sơ đang xử lý. Các PDF đã lưu vẫn được giữ.';};
-$('bulk-issue').onclick=async()=>{
+$('bulk-issue').onclick=()=>runBulk(false);
+$('bulk-upgrade').onclick=()=>runBulk(true);
+async function runBulk(upgrade){
 if(busy||bulkRunning||vaultPanel?.isBusy()||DXCDCertificate.isIssuing())return;
-const state=$('bulk-status'),progress=$('bulk-progress'),results=$('bulk-results'),start=$('bulk-issue'),stop=$('bulk-stop');
+const state=$('bulk-status'),progress=$('bulk-progress'),results=$('bulk-results'),start=$('bulk-issue'),update=$('bulk-upgrade'),stop=$('bulk-stop');
 let rows;try{rows=activeRecords(read()).slice().sort((a,b)=>b.date.localeCompare(a.date));}catch(e){state.hidden=false;state.textContent=e.message;return;}
 if(!rows.length){state.hidden=false;state.textContent='Chưa có hồ sơ.';return;}
-bulkRunning=true;bulkStop=false;busy=true;start.disabled=true;stop.hidden=false;stop.disabled=false;state.hidden=false;progress.hidden=false;progress.max=rows.length;progress.value=0;results.replaceChildren();$('records').inert=true;
+if(upgrade&&!confirm('Cập nhật PDF đã cấp lên mẫu '+DXCDCertificate.templateVersion+' cho tất cả hồ sơ đang sử dụng? Giữ nguyên dấu JSON và PDF cũ. PDF mới nhận dấu tại thời điểm hiện tại. Hồ sơ chưa có PDF sẽ không được cấp trong chế độ này.'))return;
+bulkRunning=true;bulkStop=false;busy=true;start.disabled=true;update.disabled=true;stop.hidden=false;stop.disabled=false;state.hidden=false;progress.hidden=false;progress.max=rows.length;progress.value=0;results.replaceChildren();$('records').inert=true;
 const tools=[...$('registry').querySelectorAll('.registry-tools')];tools.forEach(x=>x.inert=true);
 const filters=[$('search'),$('record-filter'),$('record-sort')];filters.forEach(x=>x.disabled=true);
-const tally={verified:0,unverified:0,skip:0,error:0};let processed=0,networkFailures=0,preflightError='';
+const tally={verified:0,unverified:0,skip:0,noPDF:0,error:0};let processed=0,networkFailures=0,preflightError='';
 const report=(s)=>{const p=document.createElement('p');p.textContent=s;results.append(p);};
+const delay=()=>new Promise(r=>setTimeout(r,16000));
 try{
+ if(upgrade){
+ // Process Open TSA first so unavailable legacy FreeTSA cannot block Open TSA updates.
+ const rank=r=>DXCDTimestamp.get(r)?.provider==='Open TSA'?0:1;
+ rows.sort((a,b)=>rank(a)-rank(b)||b.date.localeCompare(a.date));
+ }else{
  let needsTSA=false;
  for(const r of rows){if(bulkStop)break;if(!(await DXCDCertificate.current(r))?.final){needsTSA=true;break;}}
  if(needsTSA&&!bulkStop){state.textContent='Kiểm tra cấp dấu thử trước khi xử lý hồ sơ…';try{await DXCDTimestamp.probeAny(msg=>{if(!bulkStop)state.textContent=msg;});}catch(e){preflightError=e.message;report('Chưa chạy hồ sơ nào: '+e.message);return;}}
- for(const r of rows){if(bulkStop)break;state.textContent='Hồ sơ '+(processed+1)+'/'+rows.length+': '+r.title;
-try{const x=await DXCDCertificate.issue(r,msg=>{if(!bulkStop)state.textContent=(processed+1)+'/'+rows.length+' · '+r.title+'\n'+msg;});tally[x.kind]++;networkFailures=0;
-if(x.kind!=='skip')report((x.kind==='verified'?'Đã cấp, chữ ký khớp chứng thư ghim: ':'Đã nhúng dấu, cần kiểm tra chữ ký: ')+r.title);
-}catch(e){tally.error++;report('Chưa hoàn tất: '+r.title+' — '+e.message);networkFailures=e.network?networkFailures+1:0;}
-processed++;progress.value=processed;
-if(networkFailures>=2){report('Tạm dừng do 2 lỗi kết nối liên tiếp. Bấm lại để tiếp tục các hồ sơ còn thiếu.');break;}
-if(processed<rows.length&&!bulkStop)await new Promise(r=>setTimeout(r,16000));}
-}catch(e){preflightError=e.message;report('Dừng kiểm tra: '+e.message);}finally{bulkRunning=false;busy=false;start.disabled=false;stop.hidden=true;$('records').inert=false;tools.forEach(x=>x.inert=false);filters.forEach(x=>x.disabled=false);state.textContent='Đã xử lý '+processed+'/'+rows.length+' hồ sơ.\nCấp mới, chữ ký khớp chứng thư ghim: '+tally.verified+' · Đã nhúng, chưa xác minh: '+tally.unverified+' · Bỏ qua PDF mẫu mới đã có dấu: '+tally.skip+' · Lỗi: '+tally.error+(processed<rows.length?' · Còn '+(rows.length-processed)+' hồ sơ chưa chạy.':'')+'\nPDF đã cấp được lưu trong kho thiết bị.'+(preflightError?'\nDừng trước khi cấp dấu: '+preflightError:'');render(false);}
-};
-const APP_VERSION='1.29';
+ }
+ for(const r of rows){
+ if(bulkStop)break;
+ state.textContent='Hồ sơ '+(processed+1)+'/'+rows.length+': '+r.title;
+ let attempted=false,halt=false;
+ try{
+ if(upgrade&&(await DXCDCertificate.latest(r))?.final){tally.skip++;}
+ else if(upgrade&&!(await DXCDCertificate.previous(r))?.final){tally.noPDF++;}
+ else{
+ attempted=true;
+ const x=await DXCDCertificate.issue(r,msg=>{if(!bulkStop)state.textContent=(processed+1)+'/'+rows.length+' · '+r.title+'\n'+msg;},upgrade);
+ tally[x.kind]++;networkFailures=0;
+ if(x.kind!=='skip')report((x.kind==='verified'?(upgrade?'Đã cập nhật PDF mẫu mới: ':'Đã cấp, chữ ký khớp chứng thư ghim: '):'Đã nhúng dấu, cần kiểm tra chữ ký: ')+r.title);
+ if(x.kind==='skip')attempted=false;
+ }
+ }catch(e){tally.error++;report('Chưa hoàn tất: '+r.title+' — '+e.message);networkFailures=e.network?networkFailures+1:0;halt=e.limited||/\bHTTP 429\b/.test(e.message);}
+ processed++;progress.value=processed;
+ if(halt||networkFailures>=2){report(halt?'Tạm dừng do giới hạn lượt yêu cầu. PDF cũ vẫn được giữ.':'Tạm dừng do 2 lỗi kết nối liên tiếp. Bấm lại để tiếp tục các hồ sơ còn thiếu.');break;}
+ if(attempted&&processed<rows.length&&!bulkStop)await delay();
+ }
+}catch(e){preflightError=e.message;report('Dừng kiểm tra: '+e.message);}finally{
+ bulkRunning=false;busy=false;start.disabled=false;update.disabled=false;stop.hidden=true;$('records').inert=false;tools.forEach(x=>x.inert=false);filters.forEach(x=>x.disabled=false);
+ state.textContent=(upgrade?'Cập nhật mẫu PDF '+DXCDCertificate.templateVersion:'Cấp dấu hồ sơ')+'\nĐã xử lý '+processed+'/'+rows.length+' hồ sơ.\n'+(upgrade?'Đã cập nhật PDF: ':'Cấp mới, chữ ký khớp chứng thư ghim: ')+tally.verified+' · Đã nhúng, chưa xác minh: '+tally.unverified+' · '+(upgrade?'Đã có mẫu mới, bỏ qua: ':'Đã có PDF, bỏ qua: ')+tally.skip+(upgrade?' · Chưa có PDF cũ, bỏ qua: '+tally.noPDF:'')+' · Lỗi: '+tally.error+(processed<rows.length?' · Còn '+(rows.length-processed)+' hồ sơ chưa chạy.':'')+'\nPDF đã cấp được lưu trong kho thiết bị. PDF cũ được giữ nguyên.'+(preflightError?'\nDừng trước khi cấp dấu: '+preflightError:'');render(false);
+}
+}
+const APP_VERSION='1.30';
 let refreshing=false;
 let swRegistration=null;
 function refreshStatus(message,error=false){const el=$('refresh-status');el.textContent=message;el.hidden=!message;el.classList.toggle('error',error);}

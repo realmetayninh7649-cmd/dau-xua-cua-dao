@@ -82,7 +82,8 @@ async function build(r,stamp=false){
  const data={id:'DXCD-'+r.id,title:r.title,unit:r.unit,claimedDate:formatDate(r.date),detail,provider,tsaTime,verification,manifestHash,rows,responseHash,reportDate:formatDate(new Date()),pdfStamp:stamp,verifiedManifest,certificatePin,batch:!!r.batchManifest};
  const raw=pdf(pagesFor(data),attach,stamp);const bytes=stamp?DXCDPDFStamp.prepare(raw):raw;return new File([bytes],'DXCD-'+String(r.id).replace(/[^a-zA-Z0-9-]/g,'')+'-phieu-doi-chung.pdf',{type:'application/pdf'});
 }
-const issuing=new Set();const currentKey=r=>'DXCD-'+r.id+'-v29';
+const issuing=new Set();const TEMPLATE_VERSION='1.29',currentKey=r=>'DXCD-'+r.id+'-v'+TEMPLATE_VERSION.replace(/\./g,'');
+async function latest(r){return DXCDPDFStamp.store(currentKey(r));}
 async function current(r){const n=await DXCDPDFStamp.store(currentKey(r));if(n?.final)return n;for(const suffix of ['-v28','-v23']){const old=await DXCDPDFStamp.store('DXCD-'+r.id+suffix);if(old?.final)return old;}return n;}
 async function previous(r){for(const suffix of ['-v28','-v23','-v22','-v21','']){const old=await DXCDPDFStamp.store('DXCD-'+r.id+suffix);if(old?.final)return old;}return null;}
 async function issue(r,notify=()=>{},newCopy=false){if(root.DXCDRecordArchived?.(r.id))throw Error('Hồ sơ đã ngưng sử dụng.');
@@ -92,6 +93,7 @@ issuing.add(key);
 try{
 let saved=newCopy?await DXCDPDFStamp.store(key):await current(r);
 if(saved?.final){await DXCDPDFStamp.verify(new Uint8Array(saved.final));return {kind:'skip',final:new Uint8Array(saved.final),draft:saved.draft?new Uint8Array(saved.draft):null};}
+const existingProof=DXCDTimestamp.get(r);if(newCopy&&(await previous(r))?.final&&(!existingProof?.response||existingProof.manifest!==DXCDTimestamp.manifest(r)))throw Error('Thiếu dấu JSON ban đầu tương ứng. Giữ PDF cũ; không tự tạo dấu JSON khác.');
 const v=await DXCDTimestamp.ensureVerified(r,notify),provider=v.provider;if(!['Open TSA','FreeTSA'].includes(provider))throw Error('Chưa xác định TSA');
 let draft=saved?.draft&&saved.provider===provider?new Uint8Array(saved.draft):null;
 if(!draft){notify('Đang lập phiếu PDF từ hồ sơ đã kiểm chứng…');draft=new Uint8Array(await (await build(r,true)).arrayBuffer());await DXCDPDFStamp.store(key,{draft,provider});}
@@ -129,5 +131,5 @@ const history=document.createElement('details'),historyTitle=document.createElem
 for(const [suffix,label] of [['-v28','v1.28'],['-v23','v1.23'],['-v22','v1.22'],['-v21','v1.21'],['','Trước v1.21']])DXCDPDFStamp.store('DXCD-'+r.id+suffix).then(old=>{if(!old?.final&&!old?.draft)return;history.hidden=false;const bt=make('Lưu PDF '+label,()=>saveFile(file(old.final||old.draft,reportName+'-LICH-SU-'+label.replace(/[^0-9.]/g,'')+(old.final?'':'-CHO-DAU')+'.pdf')));history.append(bt);if(!final&&!draft&&old.final)status('Có PDF mẫu cũ; chứng cứ cũ vẫn được giữ.');}).catch(()=>{});
 box.append(p);el.append(box);show();current(r).then(x=>{if(!draft&&x?.draft){draft=new Uint8Array(x.draft);if(x.final){final=new Uint8Array(x.final);status('PDF đã lưu có token TSA; kiểm tra lại qua QR.');}else status('Có PDF đang chờ dấu; có thể thử lại hoặc nhập TSR.');show();}}).catch(()=>{});
 }
-root.DXCDCertificate={mount,build,pdf,issue,current,previous,isIssuing:()=>issuing.size>0};
+root.DXCDCertificate={mount,build,pdf,issue,current,previous,latest,templateVersion:TEMPLATE_VERSION,isIssuing:()=>issuing.size>0};
 })(typeof window==='undefined'?globalThis:window);
