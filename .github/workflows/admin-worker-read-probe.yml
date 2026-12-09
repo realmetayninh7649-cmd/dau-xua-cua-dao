@@ -147,11 +147,11 @@ jobs:
           function localId(item){return item.localId||(item.localId=crypto.randomUUID())}
           function checkpoint(){
            if(!context||!workCurrent||context.kind!==workCurrent.kind||(context.id||null)!==(workCurrent.id||null))return Promise.resolve(false);
-           if(!queue.length&&!documents.length&&!downloadChanges.size)return Promise.resolve(true);
+           // Even an empty queue is checkpointed, to remove a previously selected file.
            workKeepPhotoDraft();const token=workDraftToken;if(!token)return Promise.resolve(false);
            const target={kind:context.kind,id:context.id||null};
            const jobs=[...queue.map(item=>({item,type:'photo'})),...documents.map(item=>({item,type:'document'}))].map(({item,type})=>({
-            file:item.file,localId:localId(item),type,caption:item.caption||'',assetId:item.assetId||null,previewReady:!!item.previewReady,published:!!item.published,done:!!item.done,allowDownload:!!item.allowDownload,transfer:item.transfer?JSON.parse(JSON.stringify(item.transfer)):null
+            file:item.file,fileName:item.file.name,fileSize:item.file.size,mime:item.file.type,lastModified:item.file.lastModified,localId:localId(item),type,caption:item.caption||'',assetId:item.assetId||null,previewReady:!!item.previewReady,published:!!item.published,done:!!item.done,allowDownload:!!item.allowDownload,transfer:item.transfer?JSON.parse(JSON.stringify(item.transfer)):null
            }));
            const permissions=[...downloadChanges];const key=recoveryKey(token);
            const task=checkpointTail.then(async()=>{
@@ -198,8 +198,9 @@ jobs:
            if(Date.now()-saved.at>86400000){await forgetCheckpoint(token);return {count:0,missing:0}}
            let count=0,missing=Number(saved.missing)||0;
            for(const entry of saved.entries||[]){
-            const file=await workCoverDisk('get',recoveryFileKey(token,entry.localId));
-            if(!(file instanceof File)){missing++;continue}
+            let file=await workCoverDisk('get',recoveryFileKey(token,entry.localId));
+            if(!(file instanceof Blob)||file.size!==entry.fileSize){missing++;continue}
+            if(!(file instanceof File))file=new File([file],entry.fileName,{type:entry.mime,lastModified:entry.lastModified});
             if(entry.type==='photo'&&!imageError(file,context.kind)){
              queue.push({...entry,file,done:false,error:'',previewUrl:URL.createObjectURL(file)});count++;
             }else if(entry.type==='document'&&/\\.(pdf|doc|docx)$/i.test(file.name)&&file.size>0&&file.size<=documentLimit){
@@ -272,7 +273,7 @@ jobs:
           assert(a.includes('holdUploadScreen()')&&a.includes('restoreCheckpoint(workDraftToken)'));
           assert(p.includes('parts.length;i<count')&&p.includes('photo.transfer=null;await checkpoint()'));
           const n=a.slice(a.indexOf('function uploadWait('),a.indexOf('async function managedRequest('));
-          let calls=0,mode='retry';const ctx={navigator:{onLine:true},document:{visibilityState:'visible'},window:{},setTimeout:f=>{queueMicrotask(f);return 0},clearTimeout(){},fetch:async()=>{calls++;if(calls===1)throw new TypeError('simulated interruption');return {status:200}}};
+          let calls=0,mode='retry';const ctx={TypeError,navigator:{onLine:true},document:{visibilityState:'visible'},window:{},setTimeout:f=>{queueMicrotask(f);return 0},clearTimeout(){},fetch:async()=>{calls++;if(calls===1)throw new TypeError('simulated interruption');return {status:200}}};
           vm.createContext(ctx);vm.runInContext(n,ctx);
           (async()=>{assert.equal((await vm.runInContext("uploadFetch('/test',{},true)",ctx)).status,200);assert.equal(calls,2);calls=0;await assert.rejects(vm.runInContext("uploadFetch('/test',{},false)",ctx));assert.equal(calls,1);console.log('Both embedded scripts parse; safe retry/non-idempotent no-retry tests passed');})().catch(e=>{console.error(e);process.exit(1)});
           JS
