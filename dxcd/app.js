@@ -221,7 +221,7 @@ if(networkFailures>=2){report('Tạm dừng do 2 lỗi kết nối liên tiếp.
 if(processed<rows.length&&!bulkStop)await new Promise(r=>setTimeout(r,16000));}
 }catch(e){preflightError=e.message;report('Dừng kiểm tra: '+e.message);}finally{bulkRunning=false;busy=false;start.disabled=false;stop.hidden=true;$('records').inert=false;tools.forEach(x=>x.inert=false);filters.forEach(x=>x.disabled=false);state.textContent='Đã xử lý '+processed+'/'+rows.length+' hồ sơ.\nCấp mới, chữ ký khớp chứng thư ghim: '+tally.verified+' · Đã nhúng, chưa xác minh: '+tally.unverified+' · Bỏ qua PDF mẫu mới đã có dấu: '+tally.skip+' · Lỗi: '+tally.error+(processed<rows.length?' · Còn '+(rows.length-processed)+' hồ sơ chưa chạy.':'')+'\nPDF đã cấp được lưu trong kho thiết bị.'+(preflightError?'\nDừng trước khi cấp dấu: '+preflightError:'');render(false);}
 };
-const APP_VERSION='1.28';
+const APP_VERSION='1.29';
 let refreshing=false;
 let swRegistration=null;
 function refreshStatus(message,error=false){const el=$('refresh-status');el.textContent=message;el.hidden=!message;el.classList.toggle('error',error);}
