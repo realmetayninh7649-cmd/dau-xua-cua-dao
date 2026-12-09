@@ -1,0 +1,12 @@
+name: SMART DRIVE VIEWER checks
+on:
+  push:
+    branches: [ops/smart-drive-viewer-20261209]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --check gdd-text-links.js && node tests/smart-drive-viewer.cjs
