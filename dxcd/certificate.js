@@ -100,8 +100,7 @@ if(!draft){notify('Đang lập phiếu PDF từ hồ sơ đã kiểm chứng…'
 const nonce=crypto.getRandomValues(new Uint8Array(16));nonce[0]=(nonce[0]&127)||1;
 const query=DXCDTimestamp.query(await DXCDPDFStamp.hash(DXCDPDFStamp.split(draft).range),nonce);
 notify('Bước 2/2: cấp dấu trực tiếp cho PDF');let tsr=await DXCDTimestamp.requestProvider(query,provider,msg=>notify('Bước 2/2 · '+msg));
-const result=await DXCDPDFStamp.bind(draft,tsr,nonce,provider);
-const verified=await DXCDPDFStamp.verify(result.bytes,provider);if(verified.provider!==provider)throw Error('Nhà cung cấp dấu PDF không khớp hồ sơ');
+const result=await DXCDPDFStamp.bindVerified(draft,tsr,nonce,provider),verified=result.verified;
 saved=await DXCDPDFStamp.store(key);if(saved?.final)return {kind:'skip',final:new Uint8Array(saved.final),draft:saved.draft?new Uint8Array(saved.draft):null};
 await DXCDPDFStamp.store(key,{draft,final:result.bytes,tsr,provider});
 document.dispatchEvent(new CustomEvent('dxcd-proof-updated',{detail:{id:r.id}}));

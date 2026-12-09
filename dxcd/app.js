@@ -211,7 +211,7 @@ const tools=[...$('registry').querySelectorAll('.registry-tools')];tools.forEach
 const filters=[$('search'),$('record-filter'),$('record-sort')];filters.forEach(x=>x.disabled=true);
 const tally={verified:0,unverified:0,skip:0,noPDF:0,error:0};let processed=0,networkFailures=0,preflightError='';
 const report=(s)=>{const p=document.createElement('p');p.textContent=s;results.append(p);};
-const delay=()=>new Promise(r=>setTimeout(r,16000));
+// Relay requests are paced centrally by DXCDTimestamp.relayRun; no fixed per-record sleep.
 try{
  if(upgrade){
  // Process Open TSA first so unavailable legacy FreeTSA cannot block Open TSA updates.
@@ -227,7 +227,7 @@ try{
  state.textContent='Hồ sơ '+(processed+1)+'/'+rows.length+': '+r.title;
  let attempted=false,halt=false;
  try{
- if(upgrade&&(await DXCDCertificate.latest(r))?.final){tally.skip++;}
+ if((upgrade?await DXCDCertificate.latest(r):await DXCDCertificate.current(r))?.final){tally.skip++;}
  else if(upgrade&&!(await DXCDCertificate.previous(r))?.final){tally.noPDF++;}
  else{
  attempted=true;
@@ -239,14 +239,14 @@ try{
  }catch(e){tally.error++;report('Chưa hoàn tất: '+r.title+' — '+e.message);networkFailures=e.network?networkFailures+1:0;halt=e.limited||/\bHTTP 429\b/.test(e.message);}
  processed++;progress.value=processed;
  if(halt||networkFailures>=2){report(halt?'Tạm dừng do giới hạn lượt yêu cầu. PDF cũ vẫn được giữ.':'Tạm dừng do 2 lỗi kết nối liên tiếp. Bấm lại để tiếp tục các hồ sơ còn thiếu.');break;}
- if(attempted&&processed<rows.length&&!bulkStop)await delay();
+ if(processed<rows.length&&!bulkStop)await new Promise(r=>setTimeout(r,0));
  }
 }catch(e){preflightError=e.message;report('Dừng kiểm tra: '+e.message);}finally{
  bulkRunning=false;busy=false;start.disabled=false;update.disabled=false;stop.hidden=true;$('records').inert=false;tools.forEach(x=>x.inert=false);filters.forEach(x=>x.disabled=false);
  state.textContent=(upgrade?'Cập nhật mẫu PDF '+DXCDCertificate.templateVersion:'Cấp dấu hồ sơ')+'\nĐã xử lý '+processed+'/'+rows.length+' hồ sơ.\n'+(upgrade?'Đã cập nhật PDF: ':'Cấp mới, chữ ký khớp chứng thư ghim: ')+tally.verified+' · Đã nhúng, chưa xác minh: '+tally.unverified+' · '+(upgrade?'Đã có mẫu mới, bỏ qua: ':'Đã có PDF, bỏ qua: ')+tally.skip+(upgrade?' · Chưa có PDF cũ, bỏ qua: '+tally.noPDF:'')+' · Lỗi: '+tally.error+(processed<rows.length?' · Còn '+(rows.length-processed)+' hồ sơ chưa chạy.':'')+'\nPDF đã cấp được lưu trong kho thiết bị. PDF cũ được giữ nguyên.'+(preflightError?'\nDừng trước khi cấp dấu: '+preflightError:'');render(false);
 }
 }
-const APP_VERSION='1.30';
+const APP_VERSION='1.31';
 let refreshing=false;
 let swRegistration=null;
 function refreshStatus(message,error=false){const el=$('refresh-status');el.textContent=message;el.hidden=!message;el.classList.toggle('error',error);}

@@ -33,7 +33,22 @@ function get(r){return getAll()[r.id]||null;}
 function put(r,p){const a=getAll();a[r.id]=p;localStorage.setItem(CACHE,JSON.stringify(a));}
 function file(data,name,type='application/octet-stream'){const b=new Blob([data],{type});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
 const RENDER_RELAY='https://dxcd-freetsa-relay.onrender.com/timestamp';
-async function fetchTSA(url,x){const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),url.startsWith('https://dxcd-freetsa-relay.onrender.com/')?90000:15000);try{
+// Shared, conservative per-page pacing for relay calls. Server-side limits remain authoritative.
+const relayStarts=[];let relayQueue=Promise.resolve();
+function relayRun(work){
+ const run=relayQueue.then(async()=>{
+  for(;;){
+   const now=performance.now();while(relayStarts.length&&now-relayStarts[0]>=61000)relayStarts.shift();
+   const last=relayStarts[relayStarts.length-1],wait=Math.max(0,last===undefined?0:last+1000-now,relayStarts.length>=16?relayStarts[0]+61000-now:0);
+   if(wait<=0){relayStarts.push(now);break;}
+   await new Promise(r=>setTimeout(r,Math.ceil(wait)));
+  }
+  return work();
+ });
+ relayQueue=run.catch(()=>{});return run;
+}
+async function fetchTSA(url,x){return url.startsWith('https://dxcd-freetsa-relay.onrender.com/')?relayRun(()=>fetchTSANow(url,x)):fetchTSANow(url,x);}
+async function fetchTSANow(url,x){const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),url.startsWith('https://dxcd-freetsa-relay.onrender.com/')?90000:15000);try{
  const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/timestamp-query',},body:un64(x.request),signal:ctl.signal});
  if(!res.ok||!String(res.headers.get('content-type')).toLowerCase().includes('application/timestamp-reply')){
   const e=Error('HTTP '+res.status+(res.status===429?' – giới hạn lượt yêu cầu; thử lại sau, không chuyển đường để né giới hạn':res.ok?' – không phải phản hồi RFC 3161':''));
@@ -117,5 +132,5 @@ const {proof,v:verified}=await issueNewProof(x,msg=>notify('Bước 1/2 · '+msg
 const current=get(r);if(current?.response){if(current.manifest!==m)throw Error('Hồ sơ đã thay đổi.');return DXCDTSAVerifier.verify(current);}
 put(r,proof);return verified;
 }
-root.DXCDTimestamp={mount,manifest,query,inspect,getAll,get,file,requestRaw,requestProvider,ensureVerified,probe,probeAny};
+root.DXCDTimestamp={mount,manifest,query,inspect,getAll,get,file,requestRaw,requestProvider,ensureVerified,probe,probeAny,relayRun};
 })(typeof window==='undefined'?globalThis:window);
