@@ -1,6 +1,6 @@
 // Diagnostic only: does not issue or store any user evidence.
 import {createHash,randomBytes,X509Certificate} from 'node:crypto';
-import {mkdtemp,writeFile,rm} from 'node:fs/promises';
+import {mkdtemp,writeFile,rm,mkdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {execFile} from 'node:child_process';
@@ -31,7 +31,12 @@ export async function openTsaTest(){
   stage='verify-signature-chain';dir=await mkdtemp(join(tmpdir(),'dxcd-opentsa-'));
   const files={ca:join(dir,'root.pem'),chain:join(dir,'chain.pem'),q:join(dir,'sample.tsq'),r:join(dir,'sample.tsr')};
   await Promise.all([writeFile(files.ca,root.toString(),{mode:0o600}),writeFile(files.chain,chain,{mode:0o600}),writeFile(files.q,q,{mode:0o600}),writeFile(files.r,x.data,{mode:0o600})]);
-  const result=await exec('openssl',['ts','-verify','-in',files.r,'-queryfile',files.q,'-CAfile',files.ca,'-no-CApath','-no-CAstore','-untrusted',files.chain],{timeout:8000,maxBuffer:32768});
+  const emptyCA=join(dir,'empty-ca');await mkdir(emptyCA,{mode:0o700});
+  const env={...process.env,SSL_CERT_FILE:files.ca,SSL_CERT_DIR:emptyCA};
+  const help=await exec('openssl',['ts','-help'],{timeout:4000,maxBuffer:32768,env});
+  const opts=['ts','-verify','-in',files.r,'-queryfile',files.q,'-CAfile',files.ca,'-CApath',emptyCA,'-untrusted',files.chain];
+  if(/(?:^|\s)-CAstore\s/m.test(help.stdout+'\n'+help.stderr))opts.push('-CAstore',files.ca);
+  const result=await exec('openssl',opts,{timeout:8000,maxBuffer:32768,env});
   if(!/Verification:\s*OK/.test(result.stdout))throw Error('VERIFY_NOT_OK');
   return {ok:true,stage:'verified-against-downloaded-ca',rootFingerprint,rootSubject:root.subject.slice(0,400),rootValidTo:root.validTo,bytes:x.data.length,testedAt:new Date().toISOString(),productionEnabled:false};
  }catch(e){
