@@ -12,7 +12,7 @@ jobs:
     steps:
       - name: Check existing scoped access without exposing content
         env:
-          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_WORKER_READ_TOKEN }}
           CF_ACCOUNT: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         shell: bash
         run: |
