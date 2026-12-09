@@ -1,4 +1,4 @@
-name: Deploy guarded album upload optimization
+name: Validate upload continuity without deployment
 on:
   push:
     branches: [ops/admin-worker-read-probe-20261209]
@@ -11,13 +11,13 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 7
+    timeout-minutes: 8
     env:
       CF_READ: ${{ secrets.CLOUDFLARE_WORKER_READ_TOKEN }}
       CF_EDIT: ${{ secrets.CLOUDFLARE_WORKER_EDIT_TOKEN }}
       CF_ACCOUNT: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
     steps:
-      - name: Guarded content-only update and readback
+      - name: Verify and deploy only reviewed Worker content
         shell: bash
         run: |
           set -eu
@@ -34,81 +34,247 @@ jobs:
           }
           read_script old.body
           cat > patch.py <<'PY'
-          import hashlib, json, pathlib, sys
+          import hashlib, pathlib, sys
           from email import policy
           from email.parser import BytesParser
-          def parts(path):
+          def unpack(path):
               b=pathlib.Path(path).read_bytes()
+              if not b.startswith(b'--'): raise SystemExit('Unexpected source format')
               boundary=b.splitlines()[0][2:]
-              if not b.startswith(b'--') or len(boundary)>100: raise SystemExit('Unexpected response format')
+              if len(boundary)>100: raise SystemExit('Unexpected boundary')
               m=BytesParser(policy=policy.default).parsebytes(b'Content-Type: multipart/form-data; boundary="'+boundary+b'"\r\nMIME-Version: 1.0\r\n\r\n'+b)
               p={x.get_param('name',header='content-disposition'):x.get_payload(decode=True) for x in m.iter_parts()}
               if set(p)-{'worker.js','worker.js.map'} or 'worker.js' not in p: raise SystemExit('Unexpected modules')
               return p['worker.js']
-          def sha(x): return hashlib.sha256(x).hexdigest()
-          old='a27e5c2959dbb060455ba3a503dc033e5ec46a283eb7dc67bf4249322c2c9542'
-          new='36e79017dd34f034bb201f125a7d6c6500c50d717a11b778f9219d8803106005'
-          src=parts(sys.argv[1])
+          def sha(b): return hashlib.sha256(b).hexdigest()
+          raw=unpack(sys.argv[1])
           if sys.argv[2]=='verify':
-              if sha(src)!=new: raise SystemExit('Readback mismatch')
-              print('Readback SHA-256 matches tested candidate')
+              assert sha(raw)==sha(pathlib.Path('candidate.mjs').read_bytes()), 'Readback mismatch'
+              print('Verified live content matches tested candidate')
               sys.exit(0)
-          if sha(src)!=old: raise SystemExit('Live source changed; refusing update')
-          x=src.decode().splitlines(keepends=True)
-          # Exact-source guarded patch. Retain existing application routes and payloads
-          # by copying unchanged lines from the live script rather than publishing them.
-          a=""" const jobs=queue.map((photo,index)=>({photo,index})).filter(x=>!x.photo.done);
-           let ahead=null;
-           const progress=(job,message)=>{if(context!==activeContext)return;const text='Ảnh '+(job.index+1)+'/'+queue.length+': '+message;status(text);notify(text)};
-           // One private-original upload ahead, while current preview and ordered D1 link run.
-           // Decode only one image at a time. No concurrent D1 album insertion.
-           function prime(job){
-            if(!job||job.photo.assetId||context!==activeContext)return null;
-            const photo=job.photo;
-            const promise=archiveOriginal(photo.file,()=>{}).then(assetId=>{photo.assetId=assetId;return {ok:true}},error=>({ok:false,error}));
-            return {job,promise};
+          assert sha(raw)=='36e79017dd34f034bb201f125a7d6c6500c50d717a11b778f9219d8803106005', 'Live source changed; no deployment'
+          s=raw.decode()
+          def rep(a,b):
+              global s
+              assert s.count(a)==1, 'Unexpected anchor: '+a[:100]+' count='+str(s.count(a))
+              s=s.replace(a,b,1)
+          
+          # Same-tab foreground recovery; do not pretend that iOS guarantees background execution.
+          rep("async function managedRequest(path,{method='GET',data=null,type='application/json'}={}){", """let uploadScreenCount=0,uploadWake=null,uploadWakePending=false;
+          async function refreshUploadScreen(){
+           if(!uploadScreenCount||document.visibilityState!=='visible'||!navigator.wakeLock||uploadWake||uploadWakePending)return;
+           uploadWakePending=true;
+           try{const lock=await navigator.wakeLock.request('screen');if(!uploadScreenCount||document.visibilityState!=='visible'){await lock.release();return}
+           uploadWake=lock;lock.addEventListener('release',()=>{if(uploadWake===lock)uploadWake=null});}
+           catch{}finally{uploadWakePending=false}
+          }
+          function holdUploadScreen(){
+           uploadScreenCount++;void refreshUploadScreen();let released=false;
+           return ()=>{if(released)return;released=true;uploadScreenCount=Math.max(0,uploadScreenCount-1);if(!uploadScreenCount&&uploadWake){const lock=uploadWake;uploadWake=null;void lock.release().catch(()=>{})}};
+          }
+          document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void refreshUploadScreen()});
+          function uploadWait(requireVisible=false){
+           const ready=()=>navigator.onLine!==false&&(!requireVisible||document.visibilityState==='visible');
+           if(ready())return Promise.resolve();
+           return new Promise((resolve,reject)=>{
+            let timer;
+            const finish=error=>{clearTimeout(timer);window.removeEventListener('online',check);document.removeEventListener('visibilitychange',check);error?reject(error):resolve()};
+            const check=()=>{if(ready())finish()};
+            window.addEventListener('online',check);document.addEventListener('visibilitychange',check);
+            timer=setTimeout(()=>finish(Error('Chưa kết nối lại. Tiến trình đã xác nhận được giữ; mở trang và thử tiếp.')),120000);check();
+           });
+          }
+          async function uploadFetch(url,options,safe=false){
+           await uploadWait(false);
+           for(let attempt=0;;attempt++){
+            let response;
+            try{response=await fetch(url,options)}
+            catch(e){
+             if(!safe||attempt>=2||!(e instanceof TypeError))throw e;
+             await uploadWait(true);await new Promise(r=>setTimeout(r,600*(attempt+1)));continue;
+            }
+            if(!safe||attempt>=2||![502,503,504].includes(response.status))return response;
+            try{await response.body?.cancel()}catch{}
+            await uploadWait(true);await new Promise(r=>setTimeout(r,600*(attempt+1)));
            }
-          """
-          b="""    if(ahead?.job===job){progress(job,'Đang hoàn tất bản gốc đã tải trước…');const result=await ahead.promise;ahead=null;if(!result.ok)throw result.error;}
-              if(!photo.assetId)photo.assetId=await archiveOriginal(photo.file,message=>progress(job,message));
-              if(context!==activeContext)return;
-              ahead=prime(jobs[n+1]);
-          """
-          # Compose exact reviewed candidate using unchanged original request expressions.
-          pub=x[6005].rstrip('\n')+x[6006].strip()+'\n'
-          check=x[6007].rstrip('\n')+x[6008].lstrip()
-          attach=x[6013].rstrip('\n')+x[6014].strip()+'\n'
-          attach_check=x[6015].rstrip('\n')+x[6016].lstrip()
-          y=(''.join(x[:5993])+a+x[5994]+'  for(let n=0;n<jobs.length;n++){\n'+x[5996]+'   const job=jobs[n],photo=job.photo;\n'+x[5999]+b+x[6001]+
-             "      if(!photo.previewReady){progress(job,'Tạo bản xem nhẹ…');await uploadPreview(photo,kind);photo.previewReady=true;}\n"+
-             x[6004].replace('progress(','progress(job,')+pub+check+''.join(x[6009:6012])+
-             x[6012].replace('progress(','progress(job,')+attach+attach_check+x[6017].replace('doneCount++;','')+
-             ''.join(x[6018:6020])+''.join(x[6020:6022]).replace('(i+1)','(job.index+1)')+''.join(x[6022:6025])+
-             x[6025].rstrip('\n')+x[6026].lstrip()+x[6027]+
-             " }finally{\n  if(ahead)await ahead.promise;\n  if(context===activeContext){busy=false;render()}\n }\n"+
-             ''.join(x[6029:])).replace('//# sourceMappingURL=worker.js.map\n','')
-          if sha(y.encode())!=new: raise SystemExit('Candidate checksum mismatch; no deployment')
-          pathlib.Path(sys.argv[2]).write_bytes(y.encode())
-          print('Exact source guard and candidate SHA-256 passed')
+          }
+          async function managedRequest(path,{method='GET',data=null,type='application/json'}={}){""")
+          rep(""" const r=await fetch(managedBase+path,{method,body:data,headers:h,
+            credentials:'same-origin',cache:'no-store'});
+           const json=await r.json().catch(()=>({error:'invalid_response'}));
+           if(!r.ok)throw Error(json.error||('HTTP '+r.status));""",""" const parts=path.startsWith('/v1/uploads/part?');
+           const variant=path.startsWith('/v1/assets/')&&['preview','download'].includes(path.split('/').pop());
+           const page=path.startsWith('/v1/assets/')&&path.includes('/page/');
+           const safe=method==='GET'||(method==='PUT'&&(parts||variant||page));
+           const r=await uploadFetch(managedBase+path,{method,body:data,headers:h,
+            credentials:'same-origin',cache:'no-store'},safe);
+           const json=await r.json().catch(()=>({error:'invalid_response'}));
+           if(!r.ok){const e=Error(json.error||('HTTP '+r.status));e.http=r.status;throw e;}""")
+          rep(""" const response=await fetch(path,{method,credentials:'same-origin',cache:'no-store',
+             headers:{'Content-Type':'application/json','Accept':'application/json'},
+             body:JSON.stringify(payload)});""",""" const seg=path.split('/');
+           const safe=method==='POST'&&seg.length===8&&seg[1]==='api'&&seg[2]==='v1'&&seg[3]==='admin'&&seg[4]==='work'&&['photos','attachments'].includes(seg[7])&&typeof payload?.asset_id==='string'&&!payload.action;
+           const response=await uploadFetch(path,{method,credentials:'same-origin',cache:'no-store',
+             headers:{'Content-Type':'application/json','Accept':'application/json'},
+             body:JSON.stringify(payload)},safe);""")
+          # Common publish/save path includes covers, album, attachments and audio.
+          rep(" workBusy=true;for(const el of inputs)el.disabled=true;\n let completed=false;"," workBusy=true;for(const el of inputs)el.disabled=true;\n const releaseScreen=holdUploadScreen();\n let completed=false;")
+          rep("  workBusy=false;for(const [el,was] of disabled)if(el.isConnected)el.disabled=was;\n  window.GDDPhotoAlbum?.refresh();","  releaseScreen();workBusy=false;for(const [el,was] of disabled)if(el.isConnected)el.disabled=was;\n  window.GDDPhotoAlbum?.refresh();")
+          rep(" button.disabled=true;managedFile=null;managedAsset=null;managedPreviewReady=false;managedPdfPageCount=0;"," button.disabled=true;const releaseScreen=holdUploadScreen();managedFile=null;managedAsset=null;managedPreviewReady=false;managedPdfPageCount=0;")
+          rep(" finally{button.disabled=false}\n}\nasync function managedImageBlob"," finally{releaseScreen();button.disabled=false}\n}\nasync function managedImageBlob")
+          # Expand current cover recovery to remember completed multipart parts.
+          rep("published:!!item.published,linked:!!item.linked});","published:!!item.published,linked:!!item.linked,transfer:item.transfer||null});")
+          rep(" if(token)void workCoverDisk('delete',token);"," if(token){void workCoverDisk('delete',token);void window.GDDPhotoAlbum?.forgetCheckpoint(token)}")
+          rep(" await workLoadExtraCovers();adminMarkKind();workUpdateIdentity();workKeepPhotoDraft();"," const albumRecovered=await window.GDDPhotoAlbum?.restoreCheckpoint(workDraftToken);\n await workLoadExtraCovers();adminMarkKind();workUpdateIdentity();workKeepPhotoDraft();")
+          # Retain existing message and append precise restoration result, never auto-publish on reload.
+          rep("async function workLoadExtraCovers(){","async function workLoadExtraCovers(){") # marker guard
+          a=s.index(" const albumRecovered=await")
+          b=s.index("\n}",a)
+          old=s[a:b]
+          assert old.count("workStatus(")==1
+          s=s[:a]+old+"\n if(albumRecovered?.count||albumRecovered?.missing)workStatus('Đã khôi phục '+(albumRecovered.count||0)+' ảnh/tài liệu từ hàng đợi. '+(albumRecovered.missing?'Có '+albumRecovered.missing+' tệp chưa được lưu trên thiết bị; cần chọn bổ sung. ':'')+'Kiểm tra quyền tải và nhấn Đăng bài để tiếp tục; không tự công bố sau khi tải lại trang.');"+s[b:]
+          # Checkpoint chosen files before starting upload, and bind to existing record immediately after create.
+          rep("  if(workCoverQueue.size)await workKeepCoverFiles();else workKeepPhotoDraft();","  if(workCoverQueue.size)await workKeepCoverFiles();else workKeepPhotoDraft();\n  await window.GDDPhotoAlbum?.checkpoint();")
+          rep("   window.GDDPhotoAlbum?.bindRecord(active);workUpdateIdentity();workKeepPhotoDraft();","   window.GDDPhotoAlbum?.bindRecord(active);workUpdateIdentity();workKeepPhotoDraft();await window.GDDPhotoAlbum?.checkpoint();")
+          # Avoid duplicate draft creation retry on an ambiguous response by leaving POST non-retried.
+          # Store album/attachment file references once in IndexedDB, metadata separately thereafter.
+          rep("const replacements=new Map();\nfunction status(message)", """const replacements=new Map();
+          const queueRecoveryMax=256*1048576;
+          let checkpointTail=Promise.resolve(),recoveryWarning=false;
+          const fileKeys=new Map();
+          function recoveryKey(token){return token+'-album-state'}
+          function recoveryFileKey(token,id){return token+'-album-file-'+id}
+          function localId(item){return item.localId||(item.localId=crypto.randomUUID())}
+          function checkpoint(){
+           if(!context||!workCurrent||context.kind!==workCurrent.kind||(context.id||null)!==(workCurrent.id||null))return Promise.resolve(false);
+           if(!queue.length&&!documents.length&&!downloadChanges.size)return Promise.resolve(true);
+           workKeepPhotoDraft();const token=workDraftToken;if(!token)return Promise.resolve(false);
+           const target={kind:context.kind,id:context.id||null};
+           const jobs=[...queue.map(item=>({item,type:'photo'})),...documents.map(item=>({item,type:'document'}))].map(({item,type})=>({
+            file:item.file,localId:localId(item),type,caption:item.caption||'',assetId:item.assetId||null,previewReady:!!item.previewReady,published:!!item.published,done:!!item.done,allowDownload:!!item.allowDownload,transfer:item.transfer?JSON.parse(JSON.stringify(item.transfer)):null
+           }));
+           const permissions=[...downloadChanges];const key=recoveryKey(token);
+           const task=checkpointTail.then(async()=>{
+            const old=await workCoverDisk('get',key);const savedIds=new Set(old?.fileIds||[]),entries=[];let used=0,missing=0;
+            for(const job of jobs){
+             if(job.done)continue;
+             const {file,...entry}=job;
+             if(!(file instanceof Blob)||used+file.size>queueRecoveryMax){missing++;continue}
+             used+=file.size;
+             if(!savedIds.has(entry.localId)){
+              if(!await workCoverDisk('put',recoveryFileKey(token,entry.localId),file)){missing++;continue}
+              savedIds.add(entry.localId);
+             }
+             entries.push(entry);
+            }
+            const keep=new Set(entries.map(x=>x.localId));
+            // Write metadata first; only then remove local recovery files no longer needed.
+            const ok=await workCoverDisk('put',key,{...target,at:Date.now(),entries,permissions,missing,fileIds:[...savedIds]});
+            if(ok){for(const id of savedIds)if(!keep.has(id))await workCoverDisk('delete',recoveryFileKey(token,id));}
+            // fileIds are a cleanup inventory; entries are the authoritative current queue.
+            if(ok&&savedIds.size!==keep.size)await workCoverDisk('put',key,{...target,at:Date.now(),entries,permissions,missing,fileIds:[...keep]});
+            if(!ok||missing){
+             if(!recoveryWarning&&context&&context.kind===target.kind&&(context.id||null)===target.id){
+              recoveryWarning=true;
+              status('Thiết bị chưa lưu được toàn bộ hàng đợi để khôi phục. Giữ trang mở; không ảnh hưởng bản gốc đang tải.');
+             }
+            }
+            return !!ok&&!missing;
+           });
+           checkpointTail=task.catch(()=>false);return checkpointTail;
+          }
+          function forgetCheckpoint(token){
+           const task=checkpointTail.then(async()=>{
+            const key=recoveryKey(token),old=await workCoverDisk('get',key);
+            for(const id of old?.fileIds||[])await workCoverDisk('delete',recoveryFileKey(token,id));
+            await workCoverDisk('delete',key);
+           });
+           checkpointTail=task.catch(()=>{});return checkpointTail;
+          }
+          async function restoreCheckpoint(token){
+           if(!context||!token)return {count:0,missing:0};
+           const saved=await workCoverDisk('get',recoveryKey(token));
+           if(!saved||saved.kind!==context.kind||(saved.id||null)!==(context.id||null))return {count:0,missing:0};
+           if(Date.now()-saved.at>86400000){await forgetCheckpoint(token);return {count:0,missing:0}}
+           let count=0,missing=Number(saved.missing)||0;
+           for(const entry of saved.entries||[]){
+            const file=await workCoverDisk('get',recoveryFileKey(token,entry.localId));
+            if(!(file instanceof File)){missing++;continue}
+            if(entry.type==='photo'&&!imageError(file,context.kind)){
+             queue.push({...entry,file,done:false,error:'',previewUrl:URL.createObjectURL(file)});count++;
+            }else if(entry.type==='document'&&/\\.(pdf|doc|docx)$/i.test(file.name)&&file.size>0&&file.size<=documentLimit){
+             documents.push({...entry,file,done:false,error:''});count++;
+            }else missing++;
+           }
+           for(const [id,value] of saved.permissions||[])if(typeof id==='string'&&typeof value==='boolean')downloadChanges.set(id,value);
+           render();renderDocuments();
+           return {count,missing};
+          }
+          function status(message)""")
+          # Correct inventory after removal and reselect; save after edits, not on every keystroke.
+          rep(" input.addEventListener('input',()=>item.caption=input.value);"," input.addEventListener('input',()=>item.caption=input.value);input.addEventListener('change',()=>void checkpoint());")
+          rep("    queue.splice(i,1);queue.splice(i+delta,0,item);render();","    queue.splice(i,1);queue.splice(i+delta,0,item);render();void checkpoint();")
+          rep("   queue.splice(i,1);URL.revokeObjectURL(item.previewUrl);render();","   queue.splice(i,1);URL.revokeObjectURL(item.previewUrl);render();void checkpoint();")
+          rep(" render();\n}\nasync function archiveOriginal(file,notify){"," render();void checkpoint();\n}\nasync function archiveOriginal(file,notify,item=null,save=checkpoint){")
+          rep("""  const ticket=await managedRequest('/v1/uploads/start',{
+             method:'POST',data:JSON.stringify({name:file.name,size:file.size})});
+            if(!ticket?.id||!ticket.key||!ticket.uploadId||ticket.partBytes!==8*1048576)
+              throw Error('Phiên tải R2 không hợp lệ');
+            const parts=[],count=Math.ceil(file.size/ticket.partBytes);
+            for(let i=0;i<count;i++){
+             notify('Đang lưu phần '+(i+1)+'/'+count);""","""  const ticket=item?.transfer?.ticket||await managedRequest('/v1/uploads/start',{
+             method:'POST',data:JSON.stringify({name:file.name,size:file.size})});
+            if(!ticket?.id||!ticket.key||!ticket.uploadId||ticket.partBytes!==8*1048576||ticket.originalSize!==file.size)
+              throw Error('Phiên tải R2 không hợp lệ');
+            const parts=item?.transfer?.parts||[],count=Math.ceil(file.size/ticket.partBytes);
+            if(parts.length>count||parts.some((p,i)=>p.partNumber!==i+1||typeof p.etag!=='string'))throw Error('Tiến trình tải không hợp lệ');
+            if(item){item.transfer={ticket,parts};await save()}
+            // If completion succeeded but its acknowledgement was lost, recover by the same ticket id.
+            if(parts.length===count){
+             try{const known=await managedRequest('/v1/assets/'+ticket.id);
+              if(known.id===ticket.id&&known.originalPreserved===true&&known.originalBytes===file.size&&known.originalName===file.name&&known.published===false)return ticket.id;
+              throw Error('Tệp R2 đã có nhưng trạng thái không khớp; không ghi đè');
+             }catch(e){if(e.http!==404)throw e}
+            }
+            for(let i=parts.length;i<count;i++){
+             notify('Đang lưu phần '+(i+1)+'/'+count);""")
+          rep("   parts.push({partNumber:part.partNumber,etag:part.etag});\n  }\n  uploaded=await managedRequest","   parts.push({partNumber:part.partNumber,etag:part.etag});if(item)await save();\n  }\n  uploaded=await managedRequest")
+          # Preserve successful stages even when the next image was prefetching.
+          rep("const promise=archiveOriginal(photo.file,()=>{}).then(assetId=>{photo.assetId=assetId;return {ok:true}},error=>({ok:false,error}));","const promise=archiveOriginal(photo.file,()=>{},photo).then(async assetId=>{photo.assetId=assetId;photo.transfer=null;await checkpoint();return {ok:true}},error=>({ok:false,error})).catch(error=>({ok:false,error}));")
+          rep("    if(!photo.assetId)photo.assetId=await archiveOriginal(photo.file,message=>progress(job,message));","    if(!photo.assetId){photo.assetId=await archiveOriginal(photo.file,message=>progress(job,message),photo);photo.transfer=null;await checkpoint();}")
+          rep("await uploadPreview(photo,kind);photo.previewReady=true;}","await uploadPreview(photo,kind);photo.previewReady=true;await checkpoint();}")
+          rep("      photo.published=true;\n    }\n    if(context!==activeContext)return;","      photo.published=true;await checkpoint();\n    }\n    if(context!==activeContext)return;")
+          rep("    photo.done=true;photo.error='';","    photo.done=true;photo.error='';await checkpoint();")
+          rep("  remove.addEventListener('click',()=>{documents=documents.filter(x=>x!==item);renderDocuments()});","  remove.addEventListener('click',()=>{documents=documents.filter(x=>x!==item);renderDocuments();void checkpoint()});")
+          rep("if(item.assetId)downloadChanges.set(item.assetId,value)},item.done);","if(item.assetId)downloadChanges.set(item.assetId,value);void checkpoint()},item.done);")
+          rep(" renderDocuments();\n}\nasync function listDocuments(current)"," renderDocuments();void checkpoint();\n}\nasync function listDocuments(current)")
+          rep("    if(!item.assetId)item.assetId=await archiveOriginal(item.file,progress);","    if(!item.assetId){item.assetId=await archiveOriginal(item.file,progress,item);item.transfer=null;await checkpoint();}")
+          rep("    item.done=true;item.error='';\n   }catch(e)","    item.done=true;item.error='';await checkpoint();\n   }catch(e)")
+          rep("  downloadChanges.delete(assetId);\n }\n}","  downloadChanges.delete(assetId);await checkpoint();\n }\n}")
+          rep("reset:clear,refresh,isBusy:()=>busy,","reset:clear,refresh,checkpoint,restoreCheckpoint,forgetCheckpoint,isBusy:()=>busy,")
+          rep("if(!item.assetId){item.assetId=await archiveOriginal(file,notify);await item.checkpoint?.()}","if(!item.assetId){item.assetId=await archiveOriginal(file,notify,item,item.checkpoint||(()=>Promise.resolve()));item.transfer=null;await item.checkpoint?.()}")
+          # Use new script cache version. Keep actual existing date/commit metadata otherwise unchanged.
+          rep('"version": "v2026.12.06.177.1"', '"version": "v2026.12.09.177.2"')
+          rep('"date": "06/12/2026 22:15"', '"date": "09/12/2026 21:45"')
+          # Remove unused variable; all content remains in private temporary runner files.
+          s=s.replace('const fileKeys=new Map();\n','')
+          pathlib.Path(sys.argv[2]).write_bytes(s.encode())
+          print('Exact live-source guard passed; upload recovery patch generated')
           PY
           python3 patch.py old.body candidate.mjs
           node --check candidate.mjs
           cat > check.cjs <<'JS'
-          const fs=require('fs'),vm=require('vm');const s=fs.readFileSync(process.argv[2],'utf8');const st=s.indexOf('var PHOTO_JS = String.raw'+String.fromCharCode(96)),end=s.indexOf('\n})();'+String.fromCharCode(96)+';',st)+8;const inner=vm.runInNewContext(s.slice(st,end)+'\nPHOTO_JS');new vm.Script(inner);console.log('Embedded photo script syntax passed');
+          const fs=require('fs'),vm=require('vm'),assert=require('assert');const s=fs.readFileSync('candidate.mjs','utf8');
+          const st=s.indexOf('var ADMIN_JS = '+String.fromCharCode(96)),end=s.indexOf('\n\n// src/admin-build.mjs',st);
+          const a=vm.runInNewContext(s.slice(st,end)+'\nADMIN_JS');new vm.Script(a);
+          const pt=s.indexOf('var PHOTO_JS = String.raw'+String.fromCharCode(96)),pe=s.indexOf('\n})();'+String.fromCharCode(96)+';',pt)+8;
+          const p=vm.runInNewContext(s.slice(pt,pe)+'\nPHOTO_JS');new vm.Script(p);
+          assert(a.includes('holdUploadScreen()')&&a.includes('restoreCheckpoint(workDraftToken)'));
+          assert(p.includes('parts.length;i<count')&&p.includes('photo.transfer=null;await checkpoint()'));
+          const n=a.slice(a.indexOf('function uploadWait('),a.indexOf('async function managedRequest('));
+          let calls=0,mode='retry';const ctx={navigator:{onLine:true},document:{visibilityState:'visible'},window:{},setTimeout:f=>{queueMicrotask(f);return 0},clearTimeout(){},fetch:async()=>{calls++;if(calls===1)throw new TypeError('simulated interruption');return {status:200}}};
+          vm.createContext(ctx);vm.runInContext(n,ctx);
+          (async()=>{assert.equal((await vm.runInContext("uploadFetch('/test',{},true)",ctx)).status,200);assert.equal(calls,2);calls=0;await assert.rejects(vm.runInContext("uploadFetch('/test',{},false)",ctx));assert.equal(calls,1);console.log('Both embedded scripts parse; safe retry/non-idempotent no-retry tests passed');})().catch(e=>{console.error(e);process.exit(1)});
           JS
-          node check.cjs candidate.mjs
-          # Check live content a second time immediately before modifying anything.
-          read_script preflight.body
-          python3 patch.py preflight.body checked.mjs
-          cmp candidate.mjs checked.mjs
-          # Replace script content only; never change bindings, account settings or data.
-          code=$(curl --silent --show-error --max-time 90 --output result.json --write-out '%{http_code}' --request PUT --header "Authorization: Bearer $CF_EDIT" --form 'metadata={"main_module":"worker.js"};type=application/json' --form 'worker.js=@candidate.mjs;filename=worker.js;type=application/javascript+module' "$base/content")
-          echo "Content-only update HTTP $code"
-          python3 -c 'import json,sys; x=json.load(open("result.json")); print("Cloudflare success:", x.get("success"), "error codes:", [e.get("code") for e in x.get("errors",[])]); sys.exit(0 if x.get("success") is True else 1)'
-          test "$code" = 200
-          for i in 1 2 3 4; do
-            read_script after.body
-            if python3 patch.py after.body verify; then exit 0; fi
-            sleep 2
-          done
-          exit 1
+          node check.cjs
+          echo 'Dry run only; no Worker or database modified'
