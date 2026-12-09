@@ -1,17 +1,25 @@
 import http from 'node:http';
+import {openTsaTest} from './open-tsa-test.mjs';
 const origin='https://dauxuacuadao.info.vn',pattern=new RegExp("^304b0201013031300d060960864801650304020105000420[0-9a-f]{64}0210(?:0[1-9a-f]|[1-7][0-9a-f])[0-9a-f]{30}0101ff$");
 let windowStart=0,used=0,inflight=0;
-const RELEASE='1.26';
+const RELEASE='1.27';
+let lastOpenTest=null,openTestRunning=false,openTestAt=0;
 function log(event,fields={}){console.log(JSON.stringify({component:'dxcd-relay',version:RELEASE,event,...fields}));}
 function safeCode(e){const c=e?.cause?.code||e?.code||e?.name||'UNKNOWN';return /^[a-zA-Z0-9_]{1,64}$/.test(c)?c:'UNKNOWN';}
 const server=http.createServer(async(req,res)=>{
 const send=(s,d,t='text/plain; charset=utf-8')=>{res.writeHead(s,{'Content-Type':t,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(d);};
 if(req.url==='/health'&&req.method==='GET')return send(200,JSON.stringify({relay:'ok',version:RELEASE,upstream:'not-tested'}),'application/json');
-if(req.url!=='/timestamp')return send(404,'Not found');
+if(!['/timestamp','/open-tsa-test'].includes(req.url))return send(404,'Not found');
 if(req.headers.origin!==origin)return send(403,'Origin not allowed');
 res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin');
 if(req.method==='OPTIONS'){res.setHeader('Access-Control-Allow-Methods','POST, OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type');return send(204,'');}
 if(req.method!=='POST')return send(405,'POST only');
+if(req.url==='/open-tsa-test'){
+ if(Number(req.headers['content-length']||0)!==0||req.headers['transfer-encoding'])return send(400,'No body allowed');
+ if(openTestRunning)return send(429,'Test already running');
+ if(lastOpenTest&&Date.now()-openTestAt<60000)return send(200,JSON.stringify(lastOpenTest),'application/json');
+ openTestRunning=true;try{lastOpenTest=await openTsaTest();openTestAt=Date.now();log('open_tsa_diagnostic',lastOpenTest);return send(200,JSON.stringify(lastOpenTest),'application/json');}finally{openTestRunning=false;}
+}
 if(req.headers['content-type']!=='application/timestamp-query')return send(415,'Invalid content type');
 const fail=(status,stage,code,extra={})=>{log('failure',{stage,code,http:status,...extra});return send(status,JSON.stringify({relayVersion:RELEASE,stage,code,...extra}),'application/json');};
 try{let parts=[],n=0;for await(const b of req){n+=b.length;if(n>77){return send(413,'Too large');}parts.push(b);}

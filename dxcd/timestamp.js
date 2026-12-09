@@ -38,7 +38,7 @@ async function fetchTSA(url,x){const ctl=new AbortController(),timer=setTimeout(
  if(!res.ok||!String(res.headers.get('content-type')).toLowerCase().includes('application/timestamp-reply')){
   const e=Error('HTTP '+res.status+(res.status===429?' – giới hạn lượt yêu cầu; thử lại sau, không chuyển đường để né giới hạn':res.ok?' – không phải phản hồi RFC 3161':''));
   e.http=res.status;e.limited=res.status===429;e.temporary=[408,500,502,503,504].includes(res.status);
-  if(url===RENDER_RELAY&&String(res.headers.get('content-type')).includes('application/json'))try{const d=await res.json();if(d.relayVersion==='1.26'&&['relay','upstream','upstream_connection'].includes(d.stage)&&/^[A-Za-z0-9_]{1,64}$/.test(d.code)){e.message+=' · '+({relay:'Render',upstream:'FreeTSA',upstream_connection:'Render → FreeTSA'}[d.stage])+' · '+d.code+(Number.isInteger(d.upstreamStatus)?' (HTTP '+d.upstreamStatus+')':'');e.upstream=d.stage!=='relay';}}catch(_){}
+  if(url===RENDER_RELAY&&String(res.headers.get('content-type')).includes('application/json'))try{const d=await res.json();if(['1.26','1.27'].includes(d.relayVersion)&&['relay','upstream','upstream_connection'].includes(d.stage)&&/^[A-Za-z0-9_]{1,64}$/.test(d.code)){e.message+=' · '+({relay:'Render',upstream:'FreeTSA',upstream_connection:'Render → FreeTSA'}[d.stage])+' · '+d.code+(Number.isInteger(d.upstreamStatus)?' (HTTP '+d.upstreamStatus+')':'');e.upstream=d.stage!=='relay';}}catch(_){}
   throw e;
  }
  const bytes=new Uint8Array(await res.arrayBuffer());if(bytes.length>131072)throw Error('Phản hồi quá lớn.');return bytes;
