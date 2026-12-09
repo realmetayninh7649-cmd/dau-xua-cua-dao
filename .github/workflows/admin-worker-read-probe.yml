@@ -1,67 +1,114 @@
-name: Encrypted read-only Worker source export
+name: Deploy guarded album upload optimization
 on:
   push:
     branches: [ops/admin-worker-read-probe-20261209]
     paths: ['.github/workflows/admin-worker-read-probe.yml']
 permissions:
   contents: read
+concurrency:
+  group: dxcd-admin-worker-guarded-update
+  cancel-in-progress: false
 jobs:
-  export:
+  update:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 7
+    env:
+      CF_READ: ${{ secrets.CLOUDFLARE_WORKER_READ_TOKEN }}
+      CF_EDIT: ${{ secrets.CLOUDFLARE_WORKER_EDIT_TOKEN }}
+      CF_ACCOUNT: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
     steps:
-      - name: Read relevant Worker scripts and encrypt locally on runner
-        env:
-          CF_TOKEN: ${{ secrets.CLOUDFLARE_WORKER_READ_TOKEN }}
-          CF_ACCOUNT: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Guarded content-only update and readback
         shell: bash
         run: |
           set -eu
           umask 077
-          test -n "$CF_TOKEN"
-          test -n "$CF_ACCOUNT"
+          test -n "$CF_READ" && test -n "$CF_EDIT" && test -n "$CF_ACCOUNT"
           tmp=$(mktemp -d)
           trap 'rm -rf "$tmp"' EXIT
-          mkdir -p "$tmp/source" "$RUNNER_TEMP/dxcd-encrypted"
-          cat > "$tmp/recipient.pem" <<'CERT'
-          -----BEGIN CERTIFICATE-----
-          MIIELTCCApWgAwIBAgIUUQqLLxHA4UhDiDQGQlAITrbdlZ0wDQYJKoZIhvcNAQEL
-          BQAwJjEkMCIGA1UEAwwbRFhDRCBvbmUtdGltZSBzb3VyY2UgZXhwb3J0MB4XDTI2
-          MTIwOTE0MzEwNFoXDTI2MTIxMTE0MzEwNFowJjEkMCIGA1UEAwwbRFhDRCBvbmUt
-          dGltZSBzb3VyY2UgZXhwb3J0MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKC
-          AYEA2TSa8aIvnXmGOPizcGr2Mn7Pz0aj95Fm30HD7854Q2eOZnDPkJGbtGeXo3Fi
-          lIurawYhJnjI1x6ztgfXOru6SZYpVCRZR78YUT8qx/dXR3VtQZRuU5VGXXG5aGl1
-          cnSJmHZsPIOSKgDziPzVUeWaDn2xVfsMP5sqV3c48+nTecoqm2iPUAgW5ETERwZV
-          E2iLtJpqSZ1neCS0Xive29K1a9jkuJAOe/j9vEhRwG3Ak9Y6zzdii2Wchho/+N6D
-          gQvge038aXKAFDuWWObTMliNKGekbbXKLQCxX57cl3ZscV4yerbnWO/fX31QMffv
-          FfGD2oq2fgrOlBop7HPN+NSm0IFHJ4oPL/9HJvPTBljGTNiDGXn7M8PF3Oo1Z/8j
-          vuwvAXHwHD98Qyqc+Wn00tqD0Npbl6JeW2UwW9wdByVwfhkHcbZGy0LYgpWJMpuI
-          5CR+KNN3nPK6FZddmkvj5WD3uGuYzuBKNWayu4SeJaNrUAXuG9zAJGd0+kbA+TQs
-          +k1ZAgMBAAGjUzBRMB0GA1UdDgQWBBTIRbLdGv+jL2sTLRFGeE+sL5e7tTAfBgNV
-          HSMEGDAWgBTIRbLdGv+jL2sTLRFGeE+sL5e7tTAPBgNVHRMBAf8EBTADAQH/MA0G
-          CSqGSIb3DQEBCwUAA4IBgQBBgE9aZgrXGp33fD4DC8wNZGVk/ZBDEAbqV1hJOZ06
-          WeTZfCSblFNuiQaJicJmEIsz9u8yfFNM5MCgNEkqW50wbzl40q8zUDT4VG0szJd9
-          RjxqLUBNcA7NIzVWYbLrQ9OgbOh/lVRnSDA3o6kGPMkvkEHx6k9gl7xIBq16PNTB
-          YtlR0hE2DdOqGxDmYggZH8SoejxI/C8E9Of8jcsgk+G7YRvNT8VIzj9/aP+fZzEd
-          0oqEgJIvrkFsgjsP96dSrNMLBODGW5edo6U997BFSkYMOrzu8IUmysMltQwdMHqt
-          IPr0x/WIDWf/T8/B3pZrmBeKjbNd/y8uNUBgICyUKFiYzOUBFLQkrIrJn7JfhK3d
-          W5lOLdI+UeEH6J2qWmz1Tz0OlfgPX7IchOftyrsgb0kuFqf/aPI/Q32BCpk6NSJb
-          t91UdQzp8JDWLneBBg9ss+dBJXDxxoBBM39Z7NwpRkaQ1tCQenrCGyb7ngFHDxjW
-          ELI6osJer0QX9gp06FaaDvE=
-          -----END CERTIFICATE-----
-          CERT
-          for worker in gdd-d1-admin-staging gdd-d1-api-staging; do
-            code=$(curl --silent --show-error --max-time 45 --max-filesize 30000000 --output "$tmp/source/$worker.body" --write-out '%{http_code}' --header "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/$worker")
-            echo "$worker HTTP $code"
+          cd "$tmp"
+          base="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/gdd-d1-admin-staging"
+          read_script() {
+            code=$(curl --silent --show-error --max-time 45 --max-filesize 30000000 --output "$1" --write-out '%{http_code}' --header "Authorization: Bearer $CF_READ" "$base")
+            echo "Read script HTTP $code"
             test "$code" = 200
-            test -s "$tmp/source/$worker.body"
+          }
+          read_script old.body
+          cat > patch.py <<'PY'
+          import hashlib, json, pathlib, sys
+          from email import policy
+          from email.parser import BytesParser
+          def parts(path):
+              b=pathlib.Path(path).read_bytes()
+              boundary=b.splitlines()[0][2:]
+              if not b.startswith(b'--') or len(boundary)>100: raise SystemExit('Unexpected response format')
+              m=BytesParser(policy=policy.default).parsebytes(b'Content-Type: multipart/form-data; boundary="'+boundary+b'"\r\nMIME-Version: 1.0\r\n\r\n'+b)
+              p={x.get_param('name',header='content-disposition'):x.get_payload(decode=True) for x in m.iter_parts()}
+              if set(p)-{'worker.js','worker.js.map'} or 'worker.js' not in p: raise SystemExit('Unexpected modules')
+              return p['worker.js']
+          def sha(x): return hashlib.sha256(x).hexdigest()
+          old='a27e5c2959dbb060455ba3a503dc033e5ec46a283eb7dc67bf4249322c2c9542'
+          new='36e79017dd34f034bb201f125a7d6c6500c50d717a11b778f9219d8803106005'
+          src=parts(sys.argv[1])
+          if sys.argv[2]=='verify':
+              if sha(src)!=new: raise SystemExit('Readback mismatch')
+              print('Readback SHA-256 matches tested candidate')
+              sys.exit(0)
+          if sha(src)!=old: raise SystemExit('Live source changed; refusing update')
+          x=src.decode().splitlines(keepends=True)
+          # Exact-source guarded patch. Retain existing application routes and payloads
+          # by copying unchanged lines from the live script rather than publishing them.
+          a=""" const jobs=queue.map((photo,index)=>({photo,index})).filter(x=>!x.photo.done);
+           let ahead=null;
+           const progress=(job,message)=>{if(context!==activeContext)return;const text='Ảnh '+(job.index+1)+'/'+queue.length+': '+message;status(text);notify(text)};
+           // One private-original upload ahead, while current preview and ordered D1 link run.
+           // Decode only one image at a time. No concurrent D1 album insertion.
+           function prime(job){
+            if(!job||job.photo.assetId||context!==activeContext)return null;
+            const photo=job.photo;
+            const promise=archiveOriginal(photo.file,()=>{}).then(assetId=>{photo.assetId=assetId;return {ok:true}},error=>({ok:false,error}));
+            return {job,promise};
+           }
+          """
+          b="""    if(ahead?.job===job){progress(job,'Đang hoàn tất bản gốc đã tải trước…');const result=await ahead.promise;ahead=null;if(!result.ok)throw result.error;}
+              if(!photo.assetId)photo.assetId=await archiveOriginal(photo.file,message=>progress(job,message));
+              if(context!==activeContext)return;
+              ahead=prime(jobs[n+1]);
+          """
+          # Compose exact reviewed candidate using unchanged original request expressions.
+          pub=x[6005].rstrip('\n')+x[6006].strip()+'\n'
+          check=x[6007].rstrip('\n')+x[6008].lstrip()
+          attach=x[6013].rstrip('\n')+x[6014].strip()+'\n'
+          attach_check=x[6015].rstrip('\n')+x[6016].lstrip()
+          y=(''.join(x[:5993])+a+x[5994]+'  for(let n=0;n<jobs.length;n++){\n'+x[5996]+'   const job=jobs[n],photo=job.photo;\n'+x[5999]+b+x[6001]+
+             "      if(!photo.previewReady){progress(job,'Tạo bản xem nhẹ…');await uploadPreview(photo,kind);photo.previewReady=true;}\n"+
+             x[6004].replace('progress(','progress(job,')+pub+check+''.join(x[6009:6012])+
+             x[6012].replace('progress(','progress(job,')+attach+attach_check+x[6017].replace('doneCount++;','')+
+             ''.join(x[6018:6020])+''.join(x[6020:6022]).replace('(i+1)','(job.index+1)')+''.join(x[6022:6025])+
+             x[6025].rstrip('\n')+x[6026].lstrip()+x[6027]+
+             " }finally{\n  if(ahead)await ahead.promise;\n  if(context===activeContext){busy=false;render()}\n }\n"+
+             ''.join(x[6029:])).replace('//# sourceMappingURL=worker.js.map\n','')
+          if sha(y.encode())!=new: raise SystemExit('Candidate checksum mismatch; no deployment')
+          pathlib.Path(sys.argv[2]).write_bytes(y.encode())
+          print('Exact source guard and candidate SHA-256 passed')
+          PY
+          python3 patch.py old.body candidate.mjs
+          node --check candidate.mjs
+          cat > check.cjs <<'JS'
+          const fs=require('fs'),vm=require('vm');const s=fs.readFileSync(process.argv[2],'utf8');const st=s.indexOf('var PHOTO_JS = String.raw'+String.fromCharCode(96)),end=s.indexOf('\n})();'+String.fromCharCode(96)+';',st)+8;const inner=vm.runInNewContext(s.slice(st,end)+'\nPHOTO_JS');new vm.Script(inner);console.log('Embedded photo script syntax passed');
+          JS
+          node check.cjs candidate.mjs
+          # Check live content a second time immediately before modifying anything.
+          read_script preflight.body
+          python3 patch.py preflight.body checked.mjs
+          cmp candidate.mjs checked.mjs
+          # Replace script content only; never change bindings, account settings or data.
+          code=$(curl --silent --show-error --max-time 90 --output result.json --write-out '%{http_code}' --request PUT --header "Authorization: Bearer $CF_EDIT" --form 'metadata={"main_module":"worker.js"};type=application/json' --form 'worker.js=@candidate.mjs;filename=worker.js;type=application/javascript+module' "$base/content")
+          echo "Content-only update HTTP $code"
+          python3 -c 'import json,sys; x=json.load(open("result.json")); print("Cloudflare success:", x.get("success"), "error codes:", [e.get("code") for e in x.get("errors",[])]); sys.exit(0 if x.get("success") is True else 1)'
+          test "$code" = 200
+          for i in 1 2 3 4; do
+            read_script after.body
+            if python3 patch.py after.body verify; then exit 0; fi
+            sleep 2
           done
-          tar -czf "$tmp/source.tar.gz" -C "$tmp/source" .
-          openssl cms -encrypt -binary -aes-256-gcm -in "$tmp/source.tar.gz" -outform DER -out "$RUNNER_TEMP/dxcd-encrypted/source.cms" "$tmp/recipient.pem"
-      - name: Upload encrypted source only
-        uses: actions/upload-artifact@v4
-        with:
-          name: dxcd-encrypted-worker-source
-          path: ${{ runner.temp }}/dxcd-encrypted/source.cms
-          retention-days: 1
-          if-no-files-found: error
+          exit 1
