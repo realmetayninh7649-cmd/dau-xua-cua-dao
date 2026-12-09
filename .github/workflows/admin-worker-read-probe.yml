@@ -1,4 +1,4 @@
-name: Validate upload continuity without deployment
+name: Deploy validated upload continuity
 on:
   push:
     branches: [ops/admin-worker-read-probe-20261209]
@@ -276,6 +276,35 @@ jobs:
           let calls=0,mode='retry';const ctx={TypeError,navigator:{onLine:true},document:{visibilityState:'visible'},window:{},setTimeout:f=>{queueMicrotask(f);return 0},clearTimeout(){},fetch:async()=>{calls++;if(calls===1)throw new TypeError('simulated interruption');return {status:200}}};
           vm.createContext(ctx);vm.runInContext(n,ctx);
           (async()=>{assert.equal((await vm.runInContext("uploadFetch('/test',{},true)",ctx)).status,200);assert.equal(calls,2);calls=0;await assert.rejects(vm.runInContext("uploadFetch('/test',{},false)",ctx));assert.equal(calls,1);console.log('Both embedded scripts parse; safe retry/non-idempotent no-retry tests passed');})().catch(e=>{console.error(e);process.exit(1)});
+          const recovery=p.slice(p.indexOf('const queueRecoveryMax='),p.indexOf('function status(message)'));
+          const disk=new Map(),counts=new Map();let seq=0;
+          class MockFile extends Blob{constructor(parts,name,opts={}){super(parts,opts);this.name=name;this.lastModified=opts.lastModified||1}}
+          const c={Blob,File:MockFile,URL:{createObjectURL:()=> 'blob:test'},crypto:{randomUUID:()=> 'item-'+(++seq)},context:{kind:'media',id:'rec'},workCurrent:{kind:'media',id:'rec'},workDraftToken:'token',queue:[],documents:[],downloadChanges:new Map(),workKeepPhotoDraft(){},workCoverDisk:async(mode,key,value)=>{if(mode==='get')return disk.get(key)||null;if(mode==='put'){disk.set(key,value);counts.set(key,(counts.get(key)||0)+1);return true}if(mode==='delete'){disk.delete(key);return true}},status(){},imageError:()=>'',documentLimit:45*1048576,render(){},renderDocuments(){}};
+          vm.createContext(c);vm.runInContext(recovery,c);
+          (async()=>{
+           const photo={file:new MockFile(['image'],'a.jpg',{type:'image/jpeg'}),caption:'page 1',done:false,assetId:null};
+           const doc={file:new MockFile(['pdf'],'a.pdf',{type:'application/pdf'}),done:false,allowDownload:true};
+           c.queue.push(photo);c.documents.push(doc);assert(await vm.runInContext('checkpoint()',c));
+           const photoKey='token-album-file-'+photo.localId;
+           photo.assetId='asset-test';photo.previewReady=true;photo.transfer={ticket:{id:'test'},parts:[{partNumber:1,etag:'etag'}]};
+           assert(await vm.runInContext('checkpoint()',c));assert.equal(counts.get(photoKey),1);
+           c.queue=[];c.documents=[];const recovered=await vm.runInContext("restoreCheckpoint('token')",c);assert.equal(recovered.count,2);assert.equal(c.queue[0].assetId,'asset-test');assert.equal(c.queue[0].transfer.parts.length,1);assert.equal(c.documents[0].allowDownload,true);
+           c.queue[0].done=true;await vm.runInContext('checkpoint()',c);assert(!disk.has(photoKey));assert.equal(disk.get('token-album-state').entries.length,1);
+           c.queue=[];c.documents=[];await vm.runInContext('checkpoint()',c);assert.equal(disk.get('token-album-state').entries.length,0);
+           await vm.runInContext("forgetCheckpoint('token')",c);assert.equal(disk.size,0);console.log('Checkpoint simulation passed: files written once, progress restored, completed files removed, empty queue and cleanup safe');
+          })().catch(e=>{console.error(e);process.exitCode=1});
           JS
           node check.cjs
-          echo 'Dry run only; no Worker or database modified'
+          read_script preflight.body
+          python3 patch.py preflight.body checked.mjs
+          cmp candidate.mjs checked.mjs
+          code=$(curl --silent --show-error --max-time 90 --output result.json --write-out '%{http_code}' --request PUT --header "Authorization: Bearer $CF_EDIT" --form 'metadata={"main_module":"worker.js"};type=application/json' --form 'worker.js=@candidate.mjs;filename=worker.js;type=application/javascript+module' "$base/content")
+          echo "Content-only update HTTP $code"
+          python3 -c 'import json,sys; x=json.load(open("result.json")); print("Cloudflare success:", x.get("success"), "error codes:", [e.get("code") for e in x.get("errors",[])]); sys.exit(0 if x.get("success") is True else 1)'
+          test "$code" = 200
+          for i in 1 2 3 4; do
+            read_script after.body
+            if python3 patch.py after.body verify; then exit 0; fi
+            sleep 2
+          done
+          exit 1
