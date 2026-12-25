@@ -1,7 +1,7 @@
 {
   "ok": true,
   "source": "public-published-dated-D1-only",
-  "generated_at": "2026-12-24T23:27:19.002Z",
+  "generated_at": "2026-12-25T23:26:07.122Z",
   "years": [
     2026,
     2036
@@ -10,16 +10,6 @@
   "manual_records": 0,
   "count": 1265,
   "upcoming": [
-    {
-      "name": "Vía Đức Jésus Christ",
-      "rank": "Đại Đàn",
-      "solar": "2026-12-25",
-      "lunar": "17/11/2026",
-      "lunarYear": 2026,
-      "lunarCanChi": "Bính Ngọ",
-      "type": "ritual",
-      "basis": "solar"
-    },
     {
       "name": "ĐỨC NỮ ĐẦU SƯ HÀM PHONG HỒ HƯƠNG LỰ",
       "rank": "Nữ Đầu Sư Hàm Phong",
@@ -114,6 +104,16 @@
       "lunarCanChi": "Bính Ngọ",
       "type": "person",
       "verified": false,
+      "basis": "lunar"
+    },
+    {
+      "name": "Cúng Sóc (mùng 1 âm lịch)",
+      "rank": "Tiểu Đàn",
+      "solar": "2027-02-06",
+      "lunar": "01/01/2027",
+      "lunarYear": 2027,
+      "lunarCanChi": "Đinh Mùi",
+      "type": "ritual",
       "basis": "lunar"
     }
   ]
