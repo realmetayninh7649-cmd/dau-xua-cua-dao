@@ -1,7 +1,7 @@
 {
   "ok": true,
   "source": "public-published-dated-D1-only",
-  "generated_at": "2026-12-30T00:36:30.227Z",
+  "generated_at": "2026-12-31T00:27:45.666Z",
   "years": [
     2026,
     2036
@@ -10,17 +10,6 @@
   "manual_records": 0,
   "count": 1265,
   "upcoming": [
-    {
-      "name": "ĐỨC NỮ ĐẦU SƯ HÀM PHONG HỒ HƯƠNG LỰ",
-      "rank": "Nữ Đầu Sư Hàm Phong",
-      "solar": "2026-12-30",
-      "lunar": "22/11/2026",
-      "lunarYear": 2026,
-      "lunarCanChi": "Bính Ngọ",
-      "type": "person",
-      "verified": true,
-      "basis": "lunar"
-    },
     {
       "name": "Cúng Sóc (mùng 1 âm lịch)",
       "rank": "Tiểu Đàn",
@@ -108,6 +97,16 @@
     },
     {
       "name": "Cúng Sóc (mùng 1 âm lịch)",
+      "rank": "Tiểu Đàn",
+      "solar": "2027-02-06",
+      "lunar": "01/01/2027",
+      "lunarYear": 2027,
+      "lunarCanChi": "Đinh Mùi",
+      "type": "ritual",
+      "basis": "lunar"
+    },
+    {
+      "name": "Lễ rước Thần, Thánh, Tiên, Phật",
       "rank": "Tiểu Đàn",
       "solar": "2027-02-06",
       "lunar": "01/01/2027",
